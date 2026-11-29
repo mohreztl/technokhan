@@ -10,8 +10,19 @@ import { serwist } from '@serwist/next/config';
  * bundler, and `next dev` never produces one (which is what you want: a stale
  * precache is the last thing you need while editing).
  */
-export default serwist.withNextConfig((nextConfig) => ({
+export default serwist.withNextConfig(() => ({
   swSrc: 'src/app/sw.ts',
   swDest: 'public/sw.js',
-  globDirectory: nextConfig.distDir ?? '.next',
+  globDirectory: '.',
+  precachePrerendered: false,
+  globPatterns: [
+    '.next/static/**/*.{js,css,html,ico,apng,png,avif,jpg,jpeg,jfif,pjpeg,pjp,gif,svg,webp,json,webmanifest}',
+    '.next/server/app/{index,~offline}.html',
+    'public/manifest.json',
+    'public/fonts/**/*',
+    'public/icons/**/*',
+    'public/images/{hero,hero-shelf}/**/*.webp',
+    'public/images/{logo.svg,pattern.svg,placeholder.webp,placeholder-product.webp}',
+    'public/screenshots/**/*',
+  ],
 }));

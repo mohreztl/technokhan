@@ -300,7 +300,7 @@ export function ProductList({
             ) : (
               <div
                 className={cn(
-                  'grid grid-cols-2 gap-3 transition-opacity duration-300 sm:gap-4 md:grid-cols-3 xl:grid-cols-4',
+                  'grid grid-cols-1 gap-4 transition-opacity duration-300 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4',
                   isPlaceholderData && 'pointer-events-none opacity-60'
                 )}
                 aria-busy={isFetching}

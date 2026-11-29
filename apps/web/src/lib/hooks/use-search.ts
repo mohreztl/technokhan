@@ -96,12 +96,10 @@ export function useSearchState() {
   const addRecentSearch = useCallback((term: string) => {
     const trimmed = term.trim();
     if (!trimmed) return;
-    setRecentSearches((prev) => {
-      const updated = [trimmed, ...prev.filter((s) => s !== trimmed)].slice(0, RECENT_LIMIT);
-      writeRecent(updated);
-      return updated;
-    });
-  }, []);
+    const updated = [trimmed, ...recentSearches.filter((s) => s !== trimmed)].slice(0, RECENT_LIMIT);
+    writeRecent(updated);
+    setRecentSearches(updated);
+  }, [recentSearches]);
 
   const clearRecentSearches = useCallback(() => {
     setRecentSearches([]);

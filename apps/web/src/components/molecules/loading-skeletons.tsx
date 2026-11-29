@@ -49,7 +49,7 @@ export function ProductCardSkeleton({ count = 1, className }: CountProps) {
 /** 2 columns on phones, 3 at md, 4 at xl — same as the products list. */
 export function ProductGridSkeleton({ count = 8, className }: CountProps) {
   return (
-    <div className={cn('grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4', className)}>
+    <div className={cn('grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4', className)}>
       <ProductCardSkeleton count={count} />
     </div>
   );

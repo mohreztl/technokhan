@@ -32,8 +32,14 @@ function withDefaults(row: Partial<SiteSettings> | null): SiteSettings {
 
 export async function getSettings(): Promise<SiteSettings> {
   if (cached && Date.now() - cached.at < CACHE_MS) return cached.value;
-  const row = await prisma.siteSettings.findUnique({ where: { id: 'default' } });
-  const value = withDefaults(row);
+  let value: SiteSettings;
+  try {
+    const row = await prisma.siteSettings.findUnique({ where: { id: 'default' } });
+    value = withDefaults(row);
+  } catch (error) {
+    console.warn('Public settings query failed; using bundled defaults', error instanceof Error ? error.name : 'UnknownError');
+    value = withDefaults(null);
+  }
   cached = { value, at: Date.now() };
   return value;
 }

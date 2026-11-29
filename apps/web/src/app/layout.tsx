@@ -85,7 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ScrollProgress />
           <div className="flex min-h-dvh flex-col">
             <Navbar />
-            <main id="content" tabIndex={-1} className="flex-1 pt-[calc(5rem+env(safe-area-inset-top))] pb-tabbar lg:pb-0">
+            <main id="content" tabIndex={-1} className="flex-1 pt-[calc(4rem+env(safe-area-inset-top))] pb-tabbar lg:pt-[calc(5rem+env(safe-area-inset-top))] lg:pb-0">
               {children}
             </main>
             <FooterWithLicenses />

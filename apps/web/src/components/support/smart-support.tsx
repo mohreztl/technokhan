@@ -4,7 +4,6 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Bot, Headphones, MessageSquareText, MessagesSquare, Send, Sparkles, UserRound, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { getSupportReply } from './support-replies';
 import { SupportContactLinks } from './support-contact-links';
 import { SupportTicketForm } from './support-ticket-form';
 
@@ -49,9 +48,10 @@ export function SmartSupport() {
     if (feed) feed.scrollTop = feed.scrollHeight;
   }, [messages]);
 
-  const send = (value: string) => {
+  const send = async (value: string) => {
     const text = value.trim();
     if (!text) return;
+    const { getSupportReply } = await import('./support-replies');
     const reply = getSupportReply(text);
     const userMessage: Message = { id: nextId.current++, role: 'user', text };
     const assistantMessage: Message = { id: nextId.current++, role: 'assistant', ...reply };

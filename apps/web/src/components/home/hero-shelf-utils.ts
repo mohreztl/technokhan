@@ -13,8 +13,9 @@ export interface AutoplayState {
   interacting: boolean;
   inView: boolean;
   documentHidden: boolean;
+  compact: boolean;
 }
 
 export function shouldAutoplay(state: AutoplayState): boolean {
-  return !state.reducedMotion && !state.paused && !state.interacting && state.inView && !state.documentHidden;
+  return !state.reducedMotion && !state.paused && !state.interacting && state.inView && !state.documentHidden && !state.compact;
 }

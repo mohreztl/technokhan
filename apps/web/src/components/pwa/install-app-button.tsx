@@ -1,0 +1,117 @@
+'use client';
+
+import * as React from 'react';
+import { Download } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { INITIAL_INSTALL_STATE, installAppReducer } from './install-app-state';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+interface InstallCapableNavigator extends Navigator {
+  install?: () => Promise<void>;
+}
+
+export function InstallAppButton() {
+  const [state, dispatch] = React.useReducer(installAppReducer, INITIAL_INSTALL_STATE);
+  const [message, setMessage] = React.useState('');
+  const deferredPrompt = React.useRef<BeforeInstallPromptEvent | null>(null);
+
+  const restoreFocus = () => {
+    window.requestAnimationFrame(() => {
+      document.querySelector<HTMLButtonElement>('button[aria-label^="سبد خرید"]')?.focus({ preventScroll: true });
+    });
+  };
+
+  React.useEffect(() => {
+    const installNavigator = navigator as InstallCapableNavigator;
+    if (typeof installNavigator.install === 'function') dispatch({ type: 'prompt-available' });
+
+    const handlePrompt = (event: Event) => {
+      event.preventDefault();
+      deferredPrompt.current = event as BeforeInstallPromptEvent;
+      setMessage('');
+      dispatch({ type: 'prompt-available' });
+    };
+    const handleInstalled = () => {
+      deferredPrompt.current = null;
+      dispatch({ type: 'installed' });
+      setMessage('تکنو خان روی دستگاه شما نصب شد.');
+      toast.success('تکنو خان روی دستگاه شما نصب شد');
+      restoreFocus();
+    };
+
+    window.addEventListener('beforeinstallprompt', handlePrompt);
+    window.addEventListener('appinstalled', handleInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handlePrompt);
+      window.removeEventListener('appinstalled', handleInstalled);
+    };
+  }, []);
+
+  const install = async () => {
+    if (state.busy) return;
+    dispatch({ type: 'prompt-started' });
+    setMessage('');
+
+    try {
+      const installNavigator = navigator as InstallCapableNavigator;
+      if (typeof installNavigator.install === 'function') {
+        await installNavigator.install();
+        dispatch({ type: 'installed' });
+        setMessage('تکنو خان روی دستگاه شما نصب شد.');
+        toast.success('تکنو خان روی دستگاه شما نصب شد');
+        restoreFocus();
+        return;
+      }
+
+      const promptEvent = deferredPrompt.current;
+      if (!promptEvent) {
+        dispatch({ type: 'error' });
+        return;
+      }
+      deferredPrompt.current = null;
+      await promptEvent.prompt();
+      const { outcome } = await promptEvent.userChoice;
+      dispatch({ type: outcome === 'accepted' ? 'accepted' : 'dismissed' });
+      if (outcome === 'accepted') {
+        setMessage('درخواست نصب تکنو خان تأیید شد.');
+        toast.success('درخواست نصب تکنو خان تأیید شد');
+      } else {
+        setMessage('نصب لغو شد؛ پیشنهاد بعدی دوباره در دسترس خواهد بود.');
+      }
+      restoreFocus();
+    } catch (error) {
+      dispatch({ type: 'error' });
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        setMessage('نصب لغو شد؛ هر زمان آماده بودید دوباره تلاش کنید.');
+        return;
+      }
+      setMessage('نصب شروع نشد؛ اتصال و تنظیمات مرورگر را بررسی کنید.');
+      toast.error('نصب تکنو خان شروع نشد');
+    }
+  };
+
+  return (
+    <>
+      {state.visible && (
+        <Button
+          size="icon"
+          variant="ghost"
+          className="h-[44px] w-[44px]"
+          aria-label="نصب اپلیکیشن تکنو خان"
+          aria-disabled={state.busy || undefined}
+          aria-busy={state.busy || undefined}
+          title="نصب اپلیکیشن"
+          onClick={install}
+        >
+          <Download className="size-5" aria-hidden="true" />
+        </Button>
+      )}
+      <span className="sr-only" role="status" aria-live="polite">{message}</span>
+    </>
+  );
+}

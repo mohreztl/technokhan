@@ -12,6 +12,7 @@ import { useUIStore } from '@/lib/store/ui-store';
 import { Button } from '@/components/ui/button';
 import { ThemeSwitcher } from '@/components/ui/theme-switcher';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { InstallAppButton } from '@/components/pwa/install-app-button';
 
 /** Sticky storefront navigation with an accessible mega menu and mobile category sheet. */
 export function Navbar() {
@@ -24,9 +25,9 @@ export function Navbar() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-border/70 bg-background/85 pt-safe backdrop-blur-xl">
-      <div className="container-custom flex h-20 items-center gap-3">
+      <div className="container-custom flex h-16 items-center gap-3 lg:h-20">
         <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="تکنو خان، صفحه اصلی">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-foreground text-lg font-black text-background">T</span>
+          <span className="flex size-[40px] items-center justify-center rounded-xl bg-foreground text-lg font-black text-background">T</span>
           <span className="hidden sm:block"><span className="block text-lg font-black leading-5">تکنو خان</span><span className="text-[10px] tracking-wide text-muted-foreground" dir="ltr">PRECISION TECH</span></span>
         </Link>
 
@@ -51,10 +52,11 @@ export function Navbar() {
           <Link href="/blog" className="flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold hover:bg-muted">مجله تکنو</Link>
         </nav>
 
-        <div className="ms-auto flex items-center gap-1 lg:ms-0">
-          <Button size="icon" variant="ghost" aria-label="جستجو (Ctrl+K)" onClick={() => setSearchOpen(true)}><Search className="size-5" aria-hidden="true" /></Button>
+        <div className="ms-auto flex items-center gap-[4px] lg:ms-0">
+          <Button size="icon" variant="ghost" className="hidden sm:inline-flex" aria-label="جستجو (Ctrl+K)" onClick={() => setSearchOpen(true)}><Search className="size-5" aria-hidden="true" /></Button>
           <span className="hidden sm:inline-flex"><ThemeSwitcher /></span>
-          <Button asChild size="icon" variant="ghost"><Link href="/profile" aria-label="پنل کاربری"><UserRound className="size-5" aria-hidden="true" /></Link></Button>
+          <InstallAppButton />
+          <Button asChild size="icon" variant="ghost" className="hidden sm:inline-flex"><Link href="/profile" aria-label="پنل کاربری"><UserRound className="size-5" aria-hidden="true" /></Link></Button>
           <Button asChild size="icon" variant="ghost" className="relative hidden sm:inline-flex"><Link href="/wishlist" aria-label={`علاقه‌مندی‌ها، ${toPersianDigits(wishlist.count)} مورد`}><Heart className="size-5" aria-hidden="true" />{wishlist.count > 0 && <span className="absolute -top-1 -end-1 flex size-5 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground tabular-nums">{toPersianDigits(wishlist.count)}</span>}</Link></Button>
           <Button size="icon" variant="ghost" className="relative" aria-label={`سبد خرید، ${toPersianDigits(totalItems)} کالا`} onClick={openCart}><ShoppingBag className="size-5" aria-hidden="true" />{totalItems > 0 && <span className="absolute -top-1 -end-1 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground tabular-nums">{toPersianDigits(totalItems)}</span>}</Button>
           <Button size="icon" variant="ghost" className="lg:hidden" aria-label="باز کردن دسته‌بندی‌ها" onClick={() => setMenuOpen(true)}><Menu className="size-5" aria-hidden="true" /></Button>

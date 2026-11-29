@@ -120,7 +120,7 @@ export function WishlistPageClient() {
           </Button>
         </motion.div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
           {entries.map(({ id, product }) =>
             product ? (
               <ProductCard key={id} product={product} className="h-full" />

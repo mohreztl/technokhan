@@ -25,8 +25,8 @@ export function ProductGrid({ products, layout = 'grid', className, priorityCoun
   const { addItem } = useCart();
   return (
     <>
-      <div className={cn(layout === 'grid' ? 'grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4' : 'grid gap-4', className)}>
-        {products.map((product, index) => <ProductCard key={product.id} product={product} layout={layout} priority={index < priorityCount} onQuickView={setQuickView} />)}
+      <div className={cn(layout === 'grid' ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 xl:grid-cols-4' : 'grid gap-4', className)}>
+        {products.map((product, index) => <ProductCard key={product.id} product={product} layout={layout} priority={index < priorityCount} deferred={index >= 4} onQuickView={setQuickView} />)}
       </div>
       <Dialog open={quickView !== null} onOpenChange={(open) => { if (!open) setQuickView(null); }}>
         {quickView && (

@@ -27,8 +27,8 @@
   ],
   "categories": ["shopping", "business", "lifestyle"],
   "screenshots": [
-    { "src": "/screenshots/mobile-1.png", "sizes": "860x1486", "type": "image/png", "form_factor": "narrow", "label": "صفحه اصلی تکنو خان" },
-    { "src": "/screenshots/desktop-1.png", "sizes": "1920x1080", "type": "image/png", "form_factor": "wide", "label": "فروشگاه تکنو خان" }
+    { "src": "/screenshots/mobile-1.png", "sizes": "390x844", "type": "image/png", "form_factor": "narrow", "label": "صفحه اصلی تکنو خان" },
+    { "src": "/screenshots/desktop-1.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "فروشگاه تکنو خان" }
   ],
   "shortcuts": [
     { "name": "فروشگاه", "short_name": "فروشگاه", "description": "مشاهده همه گجت‌ها", "url": "/shop?source=pwa", "icons": [{ "src": "/icons/shortcut-products.png", "sizes": "96x96", "type": "image/png" }] },
@@ -38,6 +38,7 @@
   "share_target": {
     "action": "/share",
     "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
     "params": { "title": "title", "text": "text", "url": "url" }
   },
   "related_applications": [],

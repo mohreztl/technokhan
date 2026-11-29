@@ -19,11 +19,12 @@ test('autoplay runs only while visible, interactive and explicitly allowed', asy
   assert.equal(typeof utils.shouldAutoplay, 'function');
   if (!utils.shouldAutoplay) return;
 
-  const base = { reducedMotion: false, paused: false, interacting: false, inView: true, documentHidden: false };
+  const base = { reducedMotion: false, paused: false, interacting: false, inView: true, documentHidden: false, compact: false };
   assert.equal(utils.shouldAutoplay(base), true);
   assert.equal(utils.shouldAutoplay({ ...base, reducedMotion: true }), false);
   assert.equal(utils.shouldAutoplay({ ...base, paused: true }), false);
   assert.equal(utils.shouldAutoplay({ ...base, interacting: true }), false);
   assert.equal(utils.shouldAutoplay({ ...base, inView: false }), false);
   assert.equal(utils.shouldAutoplay({ ...base, documentHidden: true }), false);
+  assert.equal(utils.shouldAutoplay({ ...base, compact: true }), false);
 });

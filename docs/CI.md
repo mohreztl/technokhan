@@ -85,6 +85,15 @@ pnpm lint
 pnpm test
 ```
 
+Browser E2E uses the installed Chrome and a production build on port 3002:
+
+```bash
+NEXT_PUBLIC_API_URL=http://localhost:5001 INTERNAL_API_URL=http://localhost:5001 pnpm --filter web build
+NEXT_PUBLIC_API_URL=http://localhost:5001 INTERNAL_API_URL=http://localhost:5001 pnpm --filter web exec next start -p 3002
+PLAYWRIGHT_BASE_URL=http://localhost:3002 pnpm --filter web test:e2e
+PLAYWRIGHT_BROWSER=webkit PLAYWRIGHT_BASE_URL=http://localhost:3002 pnpm --filter web test:e2e
+```
+
 ```bash
 pnpm build
 ```

@@ -20,13 +20,14 @@ import { handleImageError } from '@/lib/image-fallback';
 export interface ProductCardProps {
   product: Product;
   priority?: boolean;
+  deferred?: boolean;
   layout?: 'grid' | 'list';
   onQuickView?: (product: Product) => void;
   className?: string;
 }
 
 /** Interactive catalog card with persistent cart, wishlist, compare and quick-view actions. */
-export const ProductCard = React.memo(function ProductCard({ product, priority = false, layout = 'grid', onQuickView, className }: ProductCardProps) {
+export const ProductCard = React.memo(function ProductCard({ product, priority = false, deferred = false, layout = 'grid', onQuickView, className }: ProductCardProps) {
   const { addItem } = useCart();
   const wishlist = useWishlist();
   const compare = useCompare();
@@ -42,10 +43,10 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
   };
 
   return (
-    <article className={cn('group relative flex h-full flex-col overflow-hidden rounded-[1.4rem] border border-border/80 bg-card transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-secondary/45 hover:shadow-luxury', layout === 'list' && 'sm:grid sm:grid-cols-[240px_1fr]', className)}>
-      <div className="relative aspect-[1/1.04] overflow-hidden bg-[#e3e6e2]">
+    <article className={cn('group relative flex h-full w-full flex-col overflow-hidden rounded-3xl border border-border/80 bg-card transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-secondary/45 hover:shadow-luxury', layout === 'list' && 'sm:grid sm:grid-cols-[240px_1fr]', className)} style={deferred ? { contentVisibility: 'auto', containIntrinsicSize: 'auto 680px' } : undefined}>
+      <div className="relative aspect-[4/3] overflow-hidden bg-[#e3e6e2] sm:aspect-[1/1.04]">
         <Link href={`/product/${product.id}`} aria-label={`مشاهده ${product.name}`} className="relative block h-full w-full">
-          <Image src={image} alt={media?.alt ?? product.name} fill loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} sizes={layout === 'list' ? '(max-width: 640px) 50vw, 220px' : '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw'} onError={handleImageError} className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+          <Image src={image} alt={media?.alt ?? product.name} fill loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} sizes={layout === 'list' ? '(max-width: 639px) calc(100vw - 2rem), 240px' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1024px) 33vw, 25vw'} onError={handleImageError} className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
         </Link>
         <div className="absolute inset-s-3 top-3 flex flex-col items-start gap-2">
           {percent > 0 && <Badge variant="deal">{toPersianDigits(percent)}٪ تخفیف</Badge>}
@@ -60,18 +61,19 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col p-4">
+      <div className="flex min-w-0 flex-1 flex-col p-5 sm:p-4">
         <div className="mb-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span dir="ltr">{product.brand}</span>
           {product.editorChoice && <Badge variant="original" size="sm"><Check className="size-3" aria-hidden="true" /> منتخب سردبیر</Badge>}
         </div>
-        <h3 className="line-clamp-2 min-h-12 text-sm font-bold leading-6 text-foreground sm:text-base">
+        <h3 className="line-clamp-2 min-h-14 text-lg font-bold leading-7 text-foreground sm:min-h-12 sm:text-base sm:leading-6">
           <Link href={`/product/${product.id}`} className="transition-colors hover:text-secondary">{product.name}</Link>
         </h3>
-        <div className="mt-2"><RatingStars value={product.rating ?? 0} count={product.reviewCount} size="sm" showValue={false} /></div>
-        <div className="mt-auto pt-4"><PriceTag price={effectivePrice(product)} originalPrice={product.discountPrice ? product.price : undefined} size="sm" /></div>
+        <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground sm:hidden">{product.shortDescription}</p>
+        <div className="mt-3"><RatingStars value={product.rating ?? 0} count={product.reviewCount} size="sm" showValue={false} /></div>
+        <div className="mt-auto pt-4"><PriceTag price={effectivePrice(product)} originalPrice={product.discountPrice ? product.price : undefined} size="md" showDiscount={false} /></div>
         <div className="mt-4 flex gap-2">
-          <Button className="flex-1" size="sm" disabled={product.stock === 0} onClick={add}><ShoppingBag className="size-4" aria-hidden="true" />{product.stock === 0 ? 'ناموجود' : 'افزودن'}</Button>
+          <Button className="min-h-12 flex-1" size="sm" disabled={product.stock === 0} onClick={add}><ShoppingBag className="size-4" aria-hidden="true" />{product.stock === 0 ? 'ناموجود' : <><span className="sm:hidden">افزودن به سبد</span><span className="hidden sm:inline">افزودن</span></>}</Button>
           {onQuickView && <Button size="icon" variant="outline" aria-label={`مشاهده سریع ${product.name}`} onClick={() => onQuickView(product)}><Eye className="size-4" aria-hidden="true" /></Button>}
         </div>
       </div>

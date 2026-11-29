@@ -22,8 +22,8 @@ export function FlashDeals({ products }: { products: Product[] }) {
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4">
-        <div className="flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-xl bg-accent text-accent-foreground"><Clock3 className="size-5" aria-hidden="true" /></span><div><h2 className="font-black">پیشنهادهای شگفت‌انگیز تکنو</h2><p className="mt-1 text-xs text-muted-foreground">قیمت‌های محدود، با موجودی واقعی</p></div></div>
-        <div className="flex gap-2" aria-label="زمان باقی‌مانده پیشنهادها">
+        <div className="flex min-w-0 items-center gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"><Clock3 className="size-5" aria-hidden="true" /></span><div className="min-w-0"><h2 className="font-black">پیشنهادهای شگفت‌انگیز تکنو</h2><p className="mt-1 text-xs text-muted-foreground">قیمت‌های محدود، با موجودی واقعی</p></div></div>
+        <div className="flex min-w-0 flex-wrap gap-2" aria-label="زمان باقی‌مانده پیشنهادها">
           {units.map((unit) => <div key={unit.label} className="min-w-14 rounded-xl bg-muted px-2 py-1.5 text-center"><span className="block text-lg font-black tabular-nums">{now === 0 ? '—' : toPersianDigits(String(unit.value).padStart(2, '0'))}</span><span className="block text-[10px] text-muted-foreground">{unit.label}</span></div>)}
         </div>
       </div>

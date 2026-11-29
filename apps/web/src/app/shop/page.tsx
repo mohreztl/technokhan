@@ -18,7 +18,13 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   const [products, categories, brands] = await Promise.all([getProducts(query), getStoreCategories(), getStoreBrands()]);
   return (
     <>
-      <ShopClient initialProducts={products.data} categories={categories.map((c) => ({ id: c.slug, name: c.name }))} brands={brands} initialQuery={query} />
+      <ShopClient
+        key={JSON.stringify(query)}
+        initialProducts={products.data}
+        categories={categories.map((c) => ({ id: c.slug, name: c.name }))}
+        brands={brands}
+        initialQuery={query}
+      />
       <JsonLd data={[productListJsonLd(products.data.items, '/shop', 'محصولات فروشگاه تکنو خان'), breadcrumbJsonLd([{ name: 'خانه', href: '/' }, { name: 'فروشگاه', href: '/shop' }])]} />
     </>
   );
