@@ -121,6 +121,19 @@ test('mobile hero is a static editorial introduction instead of a carousel', asy
   await expect(hero).toBeVisible();
   await expect(hero.getByRole('heading', { name: 'گجت درست، انتخاب دقیق.' })).toBeVisible();
   await expect(hero.getByRole('link', { name: 'فروشگاه را ببینید' })).toBeVisible();
+  await expect(hero.getByRole('heading', { name: 'گجت درست، انتخاب دقیق.' })).toHaveCSS('text-align', 'center');
+  const backgroundImage = hero.locator('img').first();
+  await expect(backgroundImage).toHaveAttribute('alt', '');
+  const [heroBox, imageBox] = await Promise.all([hero.boundingBox(), backgroundImage.boundingBox()]);
+  expect(imageBox!.width).toBeGreaterThanOrEqual(heroBox!.width);
+  expect(imageBox!.height).toBeGreaterThanOrEqual(heroBox!.height);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const guideLink = hero.getByRole('link', { name: 'راهنمای انتخاب' });
+  await expect(guideLink).toBeVisible();
+  expect(await guideLink.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)?.closest('a') === element;
+  })).toBe(true);
   await expect(hero.getByRole('region', { name: 'اسلایدهای دسته‌بندی' })).toHaveCount(0);
   await expect(page.locator('section[aria-roledescription="carousel"]')).toHaveCount(0);
 });
