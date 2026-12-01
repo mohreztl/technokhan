@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Check, ChevronLeft, GitCompareArrows, Headphones, Heart, Minus, PackageCheck, Plus, RotateCcw, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { toast } from 'sonner';
-import { PRODUCTS, effectivePrice, toPersianDigits, type Product } from '@technokhan/shared';
+import { PRODUCTS, categoryForRawName, effectivePrice, findStoreCategory, toPersianDigits, type Product } from '@technokhan/shared';
 import { useCart } from '@/lib/store/cart-store';
 import { useWishlist } from '@/lib/store/wishlist-store';
 import { useCompare } from '@/lib/store/compare-store';
@@ -46,9 +46,13 @@ export function ProductDetailsClient({ product, related }: ProductDetailsClientP
     toast.success(`${toPersianDigits(quantity)} عدد به سبد اضافه شد`, { description: `${product.name}${color ? ` · ${color.name}` : ''}${warranty ? ` · ${warranty.title}` : ''}` });
     openCart();
   };
+  const categoryTax = categoryForRawName(product.category) ?? findStoreCategory(product.category);
+  const categorySlug = categoryTax?.slug ?? encodeURIComponent(product.category);
+  const categoryName = categoryTax?.name ?? product.category;
+
   return (
-    <div className="container-custom pb-24 pt-5 sm:py-8 lg:pb-8">
-      <nav className="mb-5 flex items-center gap-2 text-xs text-muted-foreground" aria-label="مسیر صفحه"><Link href="/">خانه</Link><ChevronLeft className="size-3" aria-hidden="true" /><Link href={`/category/${product.category}`}>دسته‌بندی</Link><ChevronLeft className="size-3" aria-hidden="true" /><span className="line-clamp-1">{product.name}</span></nav>
+    <div className="container-custom pb-28 pt-5 sm:py-8 lg:pb-8">
+      <nav className="mb-5 flex items-center gap-2 text-xs text-muted-foreground" aria-label="مسیر صفحه"><Link href="/">خانه</Link><ChevronLeft className="size-3" aria-hidden="true" /><Link href={`/category/${categorySlug}`}>{categoryName}</Link><ChevronLeft className="size-3" aria-hidden="true" /><span className="line-clamp-1">{product.name}</span></nav>
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
         <ProductGallery product={product} color={color} />
         <section aria-labelledby="product-title">
@@ -66,7 +70,7 @@ export function ProductDetailsClient({ product, related }: ProductDetailsClientP
             <span className="flex min-h-16 flex-col items-center justify-center gap-1 px-1"><Headphones className="size-4 text-secondary" aria-hidden="true" />مشاوره تخصصی</span>
           </div>
 
-          {product.colors && <fieldset className="mt-5"><legend className="mb-3 text-sm font-bold">رنگ: <span className="font-normal text-muted-foreground">{color?.name}</span></legend><div className="flex gap-2">{product.colors.map((item) => <button key={item.id} type="button" aria-label={`رنگ ${item.name}`} aria-pressed={colorId === item.id} onClick={() => setColorId(item.id)} className={cn('flex min-h-11 items-center gap-2 rounded-xl border px-3 text-xs', colorId === item.id ? 'border-secondary bg-secondary/10' : 'border-border')}><span className="size-5 rounded-full border border-foreground/15" style={{ backgroundColor: item.hex }} aria-hidden="true" />{item.name}</button>)}</div></fieldset>}
+          {product.colors && <fieldset className="mt-5"><legend className="mb-3 text-sm font-bold">رنگ: <span className="font-normal text-muted-foreground">{color?.name}</span></legend><div className="flex flex-wrap gap-2">{product.colors.map((item) => <button key={item.id} type="button" aria-label={`رنگ ${item.name}`} aria-pressed={colorId === item.id} onClick={() => setColorId(item.id)} className={cn('flex min-h-11 items-center gap-2 rounded-xl border px-3 text-xs', colorId === item.id ? 'border-secondary bg-secondary/10' : 'border-border')}><span className="size-5 rounded-full border border-foreground/15" style={{ backgroundColor: item.hex }} aria-hidden="true" />{item.name}</button>)}</div></fieldset>}
 
           {product.warranties && <fieldset className="mt-5"><legend className="mb-3 text-sm font-bold">گارانتی</legend><div className="grid gap-2">{product.warranties.map((item) => <label key={item.id} className={cn('flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm', warrantyId === item.id ? 'border-secondary bg-secondary/10' : 'border-border')}><input type="radio" name="warranty" value={item.id} checked={warrantyId === item.id} onChange={() => setWarrantyId(item.id)} /><span className="flex-1">{item.title}</span>{item.priceDelta > 0 && <span className="text-xs text-muted-foreground tabular-nums">+ {toPersianDigits(item.priceDelta)} تومان</span>}</label>)}</div></fieldset>}
 
@@ -91,8 +95,10 @@ export function ProductDetailsClient({ product, related }: ProductDetailsClientP
       {related.length > 0 && <section className="mt-14"><SectionHeader title="تجهیزات مکمل و مرتبط" description="محصولاتی که با این انتخاب بهتر کار می‌کنند." /><ProductGrid products={related} /></section>}
       {recentlyViewed.length > 0 && <section className="mt-14"><SectionHeader title="بازدیدهای اخیر" description="گجت‌هایی که پیش از این صفحه بررسی کرده‌اید." /><ProductGrid products={recentlyViewed} /></section>}
 
-      <div className="fixed inset-x-3 bottom-20 z-30 flex items-center gap-3 rounded-2xl border border-border bg-background/95 p-3 shadow-panel backdrop-blur-xl lg:hidden">
-        <PriceTag price={unitPrice * quantity} size="sm" className="flex-1" /><Button disabled={product.stock === 0} onClick={add}><ShoppingBag className="size-4" aria-hidden="true" /> افزودن</Button>
+      <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex items-center gap-2.5 rounded-2xl border border-border/80 bg-background/95 p-3 shadow-panel backdrop-blur-xl lg:hidden">
+        <PriceTag price={unitPrice * quantity} originalPrice={originalPrice ? originalPrice * quantity : undefined} size="sm" showDiscount={false} className="min-w-0 flex-1" />
+        <Button size="icon" variant="outline" className="shrink-0" aria-label="افزودن به علاقه‌مندی‌ها" aria-pressed={wishlist.has(product.id)} onClick={() => wishlist.toggle(product.id)}><Heart className={cn('size-5', wishlist.has(product.id) && 'fill-accent text-accent')} aria-hidden="true" /></Button>
+        <Button className="min-h-12 shrink-0 px-5" disabled={product.stock === 0} onClick={add}><ShoppingBag className="size-4" aria-hidden="true" />{product.stock === 0 ? 'ناموجود' : 'افزودن به سبد'}</Button>
       </div>
     </div>
   );

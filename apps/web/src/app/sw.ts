@@ -1,6 +1,6 @@
 import { defaultCache } from '@serwist/next/worker';
-import type { PrecacheEntry, SerwistGlobalConfig } from 'serwist';
-import { ExpirationPlugin, NetworkFirst, Serwist } from 'serwist';
+import type { PrecacheEntry, RuntimeCaching, SerwistGlobalConfig } from 'serwist';
+import { CacheFirst, ExpirationPlugin, NetworkFirst, Serwist } from 'serwist';
 
 /**
  * The service worker. `next-pwa` used to generate this, but it was pinned to
@@ -19,7 +19,7 @@ declare const self: ServiceWorkerGlobalScope;
 
 const navigationStrategy = new NetworkFirst({
   cacheName: 'pages',
-  networkTimeoutSeconds: 10,
+  networkTimeoutSeconds: 6,
   plugins: [
     new ExpirationPlugin({
       maxEntries: 32,
@@ -29,10 +29,10 @@ const navigationStrategy = new NetworkFirst({
   ],
 });
 
-const navigationEntry = {
-  matcher: ({ request }: { request: Request }) => request.mode === 'navigate',
+const navigationEntry: RuntimeCaching = {
+  matcher: ({ request }) => request.mode === 'navigate',
   handler: {
-    handle: async (options: Parameters<NetworkFirst['handle']>[0]) => {
+    handle: async (options) => {
       try {
         return await navigationStrategy.handle(options);
       } catch (error) {
@@ -44,12 +44,49 @@ const navigationEntry = {
   },
 };
 
+const productImageEntry: RuntimeCaching = {
+  matcher: ({ request, url }) =>
+    request.method === 'GET' &&
+    (url.pathname.startsWith('/images/migrated/') ||
+      url.pathname.startsWith('/uploads/') ||
+      url.pathname.startsWith('/_next/image')),
+  handler: new CacheFirst({
+    cacheName: 'product-images',
+    plugins: [
+      new ExpirationPlugin({
+        maxEntries: 160,
+        maxAgeSeconds: 30 * 24 * 60 * 60,
+        maxAgeFrom: 'last-used',
+      }),
+    ],
+  }),
+};
+
+const catalogApiEntry: RuntimeCaching = {
+  matcher: ({ request, url }) =>
+    request.method === 'GET' &&
+    (url.pathname.startsWith('/api/v1/products') ||
+      url.pathname.startsWith('/api/v1/articles') ||
+      url.pathname.startsWith('/api/v1/settings')),
+  handler: new NetworkFirst({
+    cacheName: 'catalog-api',
+    networkTimeoutSeconds: 4,
+    plugins: [
+      new ExpirationPlugin({
+        maxEntries: 64,
+        maxAgeSeconds: 24 * 60 * 60,
+        maxAgeFrom: 'last-used',
+      }),
+    ],
+  }),
+};
+
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
-  runtimeCaching: [navigationEntry, ...defaultCache],
+  runtimeCaching: [navigationEntry, productImageEntry, catalogApiEntry, ...defaultCache],
 });
 
 serwist.addEventListeners();

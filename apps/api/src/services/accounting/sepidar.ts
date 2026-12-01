@@ -5,13 +5,9 @@ import { config } from '../../config';
 /**
  * Sepidar accounting (همکاران سیستم) REST client.
  *
- * Sepidar's web service is served by the customer's own Sepidar installation,
- * so the base URL and endpoint paths come from the WordPress panel's Sepidar
- * plugin settings (RETL / "سپیدار" sync plugin) and are env-configurable here.
- * The defaults follow the common Sepidar API layout; override any of them if
- * the panel shows different paths.
- *
- * Auth: HTTP Basic with the Sepidar web-service username/password.
+ * The web service is served by the customer's own Sepidar installation. Both
+ * the URL and the endpoint paths are configurable because installations differ.
+ * Authentication uses the same Token/password headers as the WordPress plugin.
  */
 
 export interface SepidarItem {
@@ -34,6 +30,18 @@ export interface SepidarClientOptions {
   itemsPath?: string;
   stockPath?: string;
   timeoutMs?: number;
+  stockCode?: number;
+  priceListId?: number;
+  pageSize?: number;
+}
+
+/** Apply percentage markup to a Sepidar base sell price (default +25%). */
+export function applySepidarMarkup(
+  basePrice: number,
+  markupPercent = config.sepidar.priceMarkupPercent
+): number {
+  if (!Number.isFinite(basePrice) || basePrice <= 0) return 0;
+  return Math.round((basePrice * (100 + markupPercent)) / 100);
 }
 
 function firstDefined(...values: Array<string | number | undefined | null>): string | number | undefined {
@@ -54,6 +62,9 @@ export class SepidarClient {
   private http: AxiosInstance;
   private itemsPath: string;
   private stockPath: string;
+  private stockCode: number;
+  private priceListId: number;
+  private pageSize: number;
 
   constructor(options: SepidarClientOptions = {}) {
     const baseUrl = options.baseUrl ?? config.sepidar.baseUrl;
@@ -62,26 +73,36 @@ export class SepidarClient {
     if (!baseUrl || !username || !password) {
       throw new Error('Sepidar is not configured (SEPIDAR_BASE_URL/USERNAME/PASSWORD)');
     }
-    this.itemsPath = options.itemsPath ?? process.env.SEPIDAR_ITEMS_PATH ?? '/api/Item/GetItems';
-    this.stockPath = options.stockPath ?? process.env.SEPIDAR_STOCK_PATH ?? '/api/Stock/GetStocks';
+    this.itemsPath = options.itemsPath ?? process.env.SEPIDAR_ITEMS_PATH ?? '/v1/GetInventory/';
+    this.stockPath = options.stockPath ?? process.env.SEPIDAR_STOCK_PATH ?? this.itemsPath;
+    this.stockCode = options.stockCode ?? config.sepidar.stockCode;
+    this.priceListId = options.priceListId ?? config.sepidar.priceListId;
+    this.pageSize = options.pageSize ?? 100;
     this.http = axios.create({
       baseURL: baseUrl,
       timeout: options.timeoutMs ?? config.sepidar.timeoutMs,
-      auth: { username, password },
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json; charset=utf-8', Token: username, password },
       // Sepidar installs commonly use self-signed LAN certificates.
       httpsAgent: new https.Agent({ rejectUnauthorized: false }),
     });
   }
 
-  /** The price-list filter configured for this shop, sent when the API supports it. */
-  private priceListParam(): Record<string, unknown> {
-    return config.sepidar.priceListId > 0 ? { priceListId: config.sepidar.priceListId } : {};
+  hasSeparateStockEndpoint(): boolean {
+    return this.stockPath !== this.itemsPath;
   }
 
-  /** All sellable items with their current sell price. */
-  async fetchItems(): Promise<SepidarItem[]> {
-    const response = await this.http.get(this.itemsPath, { params: this.priceListParam() });
+  private query(page: number): Record<string, unknown> {
+    const query: Record<string, unknown> = {
+      offset: page,
+      limit: this.pageSize,
+      StockCode: this.stockCode,
+    };
+    if (this.priceListId > 0) query.SaleTypeCode = this.priceListId;
+    return query;
+  }
+
+  private async fetchPage(path: string, page: number): Promise<SepidarItem[]> {
+    const response = await this.http.get(path, { params: this.query(page) });
     const raw: unknown = response.data;
     const list: unknown[] = Array.isArray(raw)
       ? raw
@@ -94,55 +115,83 @@ export class SepidarClient {
         if (!entry || typeof entry !== 'object') return null;
         const e = entry as Record<string, unknown>;
         const code = firstDefined(
-          e.Code as string, e.ItemCode as string, e.code as string,
-          e.Id as number, e.ID as number, e.ItemID as number
+          e.ItemCode as string,
+          e.Code as string,
+          e.code as string,
+          e.ItemID as number,
+          e.ItemId as number,
+          e.Id as number
         );
-        const name = firstDefined(e.Name as string, e.Title as string, e.name as string);
-        const sellPrice = toNumber(
+        const name = firstDefined(
+          e.ItemTitle as string,
+          e.Title as string,
+          e.Name as string,
+          e.name as string
+        );
+        const tomanPrice = toNumber(
           firstDefined(
-            e.SellPrice as string, e.Price as number, e.SalesPrice as number,
-            e.Fee as number, e.sellPrice as number
+            e.TomanPrice as number,
+            e.SellPrice as number,
+            e.SalesPrice as number,
+            e.Price as number
           )
         );
+        const rialPrice = toNumber(firstDefined(e.RialPrice as number, e.Fee as number));
+        const sellPrice = tomanPrice ?? (rialPrice === undefined ? undefined : rialPrice / 10);
         if (code === undefined || name === undefined || sellPrice === undefined) return null;
         return {
           code: String(code),
           name: String(name),
           sellPrice,
-          barcode: firstDefined(e.Barcode as string, e.BarCode as string) as string | undefined,
-          unit: firstDefined(e.Unit as string, e.UnitName as string) as string | undefined,
-          group: firstDefined(e.GroupName as string, e.Category as string) as string | undefined,
-          stock: toNumber(firstDefined(e.Stock as number, e.Available as number, e.Inventory as number)),
+          barcode: firstDefined(
+            e.ItemBarCode as string,
+            e.Barcode as string,
+            e.BarCode as string
+          ) as string | undefined,
+          unit: firstDefined(
+            e.UnitTitle as string,
+            e.Unit as string,
+            e.UnitName as string
+          ) as string | undefined,
+          group: firstDefined(
+            e.SaleGroupTitle as string,
+            e.GroupName as string,
+            e.Category as string
+          ) as string | undefined,
+          stock: toNumber(
+            firstDefined(
+              e.Quantity as number,
+              e.Stock as number,
+              e.Available as number,
+              e.Inventory as number
+            )
+          ),
         };
       })
       .filter((item): item is SepidarItem => item !== null);
   }
 
-  /**
-   * Stock per item code. Sepidar returns stock rows per warehouse; we sum them.
-   * Returns an empty map when the endpoint is unavailable — price sync still runs.
-   */
+  /** All sellable items with their current base sell price. */
+  async fetchItems(): Promise<SepidarItem[]> {
+    const items: SepidarItem[] = [];
+    for (let page = 1; page <= 1000; page++) {
+      const batch = await this.fetchPage(this.itemsPath, page);
+      items.push(...batch);
+      if (batch.length < this.pageSize) break;
+    }
+    return items;
+  }
+
+  /** Stock per item code summed across pages. */
   async fetchStocks(): Promise<Map<string, number>> {
     const stocks = new Map<string, number>();
-    try {
-      const response = await this.http.get(this.stockPath);
-      const raw: unknown = response.data;
-      const list: unknown[] = Array.isArray(raw)
-        ? raw
-        : Array.isArray((raw as { Data?: unknown[] })?.Data)
-          ? (raw as { Data: unknown[] }).Data
-          : [];
-      for (const entry of list) {
-        if (!entry || typeof entry !== 'object') continue;
-        const e = entry as Record<string, unknown>;
-        const code = firstDefined(e.ItemCode as string, e.Code as string, e.code as string);
-        const qty = toNumber(firstDefined(e.Quantity as number, e.Qty as number, e.Stock as number));
-        if (code === undefined || qty === undefined) continue;
-        const key = String(code);
-        stocks.set(key, (stocks.get(key) ?? 0) + qty);
+    for (let page = 1; page <= 1000; page++) {
+      const batch = await this.fetchPage(this.stockPath, page);
+      for (const item of batch) {
+        if (item.stock === undefined) continue;
+        stocks.set(item.code, (stocks.get(item.code) ?? 0) + item.stock);
       }
-    } catch {
-      // Stock endpoint is optional; absence must not block the price sync.
+      if (batch.length < this.pageSize) break;
     }
     return stocks;
   }

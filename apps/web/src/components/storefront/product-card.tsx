@@ -37,6 +37,8 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
   const compared = compare.has(product.id);
   const image = product.images[0] ?? media?.src ?? '/images/placeholder-product.webp';
 
+  const href = `/product/${encodeURIComponent(product.slug ?? product.id)}`;
+
   const add = () => {
     addItem(product);
     toast.success('به سبد خرید اضافه شد', { description: product.name });
@@ -45,7 +47,7 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
   return (
     <article className={cn('group relative flex h-full w-full flex-col overflow-hidden rounded-3xl border border-border/80 bg-card transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-secondary/45 hover:shadow-luxury', layout === 'list' && 'sm:grid sm:grid-cols-[240px_1fr]', className)} style={deferred ? { contentVisibility: 'auto', containIntrinsicSize: 'auto 680px' } : undefined}>
       <div className="relative aspect-[4/3] overflow-hidden bg-[#e3e6e2] sm:aspect-[1/1.04]">
-        <Link href={`/product/${product.id}`} aria-label={`مشاهده ${product.name}`} className="relative block h-full w-full">
+        <Link href={href} aria-label={`مشاهده ${product.name}`} className="relative block h-full w-full">
           <Image src={image} alt={media?.alt ?? product.name} fill loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} sizes={layout === 'list' ? '(max-width: 639px) calc(100vw - 2rem), 240px' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1024px) 33vw, 25vw'} onError={handleImageError} className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
         </Link>
         <div className="absolute inset-s-3 top-3 flex flex-col items-start gap-2">
@@ -67,7 +69,7 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
           {product.editorChoice && <Badge variant="original" size="sm"><Check className="size-3" aria-hidden="true" /> منتخب سردبیر</Badge>}
         </div>
         <h3 className="line-clamp-2 min-h-14 text-lg font-bold leading-7 text-foreground sm:min-h-12 sm:text-base sm:leading-6">
-          <Link href={`/product/${product.id}`} className="transition-colors hover:text-secondary">{product.name}</Link>
+          <Link href={href} className="transition-colors hover:text-secondary">{product.name}</Link>
         </h3>
         <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground sm:hidden">{product.shortDescription}</p>
         <div className="mt-3"><RatingStars value={product.rating ?? 0} count={product.reviewCount} size="sm" showValue={false} /></div>

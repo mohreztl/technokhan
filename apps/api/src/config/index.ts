@@ -14,6 +14,11 @@ function int(value: string | undefined, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
+function float(value: string | undefined, fallback: number): number {
+  const n = Number(value);
+  return value !== undefined && value !== '' && Number.isFinite(n) ? n : fallback;
+}
+
 const webUrl = (env.WEB_URL || 'http://localhost:3000').replace(/\/$/, '');
 const zarinpalMerchantId = (env.ZARINPAL_MERCHANT_ID || '').trim();
 const zibalMerchantId = (env.ZIBAL_MERCHANT || env.ZIBAL_MERCHANT_ID || '').trim();
@@ -77,6 +82,8 @@ export const config = {
     password: env.SEPIDAR_PASSWORD || '',
     /** Item filter: only items in this price-list are synced */
     priceListId: int(env.SEPIDAR_PRICE_LIST_ID, 0),
+    stockCode: int(env.SEPIDAR_STOCK_CODE, 1),
+    priceMarkupPercent: float(env.SEPIDAR_PRICE_MARKUP_PERCENT, 25),
     timeoutMs: int(env.SEPIDAR_TIMEOUT_MS, 15_000),
   },
   /** Basalam marketplace seller account */

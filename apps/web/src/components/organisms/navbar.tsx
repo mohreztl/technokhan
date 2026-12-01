@@ -26,9 +26,12 @@ export function Navbar() {
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-border/70 bg-background/85 pt-safe backdrop-blur-xl">
       <div className="container-custom flex h-16 items-center gap-3 lg:h-20">
-        <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="تکنو خان، صفحه اصلی">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5 sm:gap-3" aria-label="تکنو خان، صفحه اصلی">
           <span className="flex size-[40px] items-center justify-center rounded-xl bg-foreground text-lg font-black text-background">T</span>
-          <span className="hidden sm:block"><span className="block text-lg font-black leading-5">تکنو خان</span><span className="text-[10px] tracking-wide text-muted-foreground" dir="ltr">PRECISION TECH</span></span>
+          <span>
+            <span className="block text-base font-black leading-5 sm:text-lg">تکنو خان</span>
+            <span className="hidden text-[10px] tracking-wide text-muted-foreground sm:block" dir="ltr">PRECISION TECH</span>
+          </span>
         </Link>
 
         <nav className="mx-auto hidden items-center gap-1 lg:flex" aria-label="ناوبری اصلی">
@@ -63,11 +66,20 @@ export function Navbar() {
         </div>
       </div>
 
-      <BottomSheet open={menuOpen} onOpenChange={setMenuOpen} title="دسته‌بندی تکنو خان" description="گجت موردنظر را از یک مسیر کوتاه پیدا کنید">
+      <BottomSheet open={menuOpen} onOpenChange={setMenuOpen} title="منوی تکنو خان" description="دسترسی سریع به دسته‌بندی‌ها، پیگیری و تنظیمات">
         <nav className="grid gap-2 py-3" aria-label="دسته‌بندی موبایل">
+          <InstallAppButton variant="menu-item" onAction={() => setMenuOpen(false)} />
+          <div className="flex min-h-12 items-center justify-between rounded-xl border border-border/70 bg-muted/40 px-4">
+            <span className="text-sm font-semibold">ظاهر برنامه</span>
+            <ThemeSwitcher />
+          </div>
           <Link href="/categories" onClick={() => setMenuOpen(false)} className="flex min-h-12 items-center rounded-xl bg-primary px-4 font-semibold text-primary-foreground">همه دسته‌بندی‌ها</Link>
           <Link href="/brands" onClick={() => setMenuOpen(false)} className="flex min-h-12 items-center rounded-xl bg-muted px-4 font-semibold">برندها</Link>
           {STORE_CATEGORIES.map((category) => <Link key={category.slug} href={`/category/${category.slug}`} onClick={() => setMenuOpen(false)} className="flex min-h-12 items-center rounded-xl bg-muted px-4 font-semibold">{category.name}</Link>)}
+          <div className="grid grid-cols-2 gap-2">
+            <Link href="/track" onClick={() => setMenuOpen(false)} className="flex min-h-12 items-center justify-center rounded-xl bg-muted px-3 text-sm font-semibold">پیگیری سفارش</Link>
+            <Link href="/compare" onClick={() => setMenuOpen(false)} className="flex min-h-12 items-center justify-center rounded-xl bg-muted px-3 text-sm font-semibold">مقایسه</Link>
+          </div>
           <Link href="/blog" onClick={() => setMenuOpen(false)} className="flex min-h-12 items-center rounded-xl bg-muted px-4 font-semibold">مجله تکنو</Link>
           <Link href="/wishlist" onClick={() => setMenuOpen(false)} className="flex min-h-12 items-center rounded-xl bg-muted px-4 font-semibold">علاقه‌مندی‌ها</Link>
           <Link href="/profile" onClick={() => setMenuOpen(false)} className="flex min-h-12 items-center rounded-xl bg-muted px-4 font-semibold">پنل کاربری</Link>

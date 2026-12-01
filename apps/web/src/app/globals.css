@@ -217,8 +217,10 @@
   }
 
   * { border-color: hsl(var(--border)); }
-  html { scroll-behavior: smooth; scrollbar-color: hsl(var(--muted-foreground) / 0.5) hsl(var(--background-secondary)); scroll-padding-top: calc(5rem + env(safe-area-inset-top)); scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  html { scroll-behavior: smooth; scrollbar-color: hsl(var(--muted-foreground) / 0.5) hsl(var(--background-secondary)); scroll-padding-top: calc(5rem + env(safe-area-inset-top)); scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); -webkit-tap-highlight-color: transparent; }
   body { @apply bg-background font-sans text-foreground antialiased; direction: rtl; overflow-wrap: break-word; }
+  a, button, [role='button'] { touch-action: manipulation; }
+  @media (display-mode: standalone) { html, body { overscroll-behavior-y: contain; } }
   ::selection { background: hsl(var(--secondary) / 0.28); color: hsl(var(--foreground)); }
   :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
   input, textarea, select { font: inherit; }

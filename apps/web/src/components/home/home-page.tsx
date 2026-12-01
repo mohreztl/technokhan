@@ -20,10 +20,10 @@ export function HomePage({ products, articles }: HomePageProps) {
     <>
       <HeroShowcase />
       <div className="border-b border-border bg-card/60">
-        <div className="container-custom grid gap-1 py-3 sm:grid-cols-3 sm:divide-x sm:divide-x-reverse sm:divide-border">
-          <span className="flex min-h-11 items-center justify-center gap-2 text-sm font-semibold"><ShieldCheck className="size-4 text-secondary" aria-hidden="true" /> اورجینال با فاکتور رسمی</span>
-          <span className="flex min-h-11 items-center justify-center gap-2 text-sm font-semibold"><Truck className="size-4 text-secondary" aria-hidden="true" /> ارسال سریع و بسته‌بندی امن</span>
-          <span className="flex min-h-11 items-center justify-center gap-2 text-sm font-semibold"><Award className="size-4 text-secondary" aria-hidden="true" /> ارزیابی تخصصی پیش از عرضه</span>
+        <div className="container-custom grid grid-cols-3 gap-2 py-2.5 text-center sm:gap-1 sm:py-3 sm:divide-x sm:divide-x-reverse sm:divide-border">
+          <span className="flex min-h-11 flex-col items-center justify-center gap-1 text-[11px] font-semibold leading-tight sm:flex-row sm:gap-2 sm:text-sm"><ShieldCheck className="size-4 text-secondary" aria-hidden="true" /> <span>اورجینال و رسمی</span></span>
+          <span className="flex min-h-11 flex-col items-center justify-center gap-1 text-[11px] font-semibold leading-tight sm:flex-row sm:gap-2 sm:text-sm"><Truck className="size-4 text-secondary" aria-hidden="true" /> <span>ارسال سریع</span></span>
+          <span className="flex min-h-11 flex-col items-center justify-center gap-1 text-[11px] font-semibold leading-tight sm:flex-row sm:gap-2 sm:text-sm"><Award className="size-4 text-secondary" aria-hidden="true" /> <span>ارزیابی تخصصی</span></span>
         </div>
       </div>
       <section className="deferred-section container-custom py-10"><SectionHeader title="دنیای گجت، دسته‌بندی‌شده برای انتخاب سریع" description="از شارژ و صدا تا میز کار؛ هر دسته با محصولات منتخب و مشخصات روشن." href="/categories" /><BentoCategories /></section>
@@ -34,8 +34,8 @@ export function HomePage({ products, articles }: HomePageProps) {
       </section>
       <section className="deferred-section container-custom py-10">
         <SectionHeader title="برندهای اورجینال، انتخاب بدون حدس" description="محصولات با منشأ مشخص، گارانتی قابل بررسی و تجهیزات سازگار." href="/brands" />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-          {BRANDS.map((brand) => <Link key={brand.id} href={`/shop?brands=${brand.name}`} className="flex min-h-28 flex-col items-center justify-center rounded-2xl border border-border bg-card p-4 text-center transition-colors hover:border-secondary/60"><span className="text-lg font-black" dir="ltr">{brand.name}</span><span className="mt-1 text-xs text-muted-foreground">{brand.nameFa}</span></Link>)}
+        <div className="hide-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0 lg:grid-cols-7">
+          {BRANDS.map((brand) => <Link key={brand.id} href={`/shop?brands=${brand.name}`} className="flex min-h-24 w-32 shrink-0 snap-start flex-col items-center justify-center rounded-2xl border border-border bg-card p-4 text-center transition-colors hover:border-secondary/60 sm:min-h-28 sm:w-auto"><span className="text-lg font-black" dir="ltr">{brand.name}</span><span className="mt-1 text-xs text-muted-foreground">{brand.nameFa}</span></Link>)}
         </div>
       </section>
       <section className="deferred-section container-custom py-10"><GadgetFinder products={products} /></section>

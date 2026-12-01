@@ -4,9 +4,10 @@
 //   pnpm --filter api sync:accounting            # apply changes
 //   pnpm --filter api sync:accounting -- --dry-run
 // Or on a cron every N minutes (see docs/wordpress-migration.md §فاز ۴).
+import { config } from '../config';
 import { prisma } from '../lib/prisma';
 import { logger } from '../lib/logger';
-import { SepidarClient } from '../services/accounting/sepidar';
+import { applySepidarMarkup, SepidarClient } from '../services/accounting/sepidar';
 
 const dryRun = process.argv.includes('--dry-run');
 
@@ -20,15 +21,20 @@ function slugify(code: string): string | null {
 
 async function run() {
   const client = new SepidarClient();
-  const [items, stocks] = await Promise.all([client.fetchItems(), client.fetchStocks()]);
+  const items = await client.fetchItems();
+  const stocks =
+    client.hasSeparateStockEndpoint() || items.some((i) => i.stock === undefined)
+      ? await client.fetchStocks()
+      : new Map<string, number>();
 
   let created = 0;
   let updated = 0;
   let unchanged = 0;
-  let skipped = 0;
+  const skipped = 0;
 
   for (const item of items) {
     const stock = item.stock ?? stocks.get(item.code);
+    const nextPrice = applySepidarMarkup(item.sellPrice);
     const existing = await prisma.product.findFirst({ where: { sku: item.code } });
 
     if (!existing) {
@@ -41,7 +47,7 @@ async function run() {
           nameEn: item.name.slice(0, 200),
           description: 'این محصول به‌صورت خودکار از نرم‌افزار حسابداری (سپیدار) ایجاد شده و در انتظار تکمیل توضیحات است.',
           descriptionEn: item.name.slice(0, 200),
-          price: item.sellPrice,
+          price: nextPrice,
           stock: stock ?? 0,
           category: item.group ?? 'عمومی',
           brand: null,
@@ -54,7 +60,6 @@ async function run() {
       continue;
     }
 
-    const nextPrice = item.sellPrice;
     const nextStock = stock ?? existing.stock;
     if (nextPrice === existing.price && nextStock === existing.stock && existing.name === item.name) {
       unchanged++;
@@ -69,7 +74,15 @@ async function run() {
     });
   }
 
-  const summary = { total: items.length, created, updated, unchanged, skipped, dryRun };
+  const summary = {
+    total: items.length,
+    created,
+    updated,
+    unchanged,
+    skipped,
+    markupPercent: config.sepidar.priceMarkupPercent,
+    dryRun,
+  };
   logger.info(summary, 'accounting sync complete');
   console.log(JSON.stringify(summary, null, 2));
 }

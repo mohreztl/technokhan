@@ -2,9 +2,9 @@ import { ROUTES } from '@technokhan/shared';
 
 export type TabKey = 'home' | 'shop' | 'profile';
 
-const DETAIL_ROUTE = /^\/products\/[^/]+\/?$/;
+const DETAIL_ROUTE = /^\/products?\/[^/]+\/?$/;
 
-/** `/products/[id]` */
+/** `/product/[slug]` or `/products/[id]` */
 export function isDetailRoute(pathname: string): boolean {
   return DETAIL_ROUTE.test(pathname);
 }
@@ -19,7 +19,7 @@ export function isTabBarHidden(pathname: string): boolean {
 
 /** Routes where the floating mobile cart pill may appear. */
 export function isCartPillRoute(pathname: string): boolean {
-  if (pathname === ROUTES.HOME) return true;
+  if (pathname === ROUTES.HOME || pathname === '/shop') return true;
   return pathname === ROUTES.PRODUCTS || pathname.startsWith(`${ROUTES.PRODUCTS}/`);
 }
 

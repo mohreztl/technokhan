@@ -17,6 +17,7 @@ export function FlashDeals({ products }: { products: Product[] }) {
     const timer = window.setInterval(update, 1000);
     return () => window.clearInterval(timer);
   }, []);
+  if (deals.length === 0) return null;
   const countdown = getCountdown(target, now);
   const units = [{ label: 'روز', value: countdown.days }, { label: 'ساعت', value: countdown.hours }, { label: 'دقیقه', value: countdown.minutes }, { label: 'ثانیه', value: countdown.seconds }];
   return (
