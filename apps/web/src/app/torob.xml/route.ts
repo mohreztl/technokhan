@@ -1,7 +1,5 @@
-import { PRODUCTS } from '@technokhan/shared';
-import { apiFetch, buildQuery, isDemoMode } from '@/lib/api/client';
-import { queryLocalProducts } from '@/lib/data/local-query';
-import type { PagedList, Product } from '@technokhan/shared';
+import { effectivePrice, type Product } from '@technokhan/shared';
+import { getAllProducts } from '@/lib/data/repository';
 
 /**
  * Torob (ترب) product feed — the URL registered in the Torob seller panel.
@@ -12,8 +10,7 @@ import type { PagedList, Product } from '@technokhan/shared';
  * feed root element against the current Torob Feed Spec in the seller panel.
  */
 
-export const revalidate = 600;
-export const dynamic = 'force-static';
+export const dynamic = 'force-dynamic';
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
 
@@ -26,23 +23,6 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
-async function getAllProducts(): Promise<Product[]> {
-  if (!isDemoMode()) {
-    try {
-      const r = await apiFetch<Product[]>(`/products${buildQuery({ limit: 100 } as Record<string, unknown>)}`, {
-        auth: false,
-        timeoutMs: 4000,
-        next: { revalidate: 600, tags: ['products'] },
-      });
-      if (r.ok && Array.isArray(r.data) && r.data.length) return r.data;
-    } catch {
-      // fall through to the bundled catalog so the feed always renders
-    }
-  }
-  const local = queryLocalProducts({}) as PagedList<Product>;
-  return local.items;
-}
-
 function productUrl(product: Product): string {
   return `${siteUrl}/product/${encodeURIComponent(product.slug ?? product.id)}`;
 }
@@ -51,10 +31,11 @@ function toTorobXml(products: Product[]): string {
   const items = products
     .filter((p) => p.isActive !== false)
     .map((p) => {
-      const price = Math.round(p.discountPrice ?? p.price);
-      const oldPrice = p.discountPrice ? Math.round(p.price) : null;
-      const image = p.images[0] ?? '';
-      const absoluteImage = image.startsWith('http') ? image : `${siteUrl}${image}`;
+      const price = Math.round(effectivePrice(p));
+      const listPrice = Math.round(p.price);
+      const oldPrice = price < listPrice ? listPrice : null;
+      const image = p.images[0]?.trim() ?? '';
+      const absoluteImage = image ? (image.startsWith('http') ? image : `${siteUrl}${image}`) : '';
       return [
         '  <product>',
         `    <product_id>${escapeXml(p.sku ?? p.id)}</product_id>`,
@@ -63,7 +44,7 @@ function toTorobXml(products: Product[]): string {
         `    <price>${price}</price>`,
         ...(oldPrice ? [`    <old_price>${oldPrice}</old_price>`] : []),
         `    <availability>${p.stock > 0 ? 'instock' : 'outofstock'}</availability>`,
-        `    <image_link>${escapeXml(absoluteImage)}</image_link>`,
+        ...(absoluteImage ? [`    <image_link>${escapeXml(absoluteImage)}</image_link>`] : []),
         `    <url>${escapeXml(productUrl(p))}</url>`,
         '  </product>',
       ].join('\n');
@@ -77,7 +58,7 @@ ${items}
 }
 
 export async function GET() {
-  const products = await getAllProducts();
+  const { data: products } = await getAllProducts();
   return new Response(toTorobXml(products), {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',

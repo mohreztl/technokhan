@@ -40,7 +40,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
   });
 
   // POST /auth/verify-otp
-  fastify.post('/verify-otp', async (request, reply) => {
+  fastify.post('/verify-otp', { config: { rateLimit: appConfig.rateLimit.otp } }, async (request, reply) => {
     const { phoneNumber, code } = parse(verifyOTPSchema, request.body);
 
     const result = await verifyOTP(phoneNumber, code);

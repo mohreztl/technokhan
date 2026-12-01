@@ -4,11 +4,13 @@ import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, History, PackageSearch, Search, X } from 'lucide-react';
-import { effectivePrice, filterProducts, formatToman, PRODUCTS, toPersianDigits } from '@technokhan/shared';
+import { effectivePrice, formatToman, toPersianDigits } from '@technokhan/shared';
 import { PRODUCT_MEDIA } from '@/content/media-assets';
 import { useUIStore } from '@/lib/store/ui-store';
 import { useSearchState } from '@/lib/hooks/use-search';
+import { productsApi } from '@/lib/api/endpoints';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -20,13 +22,31 @@ export function SearchModal() {
   const open = useUIStore((state) => state.searchOpen);
   const setOpen = useUIStore((state) => state.setSearchOpen);
   const [query, setQuery] = React.useState('');
-  const deferredQuery = React.useDeferredValue(query);
+  const [debouncedQuery, setDebouncedQuery] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { recentSearches, addRecentSearch, clearRecentSearches } = useSearchState();
-  const matches = React.useMemo(() => deferredQuery.trim() ? filterProducts(PRODUCTS, { search: deferredQuery }) : [], [deferredQuery]);
-  const results = matches.slice(0, 6);
-  const shopHref = `/shop?search=${encodeURIComponent(query.trim())}`;
+  const trimmedQuery = query.trim();
+  const shopHref = `/shop?search=${encodeURIComponent(trimmedQuery)}`;
+
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  const { data, isFetching, isError, error, refetch } = useQuery({
+    queryKey: ['search-modal-products', debouncedQuery],
+    queryFn: async () => {
+      const result = await productsApi.list({ search: debouncedQuery, limit: 6 });
+      if (!result.ok) throw new Error(result.error);
+      return result;
+    },
+    enabled: open && debouncedQuery.length > 0,
+    staleTime: 30_000,
+  });
+  const results = data?.data ?? [];
+  const totalResults = data?.pagination?.total ?? results.length;
+  const searching = trimmedQuery.length > 0 && (trimmedQuery !== debouncedQuery || isFetching);
 
   React.useEffect(() => {
     if (!open) return;
@@ -138,17 +158,25 @@ export function SearchModal() {
           </form>
         </search>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-safe sm:px-6" aria-busy={deferredQuery !== query}>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-safe sm:px-6" aria-busy={searching}>
           <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-            {deferredQuery.trim() ? `${toPersianDigits(matches.length)} نتیجه برای ${deferredQuery}` : ''}
+            {trimmedQuery && !searching ? `${toPersianDigits(totalResults)} نتیجه برای ${debouncedQuery}` : ''}
           </p>
 
-          {deferredQuery.trim() ? (
+          {trimmedQuery ? (
             <div className="py-4">
-              {results.length > 0 ? (
+              {searching && results.length === 0 ? (
+                <p className="py-10 text-center text-sm text-muted-foreground" role="status">در حال جستجو…</p>
+              ) : isError ? (
+                <div className="py-10 text-center">
+                  <p className="text-sm font-semibold">جستجو انجام نشد</p>
+                  <p className="mt-2 text-xs leading-6 text-muted-foreground">{error instanceof Error ? error.message : 'اتصال را بررسی و دوباره تلاش کنید.'}</p>
+                  <Button type="button" variant="outline" size="sm" className="mt-5" onClick={() => { void refetch(); }}>تلاش دوباره</Button>
+                </div>
+              ) : results.length > 0 ? (
                 <>
                   <p className="mb-3 text-xs text-muted-foreground">
-                    {toPersianDigits(matches.length)} نتیجه برای «{deferredQuery}»{matches.length > results.length ? `؛ ${toPersianDigits(results.length)} مورد نخست` : ''}
+                    {toPersianDigits(totalResults)} نتیجه برای «{debouncedQuery}»{totalResults > results.length ? `؛ ${toPersianDigits(results.length)} مورد نخست` : ''}
                   </p>
                   <ul className="space-y-1">
                     {results.map((product) => {

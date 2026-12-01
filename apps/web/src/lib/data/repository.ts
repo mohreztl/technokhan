@@ -62,6 +62,23 @@ export async function getProducts(q: ProductListQuery = {}): Promise<Sourced<Pag
   return { data: queryLocalProducts(q), source: 'local' };
 }
 
+/** Fetches all active products across API pages (falls back to bundled catalog). */
+export async function getAllProducts(maxPages = 20): Promise<Sourced<Product[]>> {
+  const first = await getProducts({ page: 1, limit: 100 });
+  if (first.source !== 'api') {
+    return { data: first.data.items, source: 'local' };
+  }
+  const totalPages = Math.min(first.data.pagination.totalPages, maxPages);
+  if (totalPages <= 1) {
+    return { data: first.data.items, source: 'api' };
+  }
+  const rest = await Promise.all(
+    Array.from({ length: totalPages - 1 }, (_, i) => getProducts({ page: i + 2, limit: 100 }))
+  );
+  const items = [...first.data.items, ...rest.flatMap((page) => (page.source === 'api' ? page.data.items : []))];
+  return { data: items, source: 'api' };
+}
+
 export async function getProduct(id: string): Promise<Sourced<Product> | null> {
   if (!isDemoMode()) {
     const r = await apiFetch<Product>(`/products/${encodeURIComponent(id)}`, {

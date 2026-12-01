@@ -33,7 +33,6 @@ import {
   demoAuth,
   demoContact,
   demoOrders,
-  demoPayment,
   demoProducts,
   demoSettings,
   demoTrack,
@@ -227,11 +226,7 @@ export const ordersApi = {
       () => apiPost('/orders/validate-coupon', { code, subtotal }, pub),
       () => demoOrders.validateCoupon(code, subtotal)
     ),
-  create: (input: CreateOrderInput) =>
-    withDemoFallback<Order>(
-      () => apiPost('/orders', input),
-      () => demoOrders.create(input)
-    ),
+  create: (input: CreateOrderInput) => apiPost<Order>('/orders', input),
   mine: (status?: string) =>
     withDemoFallback<Order[]>(
       () => apiGet(`/orders/my-orders${buildQuery({ status })}`),
@@ -260,30 +255,12 @@ export const ordersApi = {
 
 export const paymentApi = {
   request: (orderId: string, callbackUrl?: string) =>
-    withDemoFallback<PaymentRequestResult>(
-      () => apiPost('/payment/request', { orderId, callbackUrl }),
-      () => demoPayment.request(orderId, callbackUrl)
-    ),
-  /**
-   * Verification is the call that settles money, so it deliberately does NOT use
-   * withDemoFallback: a transaction created by the demo transport is settled locally,
-   * and anything else must reach the API. Falling back here would report a captured
-   * payment as failed and invite a second charge.
-   */
+    apiPost<PaymentRequestResult>('/payment/request', { orderId, callbackUrl }),
   verify: (authority: string, status: 'OK' | 'NOK') =>
-    isBrowser && demoPayment.has(authority)
-      ? demoPayment.verify(authority, status)
-      : apiPost<PaymentVerifyResult>('/payment/verify', { authority, status }, pub),
+    apiPost<PaymentVerifyResult>('/payment/verify', { authority, status }, pub),
   status: (orderId: string) =>
-    withDemoFallback<PaymentStatusResult>(
-      () => apiGet(`/payment/status/${encodeURIComponent(orderId)}`),
-      () => demoPayment.status(orderId)
-    ),
-  history: () =>
-    withDemoFallback<PaymentTransaction[]>(
-      () => apiGet('/payment/history'),
-      () => demoPayment.history()
-    ),
+    apiGet<PaymentStatusResult>(`/payment/status/${encodeURIComponent(orderId)}`),
+  history: () => apiGet<PaymentTransaction[]>('/payment/history'),
 };
 
 // ---------------------------------------------------------------------------
@@ -373,7 +350,7 @@ export const adminApi = {
       const form = new FormData();
       form.append('file', file);
       return withDemoFallback<{ url: string; key: string; name: string; size: number }>(
-        () => apiPost('/admin/uploads', form),
+        () => apiPost('/admin/uploads', form, { timeoutMs: 120_000 }),
         () => demoAdmin.uploads.image(file)
       );
     },

@@ -9,17 +9,23 @@ const env = process.env;
 const nodeEnv = env.NODE_ENV || 'development';
 const isProduction = nodeEnv === 'production';
 
-function bool(value: string | undefined, fallback: boolean): boolean {
-  if (value === undefined || value === '') return fallback;
-  return ['1', 'true', 'yes', 'on'].includes(value.toLowerCase());
-}
-
 function int(value: string | undefined, fallback: number): number {
   const n = parseInt(value || '', 10);
   return Number.isFinite(n) ? n : fallback;
 }
 
 const webUrl = (env.WEB_URL || 'http://localhost:3000').replace(/\/$/, '');
+const zarinpalMerchantId = (env.ZARINPAL_MERCHANT_ID || '').trim();
+const zibalMerchantId = (env.ZIBAL_MERCHANT || env.ZIBAL_MERCHANT_ID || '').trim();
+const requestedProvider = (env.PAYMENT_PROVIDER || '').trim().toLowerCase();
+const paymentProvider: 'zarinpal' | 'zibal' =
+  requestedProvider === 'zibal'
+    ? 'zibal'
+    : requestedProvider === 'zarinpal'
+    ? 'zarinpal'
+    : zibalMerchantId && !zarinpalMerchantId
+    ? 'zibal'
+    : 'zarinpal';
 
 export const config = {
   env: nodeEnv,
@@ -38,15 +44,15 @@ export const config = {
   brandName: env.SMS_BRAND_NAME || 'تکنو خان',
   paymentCallbackUrl: env.PAYMENT_CALLBACK_URL || `${webUrl}/checkout/callback`,
   payment: {
-    /** zarinpal (default) or zibal */
-    provider: (env.PAYMENT_PROVIDER || 'zarinpal').toLowerCase() === 'zibal' ? 'zibal' : 'zarinpal',
+    /** zarinpal or zibal (auto-detected from configured merchant if PAYMENT_PROVIDER is unset) */
+    provider: paymentProvider,
   },
   zarinpal: {
-    merchantId: env.ZARINPAL_MERCHANT_ID || '',
-    sandbox: bool(env.ZARINPAL_SANDBOX, true),
+    merchantId: zarinpalMerchantId,
+    sandbox: false,
   },
   zibal: {
-    merchantId: env.ZIBAL_MERCHANT || env.ZIBAL_MERCHANT_ID || '',
+    merchantId: zibalMerchantId,
     timeoutMs: int(env.ZIBAL_TIMEOUT_MS, 15_000),
   },
   sms: {
@@ -94,12 +100,14 @@ export const config = {
   },
 } as const;
 
-/** True when the gateway should be simulated (no merchant id for the active gateway outside production) */
-export const isDemoGateway = (): boolean => {
-  if (config.isProduction) return false;
-  const merchant =
-    config.payment.provider === 'zibal' ? config.zibal.merchantId : config.zarinpal.merchantId;
-  return !merchant;
+/** Test/demo gateway is disabled; real gateway credentials are always required. */
+export const isDemoGateway = (): boolean => false;
+
+export const hasPaymentCredentials = (): boolean => {
+  if (config.payment.provider === 'zibal') {
+    return Boolean(config.zibal.merchantId && config.zibal.merchantId.toLowerCase() !== 'zibal');
+  }
+  return Boolean(config.zarinpal.merchantId);
 };
 
 export const hasSmsCredentials = (): boolean =>

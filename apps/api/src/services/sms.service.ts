@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import axios from 'axios';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../lib/prisma';
@@ -46,7 +47,7 @@ export type OTPFailureReason = 'expired' | 'invalid' | 'max_attempts';
 
 /** Secure 6-digit OTP */
 export function generateOTP(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return randomInt(100000, 1000000).toString();
 }
 
 export async function hashOTP(code: string): Promise<string> {

@@ -124,7 +124,7 @@ export const PAYMENT_STATUS_LABELS: Record<string, string> = {
 };
 
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
-  zarinpal: 'پرداخت آنلاین (زرین‌پال)',
+  zarinpal: 'پرداخت آنلاین',
   cod: 'پرداخت در محل',
 };
 

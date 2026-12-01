@@ -19,7 +19,7 @@ export interface ImageUploadButtonProps {
   className?: string;
 }
 
-/** Pick an image from the device and upload it to S3 via the admin API. */
+/** Pick an image from the device and upload it via the admin API. */
 export function ImageUploadButton({ onUploaded, label = 'آپلود تصویر', disabled, className }: ImageUploadButtonProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const { uploadImage } = useAdminMutations();

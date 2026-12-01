@@ -7,11 +7,13 @@ import { logger } from '../lib/logger';
  * https://help.zibal.ir/IPG/API/
  */
 const API_BASE = 'https://api.zibal.ir/v1';
+const GATEWAY_START_URL = 'https://gateway.zibal.ir/start';
 
 interface RequestData {
-  trackId: number;
+  trackId?: number;
   result: number;
-  payLink: string;
+  message?: string;
+  payLink?: string;
 }
 
 interface VerifyData {
@@ -36,12 +38,16 @@ const ERROR_MESSAGES: Record<number, string> = {
   105: 'مبلغ پرداخت خارج از محدوده مجاز است',
   106: 'آدرس بازگشت (callback) معتبر نیست',
   113: 'آدرس بازگشت با آدرس ثبت‌شده در درگاه مطابقت ندارد',
-  201: 'تراکنش یافت نشد',
-  202: 'پرداخت ناموفق بود',
+  202: 'پرداخت ناموفق بود یا توسط کاربر لغو شد',
+  203: 'شناسه تراکنش نامعتبر است',
 };
 
 function messageFor(code: number, fallback?: string): string {
   return ERROR_MESSAGES[code] || fallback || 'خطا در ارتباط با درگاه پرداخت';
+}
+
+function isConfiguredMerchant(merchant: string): boolean {
+  return Boolean(merchant && merchant.toLowerCase() !== 'zibal');
 }
 
 export async function requestPayment(input: {
@@ -50,6 +56,9 @@ export async function requestPayment(input: {
   description: string;
   mobile?: string;
 }): Promise<RequestResult> {
+  if (!isConfiguredMerchant(config.zibal.merchantId)) {
+    return { ok: false, code: 103, message: 'درگاه پرداخت آنلاین پیکربندی نشده است' };
+  }
   try {
     const { data } = await axios.post<RequestData>(
       `${API_BASE}/request`,
@@ -61,30 +70,42 @@ export async function requestPayment(input: {
         description: input.description,
         mobile: input.mobile,
       },
-      { timeout: 15_000 }
+      { timeout: config.zibal.timeoutMs }
     );
 
-    if (data.result === 100 && data.trackId && data.payLink) {
-      return { ok: true, trackId: String(data.trackId), paymentUrl: data.payLink };
+    if (data.result === 100 && data.trackId) {
+      const trackId = String(data.trackId);
+      return { ok: true, trackId, paymentUrl: data.payLink || `${GATEWAY_START_URL}/${trackId}` };
     }
     logger.error({ zibal: data }, 'Zibal request rejected');
-    return { ok: false, code: data.result, message: messageFor(data.result) };
+    return { ok: false, code: data.result, message: messageFor(data.result, data.message) };
   } catch (error) {
     logger.error({ err: error }, 'Zibal request failed');
     return { ok: false, code: -1, message: 'ارتباط با درگاه پرداخت برقرار نشد' };
   }
 }
 
-export async function verifyPayment(input: { trackId: string }): Promise<VerifyResult> {
+export async function verifyPayment(input: { trackId: string; amount?: number }): Promise<VerifyResult> {
+  if (!isConfiguredMerchant(config.zibal.merchantId)) {
+    return { ok: false, code: 103, message: 'درگاه پرداخت آنلاین پیکربندی نشده است' };
+  }
   try {
     const { data } = await axios.post<VerifyData>(
       `${API_BASE}/verify`,
       { merchant: config.zibal.merchantId, trackId: Number(input.trackId) },
-      { timeout: 15_000 }
+      { timeout: config.zibal.timeoutMs }
     );
 
-    // 101 = already verified before — treat as success like Zarinpal's 101.
-    if (data.result === 100 || data.result === 101) {
+    // 201 = already verified before (Zibal IPG v1).
+    if (data.result === 100 || data.result === 201) {
+      if (
+        typeof input.amount === 'number' &&
+        typeof data.amount === 'number' &&
+        data.amount !== Math.round(input.amount) * 10
+      ) {
+        logger.error({ expectedRial: Math.round(input.amount) * 10, actualRial: data.amount }, 'Zibal amount mismatch');
+        return { ok: false, code: -50, message: 'مبلغ پرداخت‌شده با مبلغ تراکنش مطابقت ندارد' };
+      }
       return {
         ok: true,
         code: data.result,

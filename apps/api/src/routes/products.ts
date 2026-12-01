@@ -220,12 +220,12 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
 
     try {
       const product = await prisma.product.findFirst({
-        where: { id, isActive: true },
-        select: { category: true, brand: true },
+        where: { isActive: true, OR: [{ id }, { slug: id }] },
+        select: { id: true, category: true, brand: true },
       });
       if (!product) throw notFound('محصول یافت نشد');
       const related = await prisma.product.findMany({
-        where: { isActive: true, id: { not: id }, category: product.category },
+        where: { isActive: true, id: { not: product.id }, category: product.category },
         orderBy: [{ featured: 'desc' }, { rating: 'desc' }, { createdAt: 'desc' }],
         take: limit,
       });
@@ -233,8 +233,9 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
     } catch (error) {
       if (error && typeof error === 'object' && 'statusCode' in error) throw error;
       logCatalogFallback(request, error);
-      if (!findProduct(id)) throw notFound('محصول یافت نشد');
-      return apiResponse.success(reply, getRelatedProducts(id, limit));
+      const local = findProduct(id);
+      if (!local) throw notFound('محصول یافت نشد');
+      return apiResponse.success(reply, getRelatedProducts(local.id, limit));
     }
   });
 
@@ -243,18 +244,22 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
     const { id } = parse(idParamSchema, request.params);
     const input = parse(reviewSchema, request.body);
 
-    const [product, user, existing] = await Promise.all([
-      prisma.product.findFirst({ where: { id, isActive: true }, select: { id: true } }),
-      prisma.user.findUnique({ where: { id: request.user.id } }),
-      prisma.review.findFirst({ where: { productId: id, userId: request.user.id }, select: { id: true } }),
-    ]);
+    const product = await prisma.product.findFirst({
+      where: { isActive: true, OR: [{ id }, { slug: id }] },
+      select: { id: true },
+    });
     if (!product) throw notFound('محصول یافت نشد');
+
+    const [user, existing] = await Promise.all([
+      prisma.user.findUnique({ where: { id: request.user.id } }),
+      prisma.review.findFirst({ where: { productId: product.id, userId: request.user.id }, select: { id: true } }),
+    ]);
     if (!user) throw notFound('کاربر یافت نشد');
     if (existing) throw conflict('شما قبلاً برای این محصول نظر ثبت کرده‌اید');
 
     const review = await prisma.review.create({
       data: {
-        productId: id,
+        productId: product.id,
         userId: user.id,
         userName: displayName(user),
         rating: input.rating,

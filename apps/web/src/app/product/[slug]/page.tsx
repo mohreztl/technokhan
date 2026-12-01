@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     description: product.shortDescription ?? product.description.slice(0, 160),
     keywords: [product.name, product.nameEn, product.brand ?? '', 'خرید گجت اورجینال', 'تکنو خان'].filter(Boolean),
     alternates: { canonical: `/product/${product.slug ?? product.id}` },
-    openGraph: { title: product.name, description: product.shortDescription ?? product.description.slice(0, 160), url: `/product/${product.slug ?? product.id}`, images: [{ url: product.images[0]!, width: 1200, height: 1200, alt: product.name }] },
+    openGraph: { title: product.name, description: product.shortDescription ?? product.description.slice(0, 160), url: `/product/${product.slug ?? product.id}`, images: product.images[0] ? [{ url: product.images[0], width: 1200, height: 1200, alt: product.name }] : undefined },
     twitter: { card: 'summary_large_image', title: product.name, description: product.shortDescription ?? product.description.slice(0, 160), images: product.images[0] ? [product.images[0]] : undefined },
   };
 }

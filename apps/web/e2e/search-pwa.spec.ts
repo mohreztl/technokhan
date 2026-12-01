@@ -13,6 +13,38 @@ test('search focuses the input, submits with Enter and filters the shop', async 
   await expect(page.getByText('جستجو: هدفون', { exact: true })).toBeVisible();
 });
 
+test.describe('live catalog search', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('instant search shows API-only products without submitting the form', async ({ page }) => {
+  await page.route('**/api/v1/products?search=*', async (route) => {
+    await route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        data: [{
+          id: 'hairdryer-api-only',
+          name: 'سشوار مسافرتی هیسکا H5265 برند HISKA',
+          price: 3950000,
+          discountPrice: null,
+          images: [],
+          brand: 'hiska',
+          rating: 0,
+          reviewCount: 0,
+          stock: 2,
+        }],
+        pagination: { total: 1, page: 1, limit: 6, totalPages: 1, hasNext: false, hasPrev: false },
+      }),
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'جستجو', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'عبارت جستجو' }).fill('سشوار');
+  await expect(page.getByText('سشوار مسافرتی هیسکا H5265 برند HISKA', { exact: true })).toBeVisible();
+  await expect(page.getByText('۱ نتیجه برای «سشوار»', { exact: true })).toBeVisible();
+  });
+});
+
 test('recent searches, empty-state suggestions and controlled Escape work together', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'جستجو', exact: true }).click();

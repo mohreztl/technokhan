@@ -1,5 +1,5 @@
 // config must be imported first: it loads .env before other modules read process.env
-import { config, hasSmsCredentials } from './config';
+import { config, hasPaymentCredentials, hasSmsCredentials } from './config';
 
 import Fastify, { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
@@ -227,7 +227,8 @@ async function start() {
     fastify.log.info(
       {
         env: config.env,
-        demoGateway: !config.zarinpal.merchantId && !config.isProduction,
+        paymentProvider: config.payment.provider,
+        paymentConfigured: hasPaymentCredentials(),
         otpBypass: Boolean(config.otpDevBypassCode),
         sms: hasSmsCredentials(),
       },

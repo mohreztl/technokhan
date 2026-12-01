@@ -34,10 +34,12 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://web:3000}
       WEB_URL: ${WEB_URL:-http://localhost:3000}
       PAYMENT_CALLBACK_URL: ${PAYMENT_CALLBACK_URL:-http://localhost:3000/checkout/callback}
-      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-zarinpal}
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-}
       ZARINPAL_MERCHANT_ID: ${ZARINPAL_MERCHANT_ID:-}
-      ZARINPAL_SANDBOX: ${ZARINPAL_SANDBOX:-true}
+      ZARINPAL_SANDBOX: ${ZARINPAL_SANDBOX:-false}
+      ZIBAL_MERCHANT: ${ZIBAL_MERCHANT:-}
       ZIBAL_MERCHANT_ID: ${ZIBAL_MERCHANT_ID:-}
+      ZIBAL_TIMEOUT_MS: ${ZIBAL_TIMEOUT_MS:-15000}
       SMS_PROVIDER: ${SMS_PROVIDER:-mellipayamak}
       SMS_BRAND_NAME: ${SMS_BRAND_NAME:-تکنو خان}
       MELIPAYAMAK_USERNAME: ${MELIPAYAMAK_USERNAME:-}
@@ -84,6 +86,8 @@ services:
       - api
     networks:
       - autolounge-network
+    volumes:
+      - web_migrated_images:/app/apps/web/public/images/migrated
 
   # Nginx Reverse Proxy (Optional) — `docker compose --profile with-nginx up`
   nginx:
@@ -111,4 +115,6 @@ volumes:
   postgres_data:
     driver: local
   api_uploads:
+    driver: local
+  web_migrated_images:
     driver: local

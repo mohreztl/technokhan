@@ -16,6 +16,7 @@ import { orderInclude } from '../lib/catalog';
 import { sendOrderConfirmation } from '../services/sms.service';
 
 const ORDER_STATUSES = Object.values(OrderStatus) as string[];
+const COD_MAX_SUBTOTAL = 10_000_000;
 
 /** Reads a warranty surcharge from the persisted catalog JSON, never from client pricing. */
 function warrantyDelta(warranties: Prisma.JsonValue, warrantyId?: string): number {
@@ -64,6 +65,9 @@ export const orderRoutes: FastifyPluginAsync = async (fastify) => {
     const totals = computeOrderTotals(lines, input.couponCode, await activeCoupons());
     if (input.couponCode && !totals.coupon.valid) {
       throw badRequest(totals.coupon.message || 'کد تخفیف نامعتبر است');
+    }
+    if (input.paymentMethod === 'cod' && totals.subtotal > COD_MAX_SUBTOTAL) {
+      throw badRequest('پرداخت در محل فقط برای سفارش‌های تا ۱۰ میلیون تومان امکان‌پذیر است');
     }
 
     const orderItems = input.items.map((item) => {
@@ -187,13 +191,25 @@ export const orderRoutes: FastifyPluginAsync = async (fastify) => {
     if (order.status !== 'pending') throw conflict('فقط سفارش‌های در انتظار پرداخت قابل لغو هستند');
 
     const updated = await prisma.$transaction(async (tx) => {
+      const transitioned = await tx.order.updateMany({
+        where: { id, status: 'pending' },
+        data: { status: 'cancelled' },
+      });
+      if (transitioned.count !== 1) throw conflict('فقط سفارش‌های در انتظار پرداخت قابل لغو هستند');
+
       for (const item of order.items) {
         await tx.product.update({
           where: { id: item.productId },
           data: { stock: { increment: item.quantity } },
         });
       }
-      return tx.order.update({ where: { id }, data: { status: 'cancelled' }, include: orderInclude });
+      if (order.couponCode) {
+        await tx.coupon.updateMany({
+          where: { code: order.couponCode, usedCount: { gt: 0 } },
+          data: { usedCount: { decrement: 1 } },
+        });
+      }
+      return tx.order.findUniqueOrThrow({ where: { id }, include: orderInclude });
     });
 
     return apiResponse.success(reply, updated);

@@ -53,7 +53,6 @@ export function Footer({ licenses = {} }: { licenses?: FooterLicenses }) {
         <div>
           <Link href="/" className="inline-flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-xl bg-foreground text-lg font-black text-background">T</span><span className="text-xl font-black">{APP_NAME}</span></Link>
           <p className="mt-4 max-w-sm text-sm leading-7 text-muted-foreground">فروشگاه مستقل گجت و لوازم جانبی دیجیتال با انتخاب محدود، مشخصات روشن و راهنمای خرید فارسی.</p>
-          <p className="mt-4 text-xs leading-6 text-muted-foreground">این نسخه نمایشی است؛ سفارش و پرداخت در حالت دمو انجام می‌شود.</p>
         </div>
         <FooterLinks title="فروشگاه" links={[['همه محصولات', '/shop'], ['دسته‌بندی‌ها', '/categories'], ['برندها', '/brands'], ['پیشنهادهای تخفیف‌دار', '/shop?deals=true'], ['مقایسه محصولات', '/compare'], ['علاقه‌مندی‌ها', '/wishlist']]} />
         <FooterLinks title="راهنما" links={[['مجله تکنو', '/blog'], ['سوالات متداول', '/faq'], ['پیگیری سفارش', '/track'], ['تماس با ما', '/contact']]} />

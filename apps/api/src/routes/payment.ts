@@ -1,7 +1,7 @@
 import { FastifyPluginAsync } from 'fastify';
 import type { PaymentRequestResult, PaymentVerifyResult } from '@technokhan/shared';
 import { prisma } from '../lib/prisma';
-import { config as appConfig, isDemoGateway } from '../config';
+import { config as appConfig, hasPaymentCredentials } from '../config';
 import * as zarinpal from '../services/zarinpal.service';
 import * as zibal from '../services/zibal.service';
 import { sendPaymentConfirmation } from '../services/sms.service';
@@ -20,37 +20,41 @@ interface StartPaymentInput {
   email?: string | null;
 }
 
+function resolveCallbackUrl(requested?: string): string {
+  if (!requested) return appConfig.paymentCallbackUrl;
+  if (requested.startsWith('/') && !requested.startsWith('//')) {
+    return `${appConfig.webUrl}${requested}`;
+  }
+  try {
+    const parsed = new URL(requested);
+    const allowedOrigin = new URL(appConfig.webUrl).origin;
+    if (parsed.origin === allowedOrigin) return parsed.toString();
+  } catch {
+    // fall through to default
+  }
+  return appConfig.paymentCallbackUrl;
+}
+
 /**
- * Create the PaymentTransaction row and obtain an authority — from Zarinpal,
- * or simulated when no merchant id is configured outside production.
+ * Create the PaymentTransaction row and obtain an authority/trackId from
+ * the configured payment gateway (Zibal or Zarinpal).
  */
 async function startPayment(input: StartPaymentInput): Promise<PaymentRequestResult> {
+  if (!hasPaymentCredentials()) {
+    throw paymentError('درگاه پرداخت آنلاین پیکربندی نشده است', 503);
+  }
+
   const amount = Math.round(input.amount);
-  // The web app sends a site-relative path; Zarinpal needs an absolute URL.
-  const requested = input.callbackUrl || appConfig.paymentCallbackUrl;
-  const callbackUrl = requested.startsWith('/') ? `${appConfig.webUrl}${requested}` : requested;
-  const demo = isDemoGateway();
+  const callbackUrl = resolveCallbackUrl(input.callbackUrl);
 
   const tx = await prisma.paymentTransaction.create({
     data: {
       orderId: input.orderId,
       amount,
       status: 'pending',
-      gateway: demo ? 'demo' : appConfig.payment.provider,
+      gateway: appConfig.payment.provider,
     },
   });
-
-  if (demo) {
-    const authority = `${DEMO_PREFIX}${tx.id}`;
-    await prisma.paymentTransaction.update({ where: { id: tx.id }, data: { authority } });
-    const separator = callbackUrl.includes('?') ? '&' : '?';
-    return {
-      authority,
-      paymentUrl: `${callbackUrl}${separator}Authority=${authority}&Status=OK`,
-      amount,
-      demo: true,
-    };
-  }
 
   if (appConfig.payment.provider === 'zibal') {
     const result = await zibal.requestPayment({
@@ -171,31 +175,24 @@ export const paymentRoutes: FastifyPluginAsync = async (fastify) => {
       return apiResponse.success(reply, { ...base, message: 'پرداخت لغو شد' });
     }
 
-    let refId: string;
-    let cardNumber: string | undefined;
-
-    if (authority.startsWith(DEMO_PREFIX)) {
-      if (appConfig.isProduction || tx.gateway !== 'demo') {
-        throw paymentError('تراکنش نمایشی در این محیط پذیرفته نمی‌شود', 400);
-      }
-      refId = `DEMO${Date.now().toString().slice(-9)}`;
-      cardNumber = '6219-86**-****-0000';
-    } else {
-      const result =
-        tx.gateway === 'zibal'
-          ? await zibal.verifyPayment({ trackId: authority })
-          : await zarinpal.verifyPayment({ amount: tx.amount, authority });
-      if (!result.ok) {
-        await markFailed(tx.id, tx.orderId, String(result.code), result.message);
-        return apiResponse.success(reply, { ...base, message: result.message });
-      }
-      refId = result.refId;
-      cardNumber = result.cardPan;
+    if (authority.startsWith(DEMO_PREFIX) || tx.gateway === 'demo') {
+      throw paymentError('پرداخت آزمایشی غیرفعال است', 400);
     }
 
-    await prisma.$transaction(async (db) => {
-      await db.paymentTransaction.update({
-        where: { id: tx.id },
+    const result =
+      tx.gateway === 'zibal'
+        ? await zibal.verifyPayment({ trackId: authority, amount: tx.amount })
+        : await zarinpal.verifyPayment({ amount: tx.amount, authority });
+    if (!result.ok) {
+      await markFailed(tx.id, tx.orderId, String(result.code), result.message);
+      return apiResponse.success(reply, { ...base, message: result.message });
+    }
+    const refId = result.refId;
+    const cardNumber = result.cardPan;
+
+    const settled = await prisma.$transaction(async (db) => {
+      const updated = await db.paymentTransaction.updateMany({
+        where: { id: tx.id, status: { not: 'success' } },
         data: { status: 'success', refId, cardNumber, errorCode: null, errorMessage: null },
       });
       if (tx.orderId) {
@@ -207,11 +204,12 @@ export const paymentRoutes: FastifyPluginAsync = async (fastify) => {
           },
         });
       }
+      return updated.count === 1;
     });
 
     const phone = tx.order?.user.phoneNumber;
     const code = tx.order?.trackingCode ?? tx.orderId ?? '';
-    if (phone) void sendPaymentConfirmation(phone, 'order', code, refId);
+    if (settled && phone) void sendPaymentConfirmation(phone, 'order', code, refId);
 
     return apiResponse.success(reply, {
       ...base,

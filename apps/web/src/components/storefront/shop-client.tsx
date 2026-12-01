@@ -118,15 +118,18 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
     return () => window.clearTimeout(timer);
   }, [deferredQuery, lockedCategory, lockedBrand, pathname]);
 
+  const lockedCategoryId = lockedCategory?.id;
+  const lockedBrandName = lockedBrand?.name;
+
   React.useEffect(() => {
     const onPopState = () => {
       const params = Object.fromEntries(new URLSearchParams(window.location.search));
       const next = parseShopQuery(params);
-      setQuery({ ...next, category: lockedCategory?.id ?? next.category, brands: lockedBrand ? [lockedBrand.name] : next.brands });
+      setQuery({ ...next, category: lockedCategoryId ?? next.category, brands: lockedBrandName ? [lockedBrandName] : next.brands });
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [lockedCategory?.id, lockedBrand?.name]);
+  }, [lockedCategoryId, lockedBrandName]);
 
   return (
     <div className="pb-16">

@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StepPayment } from './step-payment';
 
-test('labels online checkout as a demo without a real transaction', () => {
+test('labels online checkout as live bank payment without demo wording', () => {
   const html = renderToStaticMarkup(createElement(StepPayment, {
     method: 'zarinpal',
     onMethodChange: () => undefined,
@@ -13,6 +13,8 @@ test('labels online checkout as a demo without a real transaction', () => {
     subtotal: 1_000_000,
     couponCode: null,
   }));
-  assert.match(html, /نمایشی/);
-  assert.match(html, /بدون تراکنش واقعی/);
+  assert.match(html, /پرداخت آنلاین/);
+  assert.match(html, /کارت‌های عضو شتاب/);
+  assert.match(html, /پرداخت در محل/);
+  assert.doesNotMatch(html, /نمایشی|دمو|آزمایشی|بدون تراکنش واقعی/);
 });

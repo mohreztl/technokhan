@@ -115,36 +115,40 @@ function VerifyingView() {
  */
 export function PaymentCallbackClient() {
   const searchParams = useSearchParams();
-  // Zibal sends trackId/success; Zarinpal sends Authority/Status.
+  // Zibal sends trackId/success (1|true|yes); Zarinpal sends Authority/Status.
   const authority = searchParams?.get('Authority') ?? searchParams?.get('trackId') ?? '';
   const success = searchParams?.get('success');
   const statusParam: 'OK' | 'NOK' =
-    searchParams?.get('Status') === 'OK' || success === 'yes' ? 'OK' : 'NOK';
+    searchParams?.get('Status') === 'OK' || success === '1' || success === 'true' || success === 'yes'
+      ? 'OK'
+      : 'NOK';
 
   const verify = useVerifyPayment();
   const requestPayment = useRequestPayment();
   const clearCart = useCartStore((s) => s.clearCart);
 
-  const [state, setState] = useState<CallbackState>({ kind: 'verifying' });
+  const [state, setState] = useState<CallbackState>(() =>
+    !authority
+      ? { kind: 'failed', message: 'شناسهٔ پرداخت در آدرس بازگشت یافت نشد.', cancelled: false }
+      : { kind: 'verifying' }
+  );
   const [fire, setFire] = useState(false);
-  const pendingRef = useRef<PendingPayment | null>(null);
+  const [pending] = useState<PendingPayment | null>(() =>
+    typeof window !== 'undefined' ? readPendingPayment() : null
+  );
   const ran = useRef(false);
 
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;
-    pendingRef.current = readPendingPayment();
 
-    if (!authority) {
-      setState({ kind: 'failed', message: 'شناسهٔ پرداخت در آدرس بازگشت یافت نشد.', cancelled: false });
-      return;
-    }
+    if (!authority) return;
 
     verify
       .mutateAsync({ authority, status: statusParam })
       .then((result) => {
         if (result.success) {
-          if (result.orderId ?? pendingRef.current?.orderId) clearCart();
+          if (result.orderId ?? pending?.orderId) clearCart();
           clearPendingPayment();
           setState({ kind: 'success', result });
           window.setTimeout(() => setFire(true), 200);
@@ -176,7 +180,6 @@ export function PaymentCallbackClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const pending = pendingRef.current;
   const orderId = (state.kind === 'success' ? state.result.orderId : undefined) ?? pending?.orderId;
 
   const retry = async () => {
@@ -211,9 +214,9 @@ export function PaymentCallbackClient() {
             >
               <CheckCircle2 className="h-11 w-11" aria-hidden="true" />
             </motion.div>
-            <h1 className="text-2xl font-black">پرداخت نمایشی با موفقیت انجام شد</h1>
+            <h1 className="text-2xl font-black">پرداخت با موفقیت انجام شد</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              هیچ تراکنش واقعی انجام نشد؛ سفارش نمایشی شما در حال پردازش است.
+              سفارش شما ثبت شد و در حال پردازش است.
             </p>
           </div>
 

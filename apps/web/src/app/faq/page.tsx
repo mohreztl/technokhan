@@ -4,7 +4,7 @@ import { FaqClient } from './client';
 
 export const metadata: Metadata = {
   title: 'سوالات متداول تکنو خان',
-  description: 'پاسخ پرسش‌های پرتکرار درباره اصالت، ارسال، گارانتی، بازگشت کالا، GaN و پرداخت در نسخه نمایشی.',
+  description: 'پاسخ پرسش‌های پرتکرار درباره اصالت، ارسال، گارانتی، بازگشت کالا، GaN و پرداخت آنلاین در تکنو خان.',
   alternates: { canonical: '/faq' },
 };
 

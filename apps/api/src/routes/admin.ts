@@ -348,7 +348,11 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
       // re-activating a cancelled order takes it again
       if (input.status !== 'cancelled' && existing.status === 'cancelled') {
         for (const item of existing.items) {
-          await tx.product.update({ where: { id: item.productId }, data: { stock: { decrement: item.quantity } } });
+          const res = await tx.product.updateMany({
+            where: { id: item.productId, stock: { gte: item.quantity } },
+            data: { stock: { decrement: item.quantity } },
+          });
+          if (res.count !== 1) throw conflict('موجودی برخی محصولات برای فعال‌سازی مجدد سفارش کافی نیست');
         }
       }
       const codDelivered = existing.paymentMethod === 'cod' && input.status === 'delivered';

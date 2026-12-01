@@ -120,6 +120,24 @@ describe('productRoutes offline catalog', () => {
     assert.equal(data[0]!.slug, 'cables-chargers', 'sorted by count desc');
   });
 
+  it('resolves related products when queried by slug and excludes product.id', async () => {
+    let capturedNotId: string | undefined;
+    prisma.product.findFirst = (async () => ({
+      id: 'prod-123',
+      category: 'هدفون',
+      brand: 'Apple',
+    })) as unknown as typeof prisma.product.findFirst;
+    prisma.product.findMany = (async (args: { where?: { id?: { not?: string } } }) => {
+      capturedNotId = args?.where?.id?.not;
+      return [{ ...PRODUCTS[0]!, id: 'prod-456' }];
+    }) as unknown as typeof prisma.product.findMany;
+
+    const response = await app.inject({ method: 'GET', url: '/products/aaa-airpods-3-redington-green-label/related?limit=2' });
+    assert.equal(response.statusCode, 200);
+    assert.equal(capturedNotId, 'prod-123');
+    assert.equal(response.json().data[0].id, 'prod-456');
+  });
+
   it('lists brands present in the catalog enriched with dictionary metadata', async () => {
     prisma.product.groupBy = (async () => [
       { brand: 'ldnio', _count: { _all: 38 } },

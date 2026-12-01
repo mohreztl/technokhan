@@ -6,13 +6,9 @@ import { logger } from '../lib/logger';
  * Zarinpal payment gateway v4 client. All amounts are Toman (`currency: "IRT"`).
  * https://www.zarinpal.com/docs/paymentGateway/
  */
-const API_BASE = config.zarinpal.sandbox
-  ? 'https://sandbox.zarinpal.com/pg/v4/payment'
-  : 'https://payment.zarinpal.com/pg/v4/payment';
+const API_BASE = 'https://payment.zarinpal.com/pg/v4/payment';
 
-export const GATEWAY_URL = config.zarinpal.sandbox
-  ? 'https://sandbox.zarinpal.com/pg/StartPay'
-  : 'https://payment.zarinpal.com/pg/StartPay';
+export const GATEWAY_URL = 'https://payment.zarinpal.com/pg/StartPay';
 
 interface ZarinpalEnvelope<T> {
   data: T | [];
@@ -72,6 +68,9 @@ export async function requestPayment(input: {
   mobile?: string;
   email?: string | null;
 }): Promise<RequestResult> {
+  if (!config.zarinpal.merchantId) {
+    return { ok: false, code: -10, message: 'درگاه پرداخت آنلاین پیکربندی نشده است' };
+  }
   try {
     const { data } = await axios.post<ZarinpalEnvelope<RequestData>>(
       `${API_BASE}/request.json`,
@@ -106,6 +105,9 @@ export async function requestPayment(input: {
 }
 
 export async function verifyPayment(input: { amount: number; authority: string }): Promise<VerifyResult> {
+  if (!config.zarinpal.merchantId) {
+    return { ok: false, code: -10, message: 'درگاه پرداخت آنلاین پیکربندی نشده است' };
+  }
   try {
     const { data } = await axios.post<ZarinpalEnvelope<VerifyData>>(
       `${API_BASE}/verify.json`,

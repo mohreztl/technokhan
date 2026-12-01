@@ -8,7 +8,7 @@ import type { Address, OrderTotals, PaymentMethod } from '@technokhan/shared';
 import { PAYMENT_METHOD_LABELS, ROUTES, SHIPPING, effectivePrice, formatToman, toPersianDigits } from '@technokhan/shared';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import type { CartItem } from '@/lib/store/cart-store';
+import { cartItemKey, type CartItem } from '@/lib/store/cart-store';
 import { AddressCard } from './address-card';
 
 function Section({
@@ -58,22 +58,31 @@ export function StepReview({ items, address, method, totals, accepted, onAccepte
     <div className="space-y-4">
       <Section icon={Package} title={`اقلام سفارش (${toPersianDigits(String(totals.count))})`}>
         <ul className="divide-y divide-border/50">
-          {items.map(({ product, quantity }) => (
-            <li key={product.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
-                {product.images[0] && (
-                  <Image src={product.images[0]} alt="" fill sizes="56px" className="object-cover" />
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="line-clamp-1 text-sm font-semibold">{product.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {toPersianDigits(String(quantity))} × {formatToman(effectivePrice(product))}
-                </p>
-              </div>
-              <span className="text-sm font-bold tabular-nums">{formatToman(effectivePrice(product) * quantity)}</span>
-            </li>
-          ))}
+          {items.map((item) => {
+            const { product, quantity, selection } = item;
+            const warrantyDelta = selection?.warrantyId
+              ? (product.warranties?.find((w) => w.id === selection.warrantyId)?.priceDelta ?? 0)
+              : 0;
+            const unit = effectivePrice(product) + warrantyDelta;
+            const variantLabel = [selection?.colorName, selection?.warrantyTitle].filter(Boolean).join(' · ');
+            return (
+              <li key={cartItemKey(item)} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+                  {product.images[0] && (
+                    <Image src={product.images[0]} alt="" fill sizes="56px" className="object-cover" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-1 text-sm font-semibold">{product.name}</p>
+                  {variantLabel && <p className="line-clamp-1 text-[11px] text-muted-foreground">{variantLabel}</p>}
+                  <p className="text-xs text-muted-foreground">
+                    {toPersianDigits(String(quantity))} × {formatToman(unit)}
+                  </p>
+                </div>
+                <span className="text-sm font-bold tabular-nums">{formatToman(unit * quantity)}</span>
+              </li>
+            );
+          })}
         </ul>
       </Section>
 
