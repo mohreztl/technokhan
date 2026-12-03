@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { formatJalali } from '@/lib/jalali';
 import { productsApi } from '@/lib/api/endpoints';
 import { useAuth } from '@/lib/store/auth-store';
-import { useRequireAuth } from '@/components/auth/login-sheet';
+import { useRequireAuth } from '@/lib/hooks/use-require-auth';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';

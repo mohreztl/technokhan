@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { STORE_CATEGORIES, findStoreCategory } from '@technokhan/shared';
 import { ShopClient } from '@/components/storefront/shop-client';
-import { getProducts, getStoreBrands, getStoreCategories } from '@/lib/data/repository';
+import { getProducts, getStoreBrands, getStoreCategories, toCardProduct } from '@/lib/data/repository';
 import { parseShopQuery, type ShopSearchParams } from '@/lib/shop-query';
 import { JsonLd, categoryPageJsonLd } from '@/lib/seo';
 
@@ -68,7 +68,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
   const lockedCategory = { id: category?.slug ?? decoded, name, description: category?.description };
   return (
     <>
-      <ShopClient initialProducts={products.data} categories={categories.map((c) => ({ id: c.slug, name: c.name }))} brands={brands} initialQuery={query} lockedCategory={lockedCategory} />
+      <ShopClient initialProducts={{ ...products.data, items: products.data.items.map(toCardProduct) }} categories={categories.map((c) => ({ id: c.slug, name: c.name }))} brands={brands} initialQuery={query} lockedCategory={lockedCategory} />
       <JsonLd data={categoryPageJsonLd(lockedCategory, products.data.items)} />
     </>
   );

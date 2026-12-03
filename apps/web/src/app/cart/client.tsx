@@ -36,7 +36,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { showToast } from '@/components/ui/toaster';
 import { ProductCard } from '@/components/storefront/product-card';
-import { useRequireAuth } from '@/components/auth/login-sheet';
+import { useRequireAuth } from '@/lib/hooks/use-require-auth';
 import { useValidateCoupon } from '@/lib/hooks';
 import { useReducedMotion } from '@/lib/hooks/use-reduced-motion';
 import { cartItemKey, useCart, useCartStore, type CartItem } from '@/lib/store/cart-store';

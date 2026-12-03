@@ -4,8 +4,12 @@ import { findArticle, sortedArticles } from '@technokhan/shared';
 import type { Article as DbArticle } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
+import { cachedArticleRead } from '../lib/catalog-cache';
 import { notFound } from '../lib/errors';
 import { apiResponse, parse } from '../lib/validation';
+
+const ARTICLE_CACHE_TTL_MS = 60_000;
+const ARTICLE_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300';
 
 const articleQuerySchema = z.object({
   category: z.string().trim().min(1).optional(),
@@ -24,9 +28,10 @@ function stripHtml(html: string): string {
 /**
  * Migrated WordPress posts render through the shared block-based Article type:
  * HTML becomes plain paragraphs (headings/lists flatten) so the existing
- * storefront components work unchanged. Rich block mapping can come later.
+ * storefront components work unchanged. List feeds omit the full `body` array
+ * to keep JSON and RSC payloads lean.
  */
-function serializeArticle(row: DbArticle): Article {
+function serializeArticle(row: DbArticle, includeBody = true): Article {
   const text = stripHtml(row.content);
   return {
     slug: row.slug,
@@ -38,7 +43,7 @@ function serializeArticle(row: DbArticle): Article {
     author: { name: row.author ?? 'تحریریه', role: '' },
     readingMinutes: Math.max(1, Math.round(text.split(/\s+/).filter(Boolean).length / 180)),
     tags: row.tags,
-    body: text ? [{ kind: 'paragraph', text }] : [],
+    body: includeBody && text ? [{ kind: 'paragraph', text }] : [],
   };
 }
 
@@ -50,24 +55,27 @@ export const articleRoutes: FastifyPluginAsync = async (fastify) => {
 
     let migrated: Article[] = [];
     try {
-      const rows = await prisma.article.findMany({
-        where: {
-          isActive: true,
-          ...(query.category ? { category: query.category } : {}),
-        },
-        orderBy: { publishedAt: 'desc' },
-        take: 200,
+      migrated = await cachedArticleRead(`list:${query.category ?? 'all'}`, ARTICLE_CACHE_TTL_MS, async () => {
+        const rows = await prisma.article.findMany({
+          where: {
+            isActive: true,
+            ...(query.category ? { category: query.category } : {}),
+          },
+          orderBy: { publishedAt: 'desc' },
+          take: 200,
+        });
+        return rows.map((row) => serializeArticle(row, false));
       });
-      migrated = rows.map(serializeArticle);
     } catch {
       // DB unavailable — the bundled catalog below still answers the request
     }
 
-    const bundled = sortedArticles();
+    const bundled = sortedArticles().map((article) => ({ ...article, body: [] }));
     const merged = [...migrated, ...bundled]
       .filter((article) => !query.category || article.category === query.category)
       .filter((article) => !search || `${article.title} ${article.excerpt} ${article.tags.join(' ')}`.toLocaleLowerCase('fa').includes(search));
 
+    reply.header('Cache-Control', ARTICLE_CACHE_CONTROL);
     return apiResponse.paginated(reply, merged.slice(0, query.limit), merged.length, 1, query.limit);
   });
 
@@ -75,14 +83,20 @@ export const articleRoutes: FastifyPluginAsync = async (fastify) => {
     const { slug } = parse(articleParamsSchema, request.params);
 
     try {
-      const row = await prisma.article.findFirst({ where: { slug, isActive: true } });
-      if (row) return apiResponse.success(reply, serializeArticle(row));
+      const row = await cachedArticleRead(`detail:${slug}`, ARTICLE_CACHE_TTL_MS, () =>
+        prisma.article.findFirst({ where: { slug, isActive: true } })
+      );
+      if (row) {
+        reply.header('Cache-Control', ARTICLE_CACHE_CONTROL);
+        return apiResponse.success(reply, serializeArticle(row, true));
+      }
     } catch {
       // fall through to the bundled catalog
     }
 
     const article = findArticle(slug);
     if (!article) throw notFound('مقاله یافت نشد');
+    reply.header('Cache-Control', ARTICLE_CACHE_CONTROL);
     return apiResponse.success(reply, article);
   });
 };

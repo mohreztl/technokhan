@@ -31,6 +31,7 @@ import {
   userSummarySelect,
 } from '../lib/catalog';
 import { getSettings, saveSettings } from '../lib/settings';
+import { invalidateArticleCache, invalidateCatalogCache } from '../lib/catalog-cache';
 import { IMAGE_MIME_TYPES, saveImage } from '../lib/uploads';
 import { sendStatusUpdate } from '../services/sms.service';
 
@@ -150,6 +151,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
     const product = await prisma.product.create({
       data: { ...(id ? { id } : {}), ...productData(input), rating: 0, reviewCount: 0 } as Prisma.ProductUncheckedCreateInput,
     });
+    invalidateCatalogCache();
     return apiResponse.success(reply, product, 201);
   });
 
@@ -157,6 +159,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
     const { id } = parse(idParamSchema, request.params);
     const input = parse(adminProductUpdateSchema, request.body);
     const product = await prisma.product.update({ where: { id }, data: productData(input) });
+    invalidateCatalogCache();
     return apiResponse.success(reply, product);
   });
 
@@ -164,6 +167,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.delete('/products/:id', async (request, reply) => {
     const { id } = parse(idParamSchema, request.params);
     const product = await prisma.product.update({ where: { id }, data: { isActive: false, featured: false } });
+    invalidateCatalogCache();
     return apiResponse.success(reply, product);
   });
 
@@ -253,6 +257,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         isActive: input.isActive,
       },
     });
+    invalidateArticleCache();
     return apiResponse.success(reply, article, 201);
   });
 
@@ -282,12 +287,14 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         isActive: input.isActive,
       }),
     });
+    invalidateArticleCache();
     return apiResponse.success(reply, article);
   });
 
   fastify.delete('/articles/:id', async (request, reply) => {
     const { id } = parse(idParamSchema, request.params);
     const article = await prisma.article.update({ where: { id }, data: { isActive: false } });
+    invalidateArticleCache();
     return apiResponse.success(reply, article);
   });
 
@@ -367,6 +374,9 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
       });
     });
 
+    if ((input.status === 'cancelled') !== (existing.status === 'cancelled')) {
+      invalidateCatalogCache();
+    }
     if (existing.status !== input.status) {
       void sendStatusUpdate(existing.user.phoneNumber, 'order', input.status);
     }
@@ -480,6 +490,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
       await recomputeRating(tx, updated);
       return updated;
     });
+    invalidateCatalogCache();
     return apiResponse.success(reply, review);
   });
 
@@ -490,6 +501,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
       await recomputeRating(tx, deleted);
       return deleted;
     });
+    invalidateCatalogCache();
     return apiResponse.success(reply, review);
   });
 

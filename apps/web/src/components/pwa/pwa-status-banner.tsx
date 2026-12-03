@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import { Wifi, WifiOff } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
 
 /**
@@ -66,39 +65,34 @@ export function PwaStatusBanner() {
     };
   }, []);
 
+  if (status === 'online') return null;
+
   return (
-    <AnimatePresence>
-      {status !== 'online' && (
-        <motion.div
-          key={status}
-          role="status"
-          aria-live="polite"
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          className="pointer-events-none fixed inset-x-3 top-[calc(4.25rem+env(safe-area-inset-top))] z-45 flex justify-center lg:top-[calc(5.25rem+env(safe-area-inset-top))]"
-        >
-          <div
-            className={
-              status === 'offline'
-                ? 'flex items-center gap-2 rounded-full border border-warning/40 bg-background/95 px-4 py-2 text-xs font-semibold text-foreground shadow-panel backdrop-blur-xl'
-                : 'flex items-center gap-2 rounded-full border border-success/40 bg-background/95 px-4 py-2 text-xs font-semibold text-success shadow-panel backdrop-blur-xl'
-            }
-          >
-            {status === 'offline' ? (
-              <>
-                <WifiOff className="size-3.5 text-warning" aria-hidden="true" />
-                <span>اتصال اینترنت قطع شد · صفحات ذخیره‌شده در دسترس‌اند</span>
-              </>
-            ) : (
-              <>
-                <Wifi className="size-3.5 text-success" aria-hidden="true" />
-                <span>اتصال اینترنت برقرار شد</span>
-              </>
-            )}
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div
+      key={status}
+      role="status"
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-3 top-[calc(4.25rem+env(safe-area-inset-top))] z-45 flex justify-center animate-fade-in lg:top-[calc(5.25rem+env(safe-area-inset-top))]"
+    >
+      <div
+        className={
+          status === 'offline'
+            ? 'flex items-center gap-2 rounded-full border border-warning/40 bg-background/95 px-4 py-2 text-xs font-semibold text-foreground shadow-panel backdrop-blur-xl'
+            : 'flex items-center gap-2 rounded-full border border-success/40 bg-background/95 px-4 py-2 text-xs font-semibold text-success shadow-panel backdrop-blur-xl'
+        }
+      >
+        {status === 'offline' ? (
+          <>
+            <WifiOff className="size-3.5 text-warning" aria-hidden="true" />
+            <span>اتصال اینترنت قطع شد · صفحات ذخیره‌شده در دسترس‌اند</span>
+          </>
+        ) : (
+          <>
+            <Wifi className="size-3.5 text-success" aria-hidden="true" />
+            <span>اتصال اینترنت برقرار شد</span>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

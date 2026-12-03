@@ -1,11 +1,15 @@
 'use client';
 
 import * as React from 'react';
+import dynamic from 'next/dynamic';
 import { Download, PlusSquare, Share, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { INITIAL_INSTALL_STATE, installAppReducer } from './install-app-state';
+
+const BottomSheet = dynamic(() => import('@/components/ui/bottom-sheet').then((m) => m.BottomSheet), {
+  ssr: false,
+});
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -36,6 +40,7 @@ export function InstallAppButton({ variant = 'icon', onAction }: InstallAppButto
   const [state, dispatch] = React.useReducer(installAppReducer, INITIAL_INSTALL_STATE);
   const [iosAvailable, setIosAvailable] = React.useState(false);
   const [iosSheetOpen, setIosSheetOpen] = React.useState(false);
+  const [iosSheetRendered, setIosSheetRendered] = React.useState(false);
   const [message, setMessage] = React.useState('');
   const deferredPrompt = React.useRef<BeforeInstallPromptEvent | null>(null);
 
@@ -75,6 +80,7 @@ export function InstallAppButton({ variant = 'icon', onAction }: InstallAppButto
 
   const install = async () => {
     if (iosAvailable && !state.visible) {
+      setIosSheetRendered(true);
       setIosSheetOpen(true);
       return;
     }
@@ -154,33 +160,35 @@ export function InstallAppButton({ variant = 'icon', onAction }: InstallAppButto
           <Download className="size-4 text-secondary" aria-hidden="true" />
         </button>
       )}
-      <BottomSheet
-        open={iosSheetOpen}
-        onOpenChange={setIosSheetOpen}
-        title="نصب تکنو خان در آیفون و آیپد"
-        description="برای دسترسی سریع و تمام‌صفحه، وب‌اپلیکیشن را به صفحه اصلی اضافه کنید"
-      >
-        <ol className="space-y-3 py-3 text-sm">
-          <li className="flex items-center gap-3 rounded-xl bg-muted/60 p-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary/15 text-secondary">
-              <Share className="size-4" aria-hidden="true" />
-            </span>
-            <span>۱. در نوار پایین مرورگر سافاری روی دکمه اشتراک‌گذاری (Share) بزنید.</span>
-          </li>
-          <li className="flex items-center gap-3 rounded-xl bg-muted/60 p-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary/15 text-secondary">
-              <PlusSquare className="size-4" aria-hidden="true" />
-            </span>
-            <span>۲. گزینه «Add to Home Screen» را از فهرست انتخاب کنید.</span>
-          </li>
-          <li className="flex items-center gap-3 rounded-xl bg-muted/60 p-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary/15 text-secondary">
-              <Download className="size-4" aria-hidden="true" />
-            </span>
-            <span>۳. دکمه «Add» را لمس کنید تا آیکون تکنو خان ساخته شود.</span>
-          </li>
-        </ol>
-      </BottomSheet>
+      {iosSheetRendered && (
+        <BottomSheet
+          open={iosSheetOpen}
+          onOpenChange={setIosSheetOpen}
+          title="نصب تکنو خان در آیفون و آیپد"
+          description="برای دسترسی سریع و تمام‌صفحه، وب‌اپلیکیشن را به صفحه اصلی اضافه کنید"
+        >
+          <ol className="space-y-3 py-3 text-sm">
+            <li className="flex items-center gap-3 rounded-xl bg-muted/60 p-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary/15 text-secondary">
+                <Share className="size-4" aria-hidden="true" />
+              </span>
+              <span>۱. در نوار پایین مرورگر سافاری روی دکمه اشتراک‌گذاری (Share) بزنید.</span>
+            </li>
+            <li className="flex items-center gap-3 rounded-xl bg-muted/60 p-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary/15 text-secondary">
+                <PlusSquare className="size-4" aria-hidden="true" />
+              </span>
+              <span>۲. گزینه «Add to Home Screen» را از فهرست انتخاب کنید.</span>
+            </li>
+            <li className="flex items-center gap-3 rounded-xl bg-muted/60 p-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary/15 text-secondary">
+                <Download className="size-4" aria-hidden="true" />
+              </span>
+              <span>۳. دکمه «Add» را لمس کنید تا آیکون تکنو خان ساخته شود.</span>
+            </li>
+          </ol>
+        </BottomSheet>
+      )}
       <span className="sr-only" role="status" aria-live="polite">{message}</span>
     </>
   );

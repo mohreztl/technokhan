@@ -2,14 +2,13 @@
 
 import * as React from 'react';
 import dynamic from 'next/dynamic';
+import { isDemoMode } from '@/lib/api/client';
+import { useAuthStore } from '@/lib/store/auth-store';
+import { useCartStore } from '@/lib/store/cart-store';
 import { useUIStore } from '@/lib/store/ui-store';
-import { CartDrawer } from '@/components/organisms/cart-drawer';
 import { MobileTabBar } from '@/components/organisms/mobile-tab-bar';
 import { Toaster } from '@/components/ui/toaster';
-import { DemoBanner } from '@/components/organisms/demo-banner';
 import { PwaStatusBanner } from '@/components/pwa/pwa-status-banner';
-import { LoginSheet } from '@/components/auth/login-sheet';
-import { NotificationSheet, NotificationSync } from '@/components/organisms/notification-center';
 import { SmartSupport } from '@/components/support/smart-support';
 
 const SearchModal = dynamic(() => import('./search-modal').then((module) => module.SearchModal), {
@@ -21,22 +20,94 @@ const SearchModal = dynamic(() => import('./search-modal').then((module) => modu
   ),
 });
 
+const CartDrawer = dynamic(() => import('./cart-drawer').then((module) => module.CartDrawer), {
+  ssr: false,
+});
+
+const LoginSheet = dynamic(() => import('@/components/auth/login-sheet').then((module) => module.LoginSheet), {
+  ssr: false,
+});
+
+const NotificationSheet = dynamic(
+  () => import('./notification-center').then((module) => module.NotificationSheet),
+  { ssr: false }
+);
+
+const NotificationSync = dynamic(
+  () => import('./notification-center').then((module) => module.NotificationSync),
+  { ssr: false }
+);
+
+const DemoBanner = dynamic(() => import('./demo-banner').then((module) => module.DemoBanner), {
+  ssr: false,
+});
+
 /** Global overlays, mobile navigation, search, cart and account feedback. */
 export function AppShell() {
   return (
     <>
       <MobileTabBar />
-      <CartDrawer />
+      <DeferredCartDrawer />
       <DeferredSearchModal />
-      <LoginSheet />
-      <NotificationSync />
-      <NotificationSheet />
+      <DeferredLoginSheet />
+      <DeferredNotificationCenter />
       <SmartSupport />
       <PwaStatusBanner />
-      <DemoBanner />
+      <DeferredDemoBanner />
       <Toaster />
     </>
   );
+}
+
+function useLatchedFlag(active: boolean): boolean {
+  const [latched, setLatched] = React.useState(active);
+  React.useEffect(() => {
+    if (active) setLatched(true);
+  }, [active]);
+  return latched || active;
+}
+
+function DeferredCartDrawer() {
+  const isOpen = useCartStore((state) => state.isOpen);
+  const shouldRender = useLatchedFlag(isOpen);
+  return shouldRender ? <CartDrawer /> : null;
+}
+
+function DeferredLoginSheet() {
+  const open = useUIStore((state) => state.loginSheetOpen);
+  const shouldRender = useLatchedFlag(open);
+  return shouldRender ? <LoginSheet /> : null;
+}
+
+function DeferredNotificationCenter() {
+  const isAuthenticated = useAuthStore((state) => state.status === 'authenticated');
+  const notificationsOpen = useUIStore((state) => state.notificationsOpen);
+  const shouldRenderSheet = useLatchedFlag(notificationsOpen);
+
+  return (
+    <>
+      {isAuthenticated && <NotificationSync />}
+      {shouldRenderSheet && <NotificationSheet />}
+    </>
+  );
+}
+
+function DeferredDemoBanner() {
+  const demoActive = useUIStore((state) => state.demoActive);
+  const setDemoActive = useUIStore((state) => state.setDemoActive);
+
+  React.useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem('technokhan_demo_active') === '1') {
+        setDemoActive(true);
+      }
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [setDemoActive]);
+
+  const shouldRender = useLatchedFlag(demoActive || isDemoMode());
+  return shouldRender ? <DemoBanner /> : null;
 }
 
 function DeferredSearchModal() {

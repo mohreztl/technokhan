@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { ShopClient } from '@/components/storefront/shop-client';
-import { getProducts, getStoreBrands, getStoreCategories } from '@/lib/data/repository';
+import { getProducts, getStoreBrands, getStoreCategories, toCardProduct } from '@/lib/data/repository';
 import { parseShopQuery, type ShopSearchParams } from '@/lib/shop-query';
 import { JsonLd, breadcrumbJsonLd, getShopMetadata, productListJsonLd } from '@/lib/seo';
 
@@ -20,7 +20,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
     <>
       <ShopClient
         key={JSON.stringify(query)}
-        initialProducts={products.data}
+        initialProducts={{ ...products.data, items: products.data.items.map(toCardProduct) }}
         categories={categories.map((c) => ({ id: c.slug, name: c.name }))}
         brands={brands}
         initialQuery={query}

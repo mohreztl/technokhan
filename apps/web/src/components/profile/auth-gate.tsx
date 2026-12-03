@@ -3,7 +3,7 @@
 import { LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useRequireAuth } from '@/components/auth/login-sheet';
+import { useRequireAuth } from '@/lib/hooks/use-require-auth';
 import { useAuth } from '@/lib/store/auth-store';
 
 export interface AuthGateProps {

@@ -27,22 +27,12 @@ import type {
 } from '@technokhan/shared';
 import { apiDelete, apiGet, apiPost, apiPut, buildQuery, isDemoMode } from './client';
 import type { ApiResult } from './client';
-import {
-  demoAddresses,
-  demoAdmin,
-  demoAuth,
-  demoContact,
-  demoOrders,
-  demoProducts,
-  demoSettings,
-  demoTrack,
-} from './demo';
 import { useUIStore } from '@/lib/store/ui-store';
 
 /**
  * Typed endpoint clients (docs/API.md). Each call tries the live API first;
  * when NEXT_PUBLIC_DEMO_MODE=true, or the API is unreachable (network error /
- * timeout), the localStorage demo transport answers instead and the UI store
+ * timeout), the localStorage demo transport is loaded on demand and the UI store
  * flips `demoActive` so the "حالت نمایشی" banner appears.
  *
  * Demo mode is sticky for the session once triggered so a user never sees a
@@ -62,9 +52,18 @@ export interface PaymentStatusResult {
 
 export type AdminQuery = Record<string, unknown>;
 
+type DemoModule = typeof import('./demo');
+
 const isBrowser = typeof window !== 'undefined';
 
-const DEMO_SESSION_KEY = 'technokhan_demo_active';
+export const DEMO_SESSION_KEY = 'technokhan_demo_active';
+
+let demoModulePromise: Promise<DemoModule> | null = null;
+
+function loadDemoModule(): Promise<DemoModule> {
+  demoModulePromise ??= import('./demo');
+  return demoModulePromise;
+}
 
 /** Survives full reloads within the tab so we do not re-probe a dead API on every page. */
 export function demoSessionFlag(): boolean {
@@ -100,13 +99,13 @@ export function retryLiveApi() {
 
 export async function withDemoFallback<T>(
   live: () => Promise<ApiResult<T>>,
-  demo: () => Promise<ApiResult<T>>
+  demo: (demoModule: DemoModule) => Promise<ApiResult<T>>
 ): Promise<ApiResult<T>> {
-  if (demoActive() && isBrowser) return demo();
+  if (demoActive() && isBrowser) return demo(await loadDemoModule());
   const result = await live();
   if (!result.ok && result.offline && isBrowser) {
     activateDemo();
-    return demo();
+    return demo(await loadDemoModule());
   }
   return result;
 }
@@ -121,32 +120,32 @@ export const productsApi = {
   list: (q: ProductListQuery = {}) =>
     withDemoFallback<Product[]>(
       () => apiGet(`/products${buildQuery(q as Record<string, unknown>)}`, pub),
-      () => demoProducts.list(q)
+      ({ demoProducts }) => demoProducts.list(q)
     ),
   get: (id: string) =>
     withDemoFallback<Product>(
       () => apiGet(`/products/${encodeURIComponent(id)}`, pub),
-      () => demoProducts.get(id)
+      ({ demoProducts }) => demoProducts.get(id)
     ),
   featured: (limit = 8) =>
     withDemoFallback<Product[]>(
       () => apiGet(`/products/featured/list?limit=${limit}`, pub),
-      () => demoProducts.featured(limit)
+      ({ demoProducts }) => demoProducts.featured(limit)
     ),
   related: (id: string, limit = 4) =>
     withDemoFallback<Product[]>(
       () => apiGet(`/products/${encodeURIComponent(id)}/related?limit=${limit}`, pub),
-      () => demoProducts.related(id, limit)
+      ({ demoProducts }) => demoProducts.related(id, limit)
     ),
   categories: () =>
     withDemoFallback<string[]>(
       () => apiGet('/products/categories/list', pub),
-      () => demoProducts.categories()
+      ({ demoProducts }) => demoProducts.categories()
     ),
   addReview: (id: string, input: { rating: number; comment: string }) =>
     withDemoFallback<Review>(
       () => apiPost(`/products/${encodeURIComponent(id)}/reviews`, input),
-      () => demoProducts.addReview(id, input)
+      ({ demoProducts }) => demoProducts.addReview(id, input)
     ),
 };
 
@@ -158,7 +157,7 @@ export const trackApi = {
   lookup: (input: TrackInput) =>
     withDemoFallback<TrackResult>(
       () => apiPost('/track', input, pub),
-      () => demoTrack.lookup(input)
+      ({ demoTrack }) => demoTrack.lookup(input)
     ),
 };
 
@@ -170,7 +169,7 @@ export const settingsApi = {
   get: () =>
     withDemoFallback<SiteSettings>(
       () => apiGet('/settings', pub),
-      () => demoSettings.get()
+      ({ demoSettings }) => demoSettings.get()
     ),
 };
 
@@ -182,39 +181,35 @@ export const authApi = {
   sendOtp: (phoneNumber: string) =>
     withDemoFallback<OtpSendResult>(
       () => apiPost('/auth/send-otp', { phoneNumber }, pub),
-      () => demoAuth.sendOtp(phoneNumber)
+      ({ demoAuth }) => demoAuth.sendOtp(phoneNumber)
     ),
   verifyOtp: (phoneNumber: string, code: string) =>
     withDemoFallback<AuthResponse>(
       () => apiPost('/auth/verify-otp', { phoneNumber, code }, pub),
-      () => demoAuth.verifyOtp(phoneNumber, code)
+      ({ demoAuth }) => demoAuth.verifyOtp(phoneNumber, code)
     ),
   login: (input: LoginPasswordInput) =>
     withDemoFallback<AuthResponse>(
-      () => apiPost('/auth/login', input, pub),
-      () => demoAuth.login(input)
+      () => apiPost('/auth/login', input),
+      ({ demoAuth }) => demoAuth.login(input)
     ),
   register: (input: RegisterInput) =>
     withDemoFallback<AuthResponse>(
-      () => apiPost('/auth/register', input, pub),
-      () => demoAuth.register(input)
+      () => apiPost('/auth/register', input),
+      ({ demoAuth }) => demoAuth.register(input)
     ),
-  me: () => withDemoFallback<User>(() => apiGet('/auth/me'), () => demoAuth.me()),
+  me: () => withDemoFallback<User>(() => apiGet('/auth/me'), ({ demoAuth }) => demoAuth.me()),
   updateProfile: (patch: { name?: string; email?: string }) =>
     withDemoFallback<User>(
       () => apiPut('/auth/profile', patch),
-      () => demoAuth.updateProfile(patch)
+      ({ demoAuth }) => demoAuth.updateProfile(patch)
     ),
   logout: () =>
     withDemoFallback<{ message: string }>(
       () => apiPost('/auth/logout'),
-      () => demoAuth.logout()
+      ({ demoAuth }) => demoAuth.logout()
     ),
 };
-
-// ---------------------------------------------------------------------------
-// bookings
-// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 // orders
@@ -224,28 +219,28 @@ export const ordersApi = {
   validateCoupon: (code: string, subtotal: number) =>
     withDemoFallback<CouponResult>(
       () => apiPost('/orders/validate-coupon', { code, subtotal }, pub),
-      () => demoOrders.validateCoupon(code, subtotal)
+      ({ demoOrders }) => demoOrders.validateCoupon(code, subtotal)
     ),
   create: (input: CreateOrderInput) => apiPost<Order>('/orders', input),
   mine: (status?: string) =>
     withDemoFallback<Order[]>(
       () => apiGet(`/orders/my-orders${buildQuery({ status })}`),
-      () => demoOrders.mine(status)
+      ({ demoOrders }) => demoOrders.mine(status)
     ),
   get: (id: string) =>
     withDemoFallback<Order>(
       () => apiGet(`/orders/${encodeURIComponent(id)}`),
-      () => demoOrders.get(id)
+      ({ demoOrders }) => demoOrders.get(id)
     ),
   cancel: (id: string) =>
     withDemoFallback<Order>(
       () => apiDelete(`/orders/${encodeURIComponent(id)}`),
-      () => demoOrders.cancel(id)
+      ({ demoOrders }) => demoOrders.cancel(id)
     ),
   updateAddress: (id: string, address: Address) =>
     withDemoFallback<Order>(
       () => apiPut(`/orders/${encodeURIComponent(id)}/address`, address),
-      () => demoOrders.updateAddress(id, address)
+      ({ demoOrders }) => demoOrders.updateAddress(id, address)
     ),
 };
 
@@ -268,23 +263,23 @@ export const paymentApi = {
 // ---------------------------------------------------------------------------
 
 export const addressesApi = {
-  list: () => withDemoFallback<Address[]>(() => apiGet('/addresses'), () => demoAddresses.list()),
+  list: () => withDemoFallback<Address[]>(() => apiGet('/addresses'), ({ demoAddresses }) => demoAddresses.list()),
   create: (input: Address) =>
-    withDemoFallback<Address>(() => apiPost('/addresses', input), () => demoAddresses.create(input)),
+    withDemoFallback<Address>(() => apiPost('/addresses', input), ({ demoAddresses }) => demoAddresses.create(input)),
   update: (id: string, patch: Partial<Address>) =>
     withDemoFallback<Address>(
       () => apiPut(`/addresses/${encodeURIComponent(id)}`, patch),
-      () => demoAddresses.update(id, patch)
+      ({ demoAddresses }) => demoAddresses.update(id, patch)
     ),
   remove: (id: string) =>
     withDemoFallback<{ id: string }>(
       () => apiDelete(`/addresses/${encodeURIComponent(id)}`),
-      () => demoAddresses.remove(id)
+      ({ demoAddresses }) => demoAddresses.remove(id)
     ),
   setDefault: (id: string) =>
     withDemoFallback<Address>(
       () => apiPut(`/addresses/${encodeURIComponent(id)}/default`),
-      () => demoAddresses.setDefault(id)
+      ({ demoAddresses }) => demoAddresses.setDefault(id)
     ),
 };
 
@@ -296,7 +291,7 @@ export const contactApi = {
   send: (input: ContactInput) =>
     withDemoFallback<{ id: string; message: string }>(
       () => apiPost('/contact', input, pub),
-      () => demoContact.send(input)
+      ({ demoContact }) => demoContact.send(input)
     ),
 };
 
@@ -321,28 +316,28 @@ export const adminApi = {
   dashboard: () =>
     withDemoFallback<AdminDashboardStats>(
       () => apiGet('/admin/dashboard'),
-      () => demoAdmin.dashboard()
+      ({ demoAdmin }) => demoAdmin.dashboard()
     ),
   products: {
     list: (q: AdminQuery = {}) =>
       withDemoFallback<Product[]>(
         () => apiGet(`/admin/products${buildQuery(q)}`),
-        () => demoAdmin.products.list(q)
+        ({ demoAdmin }) => demoAdmin.products.list(q)
       ),
     create: (input: Partial<Product>) =>
       withDemoFallback<Product>(
         () => apiPost('/admin/products', input),
-        () => demoAdmin.products.create(input)
+        ({ demoAdmin }) => demoAdmin.products.create(input)
       ),
     update: (id: string, patch: Partial<Product>) =>
       withDemoFallback<Product>(
         () => apiPut(`/admin/products/${encodeURIComponent(id)}`, patch),
-        () => demoAdmin.products.update(id, patch)
+        ({ demoAdmin }) => demoAdmin.products.update(id, patch)
       ),
     remove: (id: string) =>
       withDemoFallback<{ id: string }>(
         () => apiDelete(`/admin/products/${encodeURIComponent(id)}`),
-        () => demoAdmin.products.remove(id)
+        ({ demoAdmin }) => demoAdmin.products.remove(id)
       ),
   },
   uploads: {
@@ -351,7 +346,7 @@ export const adminApi = {
       form.append('file', file);
       return withDemoFallback<{ url: string; key: string; name: string; size: number }>(
         () => apiPost('/admin/uploads', form, { timeoutMs: 120_000 }),
-        () => demoAdmin.uploads.image(file)
+        ({ demoAdmin }) => demoAdmin.uploads.image(file)
       );
     },
   },
@@ -359,119 +354,119 @@ export const adminApi = {
     list: (q: AdminQuery = {}) =>
       withDemoFallback<AdminArticleSummary[]>(
         () => apiGet(`/admin/articles${buildQuery(q)}`),
-        () => demoAdmin.articles.list(q)
+        ({ demoAdmin }) => demoAdmin.articles.list(q)
       ),
     get: (id: string) =>
       withDemoFallback<AdminArticle>(
         () => apiGet(`/admin/articles/${encodeURIComponent(id)}`),
-        () => demoAdmin.articles.get(id)
+        ({ demoAdmin }) => demoAdmin.articles.get(id)
       ),
     create: (input: Partial<AdminArticle>) =>
       withDemoFallback<AdminArticle>(
         () => apiPost('/admin/articles', input),
-        () => demoAdmin.articles.create(input)
+        ({ demoAdmin }) => demoAdmin.articles.create(input)
       ),
     update: (id: string, patch: Partial<AdminArticle>) =>
       withDemoFallback<AdminArticle>(
         () => apiPut(`/admin/articles/${encodeURIComponent(id)}`, patch),
-        () => demoAdmin.articles.update(id, patch)
+        ({ demoAdmin }) => demoAdmin.articles.update(id, patch)
       ),
     remove: (id: string) =>
       withDemoFallback<{ id: string }>(
         () => apiDelete(`/admin/articles/${encodeURIComponent(id)}`),
-        () => demoAdmin.articles.remove(id)
+        ({ demoAdmin }) => demoAdmin.articles.remove(id)
       ),
   },
   orders: {
     list: (q: AdminQuery = {}) =>
       withDemoFallback<Order[]>(
         () => apiGet(`/admin/orders${buildQuery(q)}`),
-        () => demoAdmin.orders.list(q)
+        ({ demoAdmin }) => demoAdmin.orders.list(q)
       ),
     get: (id: string) =>
       withDemoFallback<Order>(
         () => apiGet(`/admin/orders/${encodeURIComponent(id)}`),
-        () => demoAdmin.orders.get(id)
+        ({ demoAdmin }) => demoAdmin.orders.get(id)
       ),
     updateStatus: (id: string, input: { status: OrderStatus; shipmentCode?: string }) =>
       withDemoFallback<Order>(
         () => apiPut(`/admin/orders/${encodeURIComponent(id)}/status`, input),
-        () => demoAdmin.orders.updateStatus(id, input)
+        ({ demoAdmin }) => demoAdmin.orders.updateStatus(id, input)
       ),
   },
   users: {
     list: (q: AdminQuery = {}) =>
       withDemoFallback<AdminUser[]>(
         () => apiGet(`/admin/users${buildQuery(q)}`),
-        () => demoAdmin.users.list(q)
+        ({ demoAdmin }) => demoAdmin.users.list(q)
       ),
     get: (id: string) =>
       withDemoFallback<AdminUser>(
         () => apiGet(`/admin/users/${encodeURIComponent(id)}`),
-        () => demoAdmin.users.get(id)
+        ({ demoAdmin }) => demoAdmin.users.get(id)
       ),
   },
   messages: {
     list: (q: AdminQuery = {}) =>
       withDemoFallback<ContactMessage[]>(
         () => apiGet(`/admin/messages${buildQuery(q)}`),
-        () => demoAdmin.messages.list(q)
+        ({ demoAdmin }) => demoAdmin.messages.list(q)
       ),
     markRead: (id: string) =>
       withDemoFallback<ContactMessage>(
         () => apiPut(`/admin/messages/${encodeURIComponent(id)}/read`),
-        () => demoAdmin.messages.markRead(id)
+        ({ demoAdmin }) => demoAdmin.messages.markRead(id)
       ),
   },
   coupons: {
     list: () =>
       withDemoFallback<Coupon[]>(
         () => apiGet('/admin/coupons'),
-        () => demoAdmin.coupons.list()
+        ({ demoAdmin }) => demoAdmin.coupons.list()
       ),
     create: (input: Partial<Coupon>) =>
       withDemoFallback<Coupon>(
         () => apiPost('/admin/coupons', input),
-        () => demoAdmin.coupons.create(input)
+        ({ demoAdmin }) => demoAdmin.coupons.create(input)
       ),
     update: (id: string, patch: Partial<Coupon>) =>
       withDemoFallback<Coupon>(
         () => apiPut(`/admin/coupons/${encodeURIComponent(id)}`, patch),
-        () => demoAdmin.coupons.update(id, patch)
+        ({ demoAdmin }) => demoAdmin.coupons.update(id, patch)
       ),
     remove: (id: string) =>
       withDemoFallback<{ id: string }>(
         () => apiDelete(`/admin/coupons/${encodeURIComponent(id)}`),
-        () => demoAdmin.coupons.remove(id)
+        ({ demoAdmin }) => demoAdmin.coupons.remove(id)
       ),
   },
   settings: {
     get: () =>
       withDemoFallback<SiteSettings>(
         () => apiGet('/admin/settings'),
-        () => demoAdmin.settings.get()
+        ({ demoAdmin }) => demoAdmin.settings.get()
       ),
     update: (input: SiteSettings) =>
       withDemoFallback<SiteSettings>(
         () => apiPut('/admin/settings', input),
-        () => demoAdmin.settings.update(input)
+        ({ demoAdmin }) => demoAdmin.settings.update(input)
       ),
   },
   reviews: {
     list: (q: AdminQuery = {}) =>
       withDemoFallback<AdminReview[]>(
         () => apiGet(`/admin/reviews${buildQuery(q)}`),
-        () => demoAdmin.reviews.list(q)
+        ({ demoAdmin }) => demoAdmin.reviews.list(q)
       ),
     approve: (id: string) =>
       withDemoFallback<AdminReview>(
         () => apiPut(`/admin/reviews/${encodeURIComponent(id)}/approve`),
-        () => demoAdmin.reviews.approve(id)
+        ({ demoAdmin }) => demoAdmin.reviews.approve(id)
       ),
     remove: (id: string) =>
       withDemoFallback<{ id: string }>(
         () => apiDelete(`/admin/reviews/${encodeURIComponent(id)}`),
-        () => demoAdmin.reviews.remove(id)
+        ({ demoAdmin }) => demoAdmin.reviews.remove(id)
       ),
   },
 };

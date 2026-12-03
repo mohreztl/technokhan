@@ -17,13 +17,34 @@ const standalone =
   process.env.NEXT_STANDALONE === 'true' ||
   (process.env.NEXT_STANDALONE !== 'false' && process.platform !== 'win32');
 
+const IMMUTABLE_CACHE_HEADER = [
+  { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   transpilePackages: ['@technokhan/shared'],
   ...(standalone ? { output: 'standalone' } : {}),
   devIndicators: false,
   outputFileTracingRoot: path.join(__dirname, '../../'),
+  experimental: {
+    optimizePackageImports: [
+      'lucide-react',
+      'date-fns',
+      'date-fns-jalali',
+      'framer-motion',
+      '@technokhan/shared',
+    ],
+  },
+  async headers() {
+    return [
+      { source: '/images/:path*', headers: IMMUTABLE_CACHE_HEADER },
+      { source: '/icons/:path*', headers: IMMUTABLE_CACHE_HEADER },
+      { source: '/fonts/:path*', headers: IMMUTABLE_CACHE_HEADER },
+    ];
+  },
   async redirects() {
     return [
       { source: '/products', destination: '/shop', permanent: true },
@@ -34,6 +55,7 @@ const nextConfig = {
     return [{ source: '/uploads/:path*', destination: `${internalApiUrl}/uploads/:path*` }];
   },
   images: {
+    minimumCacheTTL: 2592000,
     formats: ['image/avif', 'image/webp'],
     qualities: [60, 70, 75, 82, 90],
     deviceSizes: [375, 640, 828, 1080, 1200, 1440, 1920],

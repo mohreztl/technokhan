@@ -135,6 +135,11 @@ model Product {
   @@index([category])
   @@index([featured])
   @@index([isActive])
+  @@index([sku])
+  @@index([isActive, category])
+  @@index([isActive, brand])
+  @@index([isActive, featured])
+  @@index([isActive, createdAt(sort: Desc)])
 }
 
 /// Magazine article migrated from WordPress posts. Slugs are preserved so old
@@ -157,6 +162,7 @@ model Article {
   @@index([category])
   @@index([isActive])
   @@index([publishedAt])
+  @@index([isActive, publishedAt(sort: Desc)])
 }
 
 model Service {
@@ -215,6 +221,7 @@ model Review {
   @@index([productId])
   @@index([serviceId])
   @@index([isApproved])
+  @@index([productId, isApproved, createdAt(sort: Desc)])
 }
 
 model Booking {
@@ -274,6 +281,8 @@ model Order {
   @@index([userId])
   @@index([status])
   @@index([paymentStatus])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
 }
 
 model OrderItem {

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AlertCircle, Check, ChevronLeft, Filter, Grid2X2, List, RotateCcw, ShieldCheck, X } from 'lucide-react';
@@ -15,9 +16,12 @@ import { Input } from '@/components/ui/input';
 import { RangeSlider } from '@/components/ui/range-slider';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
-import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+
+const BottomSheet = dynamic(() => import('@/components/ui/bottom-sheet').then((m) => m.BottomSheet), {
+  ssr: false,
+});
 
 export interface ShopCategoryOption {
   id: string;
@@ -84,6 +88,7 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
   const pathname = usePathname();
   const [query, setQuery] = React.useState(initialQuery);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const [filtersRendered, setFiltersRendered] = React.useState(false);
   const [layout, setLayout] = React.useState<'grid' | 'list'>('grid');
   const [initialSignature] = React.useState(() => JSON.stringify(initialQuery));
   const firstUrlSync = React.useRef(true);
@@ -161,7 +166,7 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
         <aside className="hidden lg:block"><div className="sticky top-28 max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-2xl border border-border bg-card p-5">{filterPanel}</div></aside>
         <div className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3">
-            <Button variant="outline" className="lg:hidden" onClick={() => setFiltersOpen(true)}><Filter className="size-4" aria-hidden="true" /> فیلترها {activeCount > 0 && <Badge variant="secondary" size="sm">{toPersianDigits(activeCount)}</Badge>}</Button>
+            <Button variant="outline" className="lg:hidden" onClick={() => { setFiltersRendered(true); setFiltersOpen(true); }}><Filter className="size-4" aria-hidden="true" /> فیلترها {activeCount > 0 && <Badge variant="secondary" size="sm">{toPersianDigits(activeCount)}</Badge>}</Button>
             <p className="hidden items-center gap-2 text-xs text-muted-foreground sm:flex"><ShieldCheck className="size-4 text-secondary" aria-hidden="true" />همه محصولات با ضمانت اصالت</p>
             <Select aria-label="مرتب‌سازی محصولات" value={query.sortBy === 'price' ? query.sortOrder === 'asc' ? 'priceAsc' : 'priceDesc' : query.sortBy} onChange={(event) => {
               const value = event.target.value;
@@ -189,7 +194,9 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
           )}
         </div>
       </div>
-      <BottomSheet open={filtersOpen} onOpenChange={setFiltersOpen} title="فیلتر محصولات" description={`${toPersianDigits(result.total)} محصول با فیلترهای فعلی`}><div className="py-3">{filterPanel}<Button className="mt-5 w-full" onClick={() => setFiltersOpen(false)}>نمایش نتایج</Button></div></BottomSheet>
+      {filtersRendered && (
+        <BottomSheet open={filtersOpen} onOpenChange={setFiltersOpen} title="فیلتر محصولات" description={`${toPersianDigits(result.total)} محصول با فیلترهای فعلی`}><div className="py-3">{filterPanel}<Button className="mt-5 w-full" onClick={() => setFiltersOpen(false)}>نمایش نتایج</Button></div></BottomSheet>
+      )}
     </div>
   );
 }

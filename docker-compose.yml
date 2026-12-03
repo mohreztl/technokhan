@@ -90,6 +90,7 @@ services:
       - autolounge-network
     volumes:
       - web_migrated_images:/app/apps/web/public/images/migrated
+      - web_next_cache:/app/apps/web/.next/cache
 
   # Nginx Reverse Proxy (Optional) — `docker compose --profile with-nginx up`
   nginx:
@@ -119,4 +120,6 @@ volumes:
   api_uploads:
     driver: local
   web_migrated_images:
+    driver: local
+  web_next_cache:
     driver: local

@@ -5,14 +5,14 @@ import { usePathname } from 'next/navigation';
 import { Home, Search, ShoppingBag, Store, UserRound } from 'lucide-react';
 import { toPersianDigits } from '@technokhan/shared';
 import { isTabBarHidden } from '@/lib/routes';
-import { useCart } from '@/lib/store/cart-store';
+import { useCartCount } from '@/lib/store/cart-store';
 import { useUIStore } from '@/lib/store/ui-store';
 import { cn } from '@/lib/utils';
 
 /** Native-app-style mobile navigation for the five primary storefront destinations. */
 export function MobileTabBar() {
   const pathname = usePathname() ?? '/';
-  const { totalItems } = useCart();
+  const totalItems = useCartCount();
   const setSearchOpen = useUIStore((state) => state.setSearchOpen);
   if (isTabBarHidden(pathname)) return null;
 

@@ -4,12 +4,14 @@
 //   pnpm --filter api sync:accounting            # apply changes
 //   pnpm --filter api sync:accounting -- --dry-run
 // Or on a cron every N minutes (see docs/wordpress-migration.md §فاز ۴).
+import type { Prisma } from '@prisma/client';
 import { config } from '../config';
 import { prisma } from '../lib/prisma';
 import { logger } from '../lib/logger';
 import { applySepidarMarkup, SepidarClient } from '../services/accounting/sepidar';
 
 const dryRun = process.argv.includes('--dry-run');
+const WRITE_BATCH_SIZE = 25;
 
 function slugify(code: string): string | null {
   const slug = code
@@ -17,6 +19,12 @@ function slugify(code: string): string | null {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   return slug.length >= 2 ? slug : null;
+}
+
+async function runInBatches<T>(items: T[], batchSize: number, handler: (batch: T[]) => Promise<void>) {
+  for (let index = 0; index < items.length; index += batchSize) {
+    await handler(items.slice(index, index + batchSize));
+  }
 }
 
 async function run() {
@@ -27,35 +35,43 @@ async function run() {
       ? await client.fetchStocks()
       : new Map<string, number>();
 
-  let created = 0;
-  let updated = 0;
+  // Preload all SKU-mapped products in one indexed query instead of N round-trips.
+  const existingRows = await prisma.product.findMany({
+    where: { sku: { not: null } },
+    select: { id: true, sku: true, name: true, price: true, stock: true },
+  });
+  const existingBySku = new Map<string, (typeof existingRows)[number]>();
+  for (const row of existingRows) {
+    if (row.sku && !existingBySku.has(row.sku)) {
+      existingBySku.set(row.sku, row);
+    }
+  }
+
+  const toCreate: Prisma.ProductCreateInput[] = [];
+  const toUpdate: Array<{ id: string; price: number; stock: number; name: string }> = [];
   let unchanged = 0;
   const skipped = 0;
 
   for (const item of items) {
     const stock = item.stock ?? stocks.get(item.code);
     const nextPrice = applySepidarMarkup(item.sellPrice);
-    const existing = await prisma.product.findFirst({ where: { sku: item.code } });
+    const existing = existingBySku.get(item.code);
 
     if (!existing) {
-      created++;
-      if (dryRun) continue;
       // Draft: a human reviews name/description/images before it goes live.
-      await prisma.product.create({
-        data: {
-          name: item.name,
-          nameEn: item.name.slice(0, 200),
-          description: 'این محصول به‌صورت خودکار از نرم‌افزار حسابداری (سپیدار) ایجاد شده و در انتظار تکمیل توضیحات است.',
-          descriptionEn: item.name.slice(0, 200),
-          price: nextPrice,
-          stock: stock ?? 0,
-          category: item.group ?? 'عمومی',
-          brand: null,
-          sku: item.code,
-          slug: slugify(item.code),
-          isActive: false,
-          tags: item.barcode ? [item.barcode] : [],
-        },
+      toCreate.push({
+        name: item.name,
+        nameEn: item.name.slice(0, 200),
+        description: 'این محصول به‌صورت خودکار از نرم‌افزار حسابداری (سپیدار) ایجاد شده و در انتظار تکمیل توضیحات است.',
+        descriptionEn: item.name.slice(0, 200),
+        price: nextPrice,
+        stock: stock ?? 0,
+        category: item.group ?? 'عمومی',
+        brand: null,
+        sku: item.code,
+        slug: slugify(item.code),
+        isActive: false,
+        tags: item.barcode ? [item.barcode] : [],
       });
       continue;
     }
@@ -66,18 +82,34 @@ async function run() {
       continue;
     }
 
-    updated++;
-    if (dryRun) continue;
-    await prisma.product.update({
-      where: { id: existing.id },
-      data: { price: nextPrice, stock: nextStock, name: item.name },
+    toUpdate.push({
+      id: existing.id,
+      price: nextPrice,
+      stock: nextStock,
+      name: item.name,
+    });
+  }
+
+  if (!dryRun) {
+    await runInBatches(toCreate, WRITE_BATCH_SIZE, async (batch) => {
+      await prisma.$transaction(batch.map((data) => prisma.product.create({ data })));
+    });
+    await runInBatches(toUpdate, WRITE_BATCH_SIZE, async (batch) => {
+      await prisma.$transaction(
+        batch.map((entry) =>
+          prisma.product.update({
+            where: { id: entry.id },
+            data: { price: entry.price, stock: entry.stock, name: entry.name },
+          })
+        )
+      );
     });
   }
 
   const summary = {
     total: items.length,
-    created,
-    updated,
+    created: toCreate.length,
+    updated: toUpdate.length,
     unchanged,
     skipped,
     markupPercent: config.sepidar.priceMarkupPercent,

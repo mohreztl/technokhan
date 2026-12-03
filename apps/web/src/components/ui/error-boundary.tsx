@@ -1,7 +1,6 @@
 'use client';
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { motion } from 'framer-motion';
 import { AlertTriangle, RefreshCw, Home, Bug } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -60,11 +59,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
       return (
         <div className="min-h-[400px] flex items-center justify-center p-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="max-w-md w-full text-center"
-          >
+          <div className="max-w-md w-full text-center animate-fade-in">
             <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-red-500/10 flex items-center justify-center">
               <AlertTriangle className="h-10 w-10 text-red-500" />
             </div>
@@ -101,7 +96,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 صفحه اصلی
               </Button>
             </div>
-          </motion.div>
+          </div>
         </div>
       );
     }

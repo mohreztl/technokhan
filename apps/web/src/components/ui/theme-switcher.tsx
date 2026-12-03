@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 interface ThemeSwitcherProps {
@@ -46,22 +45,22 @@ export function ThemeSwitcher({ className, variant = 'icon' }: ThemeSwitcherProp
 
   const icons = (
     <span className="relative flex h-5 w-5 items-center justify-center">
-      <motion.span
-        initial={false}
-        animate={{ scale: isDark ? 0 : 1, rotate: isDark ? 90 : 0, opacity: isDark ? 0 : 1 }}
-        transition={{ duration: 0.3 }}
-        className="absolute"
+      <span
+        className={cn(
+          'absolute transition-[transform,opacity] duration-300',
+          isDark ? 'scale-0 rotate-90 opacity-0' : 'scale-100 rotate-0 opacity-100'
+        )}
       >
         <Sun className="h-5 w-5 text-secondary" />
-      </motion.span>
-      <motion.span
-        initial={false}
-        animate={{ scale: isDark ? 1 : 0, rotate: isDark ? 0 : -90, opacity: isDark ? 1 : 0 }}
-        transition={{ duration: 0.3 }}
-        className="absolute"
+      </span>
+      <span
+        className={cn(
+          'absolute transition-[transform,opacity] duration-300',
+          isDark ? 'scale-100 rotate-0 opacity-100' : 'scale-0 -rotate-90 opacity-0'
+        )}
       >
         <Moon className="h-5 w-5 text-primary" />
-      </motion.span>
+      </span>
     </span>
   );
 

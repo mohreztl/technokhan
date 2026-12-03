@@ -7,9 +7,9 @@ import { Check, Eye, GitCompareArrows, Heart, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import { discountPercent, effectivePrice, toPersianDigits, type Product } from '@technokhan/shared';
 import { PRODUCT_MEDIA } from '@/content/media-assets';
-import { useCart } from '@/lib/store/cart-store';
-import { useWishlist } from '@/lib/store/wishlist-store';
-import { useCompare } from '@/lib/store/compare-store';
+import { useCartStore } from '@/lib/store/cart-store';
+import { useWishlistStore } from '@/lib/store/wishlist-store';
+import { COMPARE_LIMIT, useCompareStore } from '@/lib/store/compare-store';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -28,13 +28,13 @@ export interface ProductCardProps {
 
 /** Interactive catalog card with persistent cart, wishlist, compare and quick-view actions. */
 export const ProductCard = React.memo(function ProductCard({ product, priority = false, deferred = false, layout = 'grid', onQuickView, className }: ProductCardProps) {
-  const { addItem } = useCart();
-  const wishlist = useWishlist();
-  const compare = useCompare();
+  const addItem = useCartStore((state) => state.addItem);
+  const wished = useWishlistStore((state) => state.ids.includes(product.id));
+  const toggleWishlist = useWishlistStore((state) => state.toggle);
+  const compared = useCompareStore((state) => state.ids.includes(product.id));
+  const toggleCompare = useCompareStore((state) => state.toggle);
   const media = PRODUCT_MEDIA[product.id as keyof typeof PRODUCT_MEDIA];
   const percent = discountPercent(product);
-  const wished = wishlist.has(product.id);
-  const compared = compare.has(product.id);
   const image = product.images[0] ?? media?.src ?? '/images/placeholder-product.webp';
 
   const href = `/product/${encodeURIComponent(product.slug ?? product.id)}`;
@@ -55,10 +55,12 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
           {product.stock === 0 ? <Badge variant="muted">ناموجود</Badge> : product.stock <= 5 ? <Badge variant="warning">تنها {toPersianDigits(product.stock)} عدد</Badge> : null}
         </div>
         <div className="absolute inset-e-3 top-3 flex gap-2">
-          <Button size="icon-sm" variant="glass" aria-label={wished ? `حذف ${product.name} از علاقه‌مندی‌ها` : `افزودن ${product.name} به علاقه‌مندی‌ها`} aria-pressed={wished} onClick={() => wishlist.toggle(product.id)}><Heart className={cn('size-4', wished && 'fill-accent text-accent')} aria-hidden="true" /></Button>
+          <Button size="icon-sm" variant="glass" aria-label={wished ? `حذف ${product.name} از علاقه‌مندی‌ها` : `افزودن ${product.name} به علاقه‌مندی‌ها`} aria-pressed={wished} onClick={() => toggleWishlist(product.id)}><Heart className={cn('size-4', wished && 'fill-accent text-accent')} aria-hidden="true" /></Button>
           <Button size="icon-sm" variant="glass" aria-label={compared ? `حذف ${product.name} از مقایسه` : `افزودن ${product.name} به مقایسه`} aria-pressed={compared} onClick={() => {
-            const selected = compare.toggle(product.id);
-            if (!selected && !compared && compare.isFull) toast.error('امکان مقایسه هم‌زمان بیش از ۴ محصول نیست');
+            const selected = toggleCompare(product.id);
+            if (!selected && !compared && useCompareStore.getState().ids.length >= COMPARE_LIMIT) {
+              toast.error('امکان مقایسه هم‌زمان بیش از ۴ محصول نیست');
+            }
           }}><GitCompareArrows className="size-4" aria-hidden="true" /></Button>
         </div>
       </div>

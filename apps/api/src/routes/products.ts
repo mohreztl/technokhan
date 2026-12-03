@@ -18,30 +18,35 @@ import {
   type StoreCategoryInfo,
 } from '@technokhan/shared';
 import { prisma } from '../lib/prisma';
+import { cachedCatalogRead } from '../lib/catalog-cache';
 import { productQuerySchema, limitQuerySchema, idParamSchema, reviewSchema } from '../schemas';
 import { parse, apiResponse } from '../lib/validation';
 import { conflict, notFound } from '../lib/errors';
 import { approvedReviews, displayName, reviewSelect, searchFilter } from '../lib/catalog';
+
+const LIST_CACHE_TTL_MS = 30_000;
+const TAXONOMY_CACHE_TTL_MS = 60_000;
+const SHORT_CACHE_CONTROL = 'public, max-age=30, stale-while-revalidate=120';
+const TAXONOMY_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300';
 
 /** Records why a public read switched to the bundled catalog. */
 function logCatalogFallback(request: FastifyRequest, error: unknown): void {
   request.log.warn({ err: error }, 'Database product read failed; serving bundled catalog');
 }
 
-// Live distinct categories, cached briefly: the Sepidar sync owns raw spellings,
-// so taxonomy expansion must cover whatever spellings currently exist.
-const CATEGORY_CACHE_TTL_MS = 60_000;
-let categoryCache: { at: number; values: string[] } | null = null;
-
 async function liveCategories(): Promise<string[]> {
-  if (categoryCache && Date.now() - categoryCache.at < CATEGORY_CACHE_TTL_MS) return categoryCache.values;
   try {
-    const rows = await prisma.product.findMany({ where: { isActive: true }, select: { category: true }, distinct: ['category'] });
-    categoryCache = { at: Date.now(), values: rows.map((row) => row.category).filter(Boolean) };
+    return await cachedCatalogRead('live-categories', TAXONOMY_CACHE_TTL_MS, async () => {
+      const rows = await prisma.product.findMany({
+        where: { isActive: true },
+        select: { category: true },
+        distinct: ['category'],
+      });
+      return rows.map((row) => row.category).filter(Boolean);
+    });
   } catch {
-    categoryCache = { at: Date.now(), values: categoryCache?.values ?? [] };
+    return [];
   }
-  return categoryCache.values;
 }
 
 /** A category query value covers its taxonomy match list plus live spellings of it. */
@@ -58,40 +63,46 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /products
   fastify.get('/', async (request, reply) => {
     const q = parse(productQuerySchema, request.query);
-
-    const where: Prisma.ProductWhereInput = { isActive: true };
-    if (q.categories?.length || q.category) {
-      const live = await liveCategories();
-      where.category = {
-        in: (q.categories?.length ? q.categories : [q.category!]).flatMap((c) => expandCategoryValues(c, live)),
-      };
-    }
-    if (q.brands?.length) where.brand = { in: q.brands, mode: 'insensitive' };
-    else if (q.brand) where.brand = { equals: q.brand, mode: 'insensitive' };
-    if (q.features?.length) where.tags = { hasEvery: q.features };
-    if (q.featured !== undefined) where.featured = q.featured;
-    if (q.editorChoice !== undefined) where.editorChoice = q.editorChoice;
-    if (q.minReviews !== undefined) where.reviewCount = { gte: q.minReviews };
-    if (q.inStock === true) where.stock = { gt: 0 };
-    if (q.search) {
-      where.OR = [
-        ...(searchFilter(q.search, ['name', 'nameEn', 'shortDescription', 'description', 'brand']) as Prisma.ProductWhereInput[]),
-        { tags: { has: q.search } },
-      ];
-    }
+    const { page, limit, ...filterKey } = q;
+    const cacheKey = `list:${JSON.stringify(filterKey)}`;
 
     try {
-      const rows = await prisma.product.findMany({ where });
-      // Prisma JSON fields match the shared catalog at runtime; filtering here
-      // keeps discounted-price semantics identical to demo and offline reads.
-      const products = filterProducts(rows as unknown as Product[], q);
-      const start = (q.page - 1) * q.limit;
-      return apiResponse.paginated(reply, products.slice(start, start + q.limit), products.length, q.page, q.limit);
+      const products = await cachedCatalogRead(cacheKey, LIST_CACHE_TTL_MS, async () => {
+        const where: Prisma.ProductWhereInput = { isActive: true };
+        if (q.categories?.length || q.category) {
+          const live = await liveCategories();
+          where.category = {
+            in: (q.categories?.length ? q.categories : [q.category!]).flatMap((c) => expandCategoryValues(c, live)),
+          };
+        }
+        if (q.brands?.length) where.brand = { in: q.brands, mode: 'insensitive' };
+        else if (q.brand) where.brand = { equals: q.brand, mode: 'insensitive' };
+        if (q.features?.length) where.tags = { hasEvery: q.features };
+        if (q.featured !== undefined) where.featured = q.featured;
+        if (q.editorChoice !== undefined) where.editorChoice = q.editorChoice;
+        if (q.minReviews !== undefined) where.reviewCount = { gte: q.minReviews };
+        if (q.inStock === true) where.stock = { gt: 0 };
+        if (q.search) {
+          where.OR = [
+            ...(searchFilter(q.search, ['name', 'nameEn', 'shortDescription', 'description', 'brand']) as Prisma.ProductWhereInput[]),
+            { tags: { has: q.search } },
+          ];
+        }
+
+        const rows = await prisma.product.findMany({ where });
+        // Prisma JSON fields match the shared catalog at runtime; filtering here
+        // keeps discounted-price semantics identical to demo and offline reads.
+        return filterProducts(rows as unknown as Product[], q);
+      });
+
+      reply.header('Cache-Control', SHORT_CACHE_CONTROL);
+      const start = (page - 1) * limit;
+      return apiResponse.paginated(reply, products.slice(start, start + limit), products.length, page, limit);
     } catch (error) {
       logCatalogFallback(request, error);
       const products = filterProducts(PRODUCTS, q);
-      const start = (q.page - 1) * q.limit;
-      return apiResponse.paginated(reply, products.slice(start, start + q.limit), products.length, q.page, q.limit);
+      const start = (page - 1) * limit;
+      return apiResponse.paginated(reply, products.slice(start, start + limit), products.length, page, limit);
     }
   });
 
@@ -99,11 +110,14 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get('/featured/list', async (request, reply) => {
     const { limit } = parse(limitQuerySchema(8), request.query);
     try {
-      const products = await prisma.product.findMany({
-        where: { featured: true, isActive: true },
-        orderBy: [{ rating: 'desc' }, { createdAt: 'desc' }],
-        take: limit,
-      });
+      const products = await cachedCatalogRead(`featured:${limit}`, LIST_CACHE_TTL_MS, () =>
+        prisma.product.findMany({
+          where: { featured: true, isActive: true },
+          orderBy: [{ rating: 'desc' }, { createdAt: 'desc' }],
+          take: limit,
+        })
+      );
+      reply.header('Cache-Control', SHORT_CACHE_CONTROL);
       return apiResponse.success(reply, products);
     } catch (error) {
       logCatalogFallback(request, error);
@@ -114,13 +128,17 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /products/categories/list
   fastify.get('/categories/list', async (request, reply) => {
     try {
-      const rows = await prisma.product.findMany({
-        where: { isActive: true },
-        select: { category: true },
-        distinct: ['category'],
-        orderBy: { category: 'asc' },
+      const categories = await cachedCatalogRead('categories:list', TAXONOMY_CACHE_TTL_MS, async () => {
+        const rows = await prisma.product.findMany({
+          where: { isActive: true },
+          select: { category: true },
+          distinct: ['category'],
+          orderBy: { category: 'asc' },
+        });
+        return rows.map((row) => row.category).filter(Boolean);
       });
-      return apiResponse.success(reply, rows.map((row) => row.category).filter(Boolean));
+      reply.header('Cache-Control', TAXONOMY_CACHE_CONTROL);
+      return apiResponse.success(reply, categories);
     } catch (error) {
       logCatalogFallback(request, error);
       const categories = Array.from(new Set(PRODUCTS.filter((product) => product.isActive !== false).map((product) => product.category))).sort((a, b) => a.localeCompare(b, 'fa'));
@@ -138,26 +156,29 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
       productCount: 0,
     }));
     try {
-      const grouped = await prisma.product.groupBy({
-        by: ['category'],
-        where: { isActive: true },
-        _count: { _all: true },
-      });
-      const infos = new Map<string, StoreCategoryInfo>();
-      for (const row of grouped) {
-        if (!row.category) continue;
-        const tax = categoryForRawName(row.category);
-        const slug = tax?.slug ?? row.category;
-        const prev = infos.get(slug);
-        infos.set(slug, {
-          slug,
-          name: tax?.name ?? row.category,
-          description: tax?.description ?? `خرید ${row.category} اورجینال با ضمانت اصالت کالا.`,
-          image: tax?.image,
-          productCount: (prev?.productCount ?? 0) + row._count._all,
+      const list = await cachedCatalogRead('categories:details', TAXONOMY_CACHE_TTL_MS, async () => {
+        const grouped = await prisma.product.groupBy({
+          by: ['category'],
+          where: { isActive: true },
+          _count: { _all: true },
         });
-      }
-      const list = [...infos.values()].sort((a, b) => b.productCount - a.productCount);
+        const infos = new Map<string, StoreCategoryInfo>();
+        for (const row of grouped) {
+          if (!row.category) continue;
+          const tax = categoryForRawName(row.category);
+          const slug = tax?.slug ?? row.category;
+          const prev = infos.get(slug);
+          infos.set(slug, {
+            slug,
+            name: tax?.name ?? row.category,
+            description: tax?.description ?? `خرید ${row.category} اورجینال با ضمانت اصالت کالا.`,
+            image: tax?.image,
+            productCount: (prev?.productCount ?? 0) + row._count._all,
+          });
+        }
+        return [...infos.values()].sort((a, b) => b.productCount - a.productCount);
+      });
+      reply.header('Cache-Control', TAXONOMY_CACHE_CONTROL);
       return apiResponse.success(reply, list.length ? list : fallback);
     } catch (error) {
       logCatalogFallback(request, error);
@@ -168,24 +189,27 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /products/brands/list — brands present in the catalog, dictionary-enriched
   fastify.get('/brands/list', async (request, reply) => {
     try {
-      const grouped = await prisma.product.groupBy({
-        by: ['brand'],
-        where: { isActive: true, AND: [{ brand: { not: null } }, { brand: { not: '' } }] },
-        _count: { _all: true },
+      const infos = await cachedCatalogRead('brands:list', TAXONOMY_CACHE_TTL_MS, async () => {
+        const grouped = await prisma.product.groupBy({
+          by: ['brand'],
+          where: { isActive: true, AND: [{ brand: { not: null } }, { brand: { not: '' } }] },
+          _count: { _all: true },
+        });
+        return grouped
+          .filter((row) => row.brand)
+          .map((row): StoreBrandInfo => {
+            const known = findStoreBrand(row.brand!);
+            return {
+              id: row.brand!.toLowerCase(),
+              name: known?.name ?? row.brand!,
+              nameFa: known?.nameFa ?? row.brand!,
+              country: known?.country ?? '',
+              productCount: row._count._all,
+            };
+          })
+          .sort((a, b) => b.productCount - a.productCount);
       });
-      const infos: StoreBrandInfo[] = grouped
-        .filter((row) => row.brand)
-        .map((row) => {
-          const known = findStoreBrand(row.brand!);
-          return {
-            id: row.brand!.toLowerCase(),
-            name: known?.name ?? row.brand!,
-            nameFa: known?.nameFa ?? row.brand!,
-            country: known?.country ?? '',
-            productCount: row._count._all,
-          };
-        })
-        .sort((a, b) => b.productCount - a.productCount);
+      reply.header('Cache-Control', TAXONOMY_CACHE_CONTROL);
       return apiResponse.success(reply, infos.length ? infos : BRANDS.map((b) => ({ ...b, productCount: 0 })));
     } catch (error) {
       logCatalogFallback(request, error);
@@ -197,12 +221,15 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get('/:id', async (request, reply) => {
     const { id } = parse(idParamSchema, request.params);
     try {
-      const product = await prisma.product.findFirst({
-        // Migrated WooCommerce slugs are stored on `slug`; public URLs keep working.
-        where: { isActive: true, OR: [{ id }, { slug: id }] },
-        include: { reviews: approvedReviews },
-      });
+      const product = await cachedCatalogRead(`detail:${id}`, LIST_CACHE_TTL_MS, () =>
+        prisma.product.findFirst({
+          // Migrated WooCommerce slugs are stored on `slug`; public URLs keep working.
+          where: { isActive: true, OR: [{ id }, { slug: id }] },
+          include: { reviews: approvedReviews },
+        })
+      );
       if (!product) throw notFound('محصول یافت نشد');
+      reply.header('Cache-Control', SHORT_CACHE_CONTROL);
       return apiResponse.success(reply, product);
     } catch (error) {
       if (error && typeof error === 'object' && 'statusCode' in error) throw error;
@@ -219,16 +246,19 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
     const { limit } = parse(limitQuerySchema(4), request.query);
 
     try {
-      const product = await prisma.product.findFirst({
-        where: { isActive: true, OR: [{ id }, { slug: id }] },
-        select: { id: true, category: true, brand: true },
+      const related = await cachedCatalogRead(`related:${id}:${limit}`, LIST_CACHE_TTL_MS, async () => {
+        const product = await prisma.product.findFirst({
+          where: { isActive: true, OR: [{ id }, { slug: id }] },
+          select: { id: true, category: true, brand: true },
+        });
+        if (!product) throw notFound('محصول یافت نشد');
+        return prisma.product.findMany({
+          where: { isActive: true, id: { not: product.id }, category: product.category },
+          orderBy: [{ featured: 'desc' }, { rating: 'desc' }, { createdAt: 'desc' }],
+          take: limit,
+        });
       });
-      if (!product) throw notFound('محصول یافت نشد');
-      const related = await prisma.product.findMany({
-        where: { isActive: true, id: { not: product.id }, category: product.category },
-        orderBy: [{ featured: 'desc' }, { rating: 'desc' }, { createdAt: 'desc' }],
-        take: limit,
-      });
+      reply.header('Cache-Control', SHORT_CACHE_CONTROL);
       return apiResponse.success(reply, related);
     } catch (error) {
       if (error && typeof error === 'object' && 'statusCode' in error) throw error;

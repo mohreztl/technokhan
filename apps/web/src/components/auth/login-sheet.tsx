@@ -1,11 +1,11 @@
 'use client';
 
-import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
 import { OtpForm } from '@/components/auth/otp-form';
-import { useAuth } from '@/lib/store/auth-store';
 import { useUIStore } from '@/lib/store/ui-store';
+
+export { useRequireAuth } from '@/lib/hooks/use-require-auth';
 
 /**
  * Inline login (bottom sheet on mobile, dialog on desktop) so booking and
@@ -39,22 +39,5 @@ export function LoginSheet() {
         />
       </div>
     </ResponsiveDialog>
-  );
-}
-
-/**
- * Returns `ensureAuth(redirect?)`: true when the user is signed in, otherwise
- * opens the login sheet (navigating to `redirect` after success) and returns false.
- */
-export function useRequireAuth() {
-  const { isAuthenticated } = useAuth();
-  const openLoginSheet = useUIStore((s) => s.openLoginSheet);
-  return useCallback(
-    (redirect?: string) => {
-      if (isAuthenticated) return true;
-      openLoginSheet(redirect);
-      return false;
-    },
-    [isAuthenticated, openLoginSheet]
   );
 }

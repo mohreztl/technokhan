@@ -4,6 +4,7 @@ import * as React from 'react';
 import { createPortal } from 'react-dom';
 import {
   AnimatePresence,
+  MotionConfig,
   animate,
   motion,
   useDragControls,
@@ -202,7 +203,8 @@ export function BottomSheet({
   if (!mounted || viewportHeight === 0) return null;
 
   return createPortal(
-    <AnimatePresence>
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50" dir="rtl">
           <motion.div
@@ -325,7 +327,8 @@ export function BottomSheet({
           </motion.div>
         </div>
       )}
-    </AnimatePresence>,
+      </AnimatePresence>
+    </MotionConfig>,
     document.body
   );
 }

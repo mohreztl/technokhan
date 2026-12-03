@@ -13,6 +13,7 @@ import {
 import { parse, apiResponse } from '../lib/validation';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
 import { orderInclude } from '../lib/catalog';
+import { invalidateCatalogCache } from '../lib/catalog-cache';
 import { sendOrderConfirmation } from '../services/sms.service';
 
 const ORDER_STATUSES = Object.values(OrderStatus) as string[];
@@ -142,6 +143,7 @@ export const orderRoutes: FastifyPluginAsync = async (fastify) => {
       return tx.order.findUniqueOrThrow({ where: { id: created.id }, include: orderInclude });
     });
 
+    invalidateCatalogCache();
     void sendOrderConfirmation(request.user.phoneNumber, order.trackingCode ?? order.id, order.totalPrice);
 
     return apiResponse.success(reply, order, 201);
@@ -212,6 +214,7 @@ export const orderRoutes: FastifyPluginAsync = async (fastify) => {
       return tx.order.findUniqueOrThrow({ where: { id }, include: orderInclude });
     });
 
+    invalidateCatalogCache();
     return apiResponse.success(reply, updated);
   });
 
@@ -234,6 +237,7 @@ export const orderRoutes: FastifyPluginAsync = async (fastify) => {
       data: { shippingAddress: address as Prisma.InputJsonObject },
       include: orderInclude,
     });
+    invalidateCatalogCache();
     return apiResponse.success(reply, updated);
   });
 };

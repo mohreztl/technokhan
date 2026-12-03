@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import type {
   Article,
   PagedList,
@@ -18,8 +19,8 @@ import {
 /**
  * Server-side catalog repository: API first, bundled catalog as fallback.
  * Used by page.tsx files, generateMetadata, generateStaticParams and the sitemap.
- * Reads are cached with ISR (5 minutes) so a build without a running API
- * still succeeds and self-heals once the API is reachable.
+ * Reads are cached with ISR (5 minutes) and deduplicated per render pass via
+ * `React.cache` so `generateMetadata` and `Page` never double-fetch.
  */
 
 export type DataSource = 'api' | 'local';
@@ -30,6 +31,21 @@ export interface Sourced<T> {
 
 const REVALIDATE = 300;
 const SERVER_TIMEOUT = 2500;
+
+/**
+ * Strips heavy detail-only columns (`description`, `descriptionEn`, `specifications`,
+ * `reviews`, extra gallery images) before crossing the Server → Client Component boundary.
+ */
+export function toCardProduct(product: Product): Product {
+  return {
+    ...product,
+    description: '',
+    descriptionEn: '',
+    images: product.images.slice(0, 2),
+    specifications: undefined,
+    reviews: undefined,
+  };
+}
 
 function pagedFromApi<T>(items: T[], pagination: PagedList<T>['pagination'] | undefined, q: {
   page?: number;
@@ -48,7 +64,8 @@ function pagedFromApi<T>(items: T[], pagination: PagedList<T>['pagination'] | un
   };
 }
 
-export async function getProducts(q: ProductListQuery = {}): Promise<Sourced<PagedList<Product>>> {
+const getProductsByKey = cache(async (serializedQuery: string): Promise<Sourced<PagedList<Product>>> => {
+  const q = JSON.parse(serializedQuery) as ProductListQuery;
   if (!isDemoMode()) {
     const r = await apiFetch<Product[]>(`/products${buildQuery(q as Record<string, unknown>)}`, {
       auth: false,
@@ -60,10 +77,14 @@ export async function getProducts(q: ProductListQuery = {}): Promise<Sourced<Pag
     }
   }
   return { data: queryLocalProducts(q), source: 'local' };
+});
+
+export function getProducts(q: ProductListQuery = {}): Promise<Sourced<PagedList<Product>>> {
+  return getProductsByKey(JSON.stringify(q));
 }
 
 /** Fetches all active products across API pages (falls back to bundled catalog). */
-export async function getAllProducts(maxPages = 20): Promise<Sourced<Product[]>> {
+export const getAllProducts = cache(async (maxPages = 20): Promise<Sourced<Product[]>> => {
   const first = await getProducts({ page: 1, limit: 100 });
   if (first.source !== 'api') {
     return { data: first.data.items, source: 'local' };
@@ -77,9 +98,9 @@ export async function getAllProducts(maxPages = 20): Promise<Sourced<Product[]>>
   );
   const items = [...first.data.items, ...rest.flatMap((page) => (page.source === 'api' ? page.data.items : []))];
   return { data: items, source: 'api' };
-}
+});
 
-export async function getProduct(id: string): Promise<Sourced<Product> | null> {
+export const getProduct = cache(async (id: string): Promise<Sourced<Product> | null> => {
   if (!isDemoMode()) {
     const r = await apiFetch<Product>(`/products/${encodeURIComponent(id)}`, {
       auth: false,
@@ -93,9 +114,9 @@ export async function getProduct(id: string): Promise<Sourced<Product> | null> {
   }
   const local = findLocalProduct(id);
   return local ? { data: local, source: 'local' } : null;
-}
+});
 
-export async function getRelatedProducts(id: string, limit = 4): Promise<Product[]> {
+export const getRelatedProducts = cache(async (id: string, limit = 4): Promise<Product[]> => {
   if (!isDemoMode()) {
     const r = await apiFetch<Product[]>(`/products/${encodeURIComponent(id)}/related?limit=${limit}`, {
       auth: false,
@@ -105,10 +126,10 @@ export async function getRelatedProducts(id: string, limit = 4): Promise<Product
     if (r.ok && Array.isArray(r.data) && r.data.length) return r.data;
   }
   return relatedLocalProducts(id, limit);
-}
+});
 
 /** Returns taxonomy categories with live product counts (bundled fallback). */
-export async function getStoreCategories(): Promise<StoreCategoryInfo[]> {
+export const getStoreCategories = cache(async (): Promise<StoreCategoryInfo[]> => {
   if (!isDemoMode()) {
     const result = await apiFetch<StoreCategoryInfo[]>('/products/categories/details', { auth: false, timeoutMs: SERVER_TIMEOUT, next: { revalidate: REVALIDATE, tags: ['categories'] } });
     if (result.ok && Array.isArray(result.data) && result.data.length) return result.data;
@@ -120,19 +141,19 @@ export async function getStoreCategories(): Promise<StoreCategoryInfo[]> {
     image: category.image,
     productCount: 0,
   }));
-}
+});
 
 /** Returns brands present in the catalog with counts (bundled fallback). */
-export async function getStoreBrands(): Promise<StoreBrandInfo[]> {
+export const getStoreBrands = cache(async (): Promise<StoreBrandInfo[]> => {
   if (!isDemoMode()) {
     const result = await apiFetch<StoreBrandInfo[]>('/products/brands/list', { auth: false, timeoutMs: SERVER_TIMEOUT, next: { revalidate: REVALIDATE, tags: ['brands'] } });
     if (result.ok && Array.isArray(result.data) && result.data.length) return result.data;
   }
   return BRANDS.map((brand) => ({ ...brand, productCount: 0 }));
-}
+});
 
-/** Lists magazine articles newest-first with optional category/search filtering. */
-export async function getArticles(options: { category?: string; search?: string; limit?: number } = {}): Promise<Article[]> {
+const getArticlesByKey = cache(async (serializedOptions: string): Promise<Article[]> => {
+  const options = JSON.parse(serializedOptions) as { category?: string; search?: string; limit?: number };
   if (!isDemoMode()) {
     const result = await apiFetch<Article[]>(`/articles${buildQuery(options as Record<string, unknown>)}`, { auth: false, timeoutMs: SERVER_TIMEOUT, next: { revalidate: REVALIDATE, tags: ['articles'] } });
     if (result.ok && Array.isArray(result.data)) return result.data;
@@ -141,14 +162,20 @@ export async function getArticles(options: { category?: string; search?: string;
   return sortedArticles()
     .filter((article) => !options.category || article.category === options.category)
     .filter((article) => !search || `${article.title} ${article.excerpt} ${article.tags.join(' ')}`.toLocaleLowerCase('fa').includes(search))
-    .slice(0, options.limit ?? 12);
+    .slice(0, options.limit ?? 12)
+    .map((article) => ({ ...article, body: [] }));
+});
+
+/** Lists magazine articles newest-first with optional category/search filtering. */
+export function getArticles(options: { category?: string; search?: string; limit?: number } = {}): Promise<Article[]> {
+  return getArticlesByKey(JSON.stringify(options));
 }
 
 /** Finds one article by its canonical slug. */
-export async function getArticle(slug: string): Promise<Article | null> {
+export const getArticle = cache(async (slug: string): Promise<Article | null> => {
   if (!isDemoMode()) {
     const result = await apiFetch<Article>(`/articles/${encodeURIComponent(slug)}`, { auth: false, timeoutMs: SERVER_TIMEOUT, next: { revalidate: REVALIDATE, tags: ['articles', `article:${slug}`] } });
     if (result.ok && result.data?.slug) return result.data;
   }
   return findArticle(slug) ?? null;
-}
+});

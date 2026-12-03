@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 import { ThemeProvider as NextThemesProvider, useTheme as useNextTheme } from 'next-themes';
-import { MotionConfig } from 'framer-motion';
 import { SerwistProvider } from '@serwist/next/react';
 import { QueryProvider } from '@/lib/providers/query-provider';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
@@ -62,13 +61,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
         disableTransitionOnChange
       >
         <QueryProvider>
-          <MotionConfig reducedMotion="user">
-            <StoreHydrator />
-            <ErrorBoundary>
-              {children}
-              <AppShell />
-            </ErrorBoundary>
-          </MotionConfig>
+          <StoreHydrator />
+          <ErrorBoundary>
+            {children}
+            <AppShell />
+          </ErrorBoundary>
         </QueryProvider>
       </NextThemesProvider>
     </SerwistProvider>

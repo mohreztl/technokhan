@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import { motion } from 'framer-motion';
 import { AlertOctagon, RefreshCw, Home, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -21,11 +20,7 @@ export default function GlobalError({
     <html lang="fa" dir="rtl">
       <body className="font-sans bg-background text-foreground">
         <div className="min-h-screen flex items-center justify-center p-8">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="max-w-lg w-full text-center"
-          >
+          <div className="max-w-lg w-full text-center animate-fade-in">
             <div className="w-24 h-24 mx-auto mb-8 rounded-full bg-red-500/10 flex items-center justify-center">
               <AlertOctagon className="h-12 w-12 text-red-500" />
             </div>
@@ -71,7 +66,7 @@ export default function GlobalError({
                 تماس با پشتیبانی
               </Button>
             </div>
-          </motion.div>
+          </div>
         </div>
       </body>
     </html>

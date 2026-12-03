@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 interface TabsContextType {
@@ -59,8 +58,21 @@ export function TabsTrigger({ value, children, className, disabled }: TabsTrigge
   const { activeTab, setActiveTab, baseId } = context;
   const isActive = activeTab === value;
   return (
-    <button type="button" role="tab" id={`${baseId}-tab-${value}`} aria-selected={isActive} aria-controls={`${baseId}-panel-${value}`} tabIndex={isActive ? 0 : -1} disabled={disabled} onClick={() => setActiveTab(value)} className={cn('relative inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50', isActive ? 'text-foreground' : 'hover:text-foreground', className)}>
-      {isActive && <motion.span layoutId={`${baseId}-active-tab`} className="absolute inset-0 -z-10 rounded-lg bg-background shadow-control" transition={{ type: 'spring', bounce: 0.15, duration: 0.35 }} />}
+    <button
+      type="button"
+      role="tab"
+      id={`${baseId}-tab-${value}`}
+      aria-selected={isActive}
+      aria-controls={`${baseId}-panel-${value}`}
+      tabIndex={isActive ? 0 : -1}
+      disabled={disabled}
+      onClick={() => setActiveTab(value)}
+      className={cn(
+        'relative inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50',
+        isActive ? 'bg-background text-foreground shadow-control' : 'hover:text-foreground',
+        className
+      )}
+    >
       <span className="relative">{children}</span>
     </button>
   );
