@@ -127,6 +127,19 @@ export function AdminProductsClient() {
         </div>
       ),
     },
+    {
+      key: 'sku',
+      header: 'کد کالا',
+      className: 'w-28',
+      cell: (p) =>
+        p.sku ? (
+          <span className="font-mono text-xs font-semibold text-foreground tabular-nums" dir="ltr">
+            {p.sku}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
+    },
     { key: 'category', header: 'دسته', cell: (p) => <span className="whitespace-nowrap">{PRODUCT_CATEGORY_LABELS[p.category] ?? p.category}</span> },
     { key: 'price', header: 'قیمت', cell: (p) => <Price product={p} /> },
     {
@@ -225,7 +238,7 @@ export function AdminProductsClient() {
               setSearch(v);
               setPage(1);
             }}
-            placeholder="جست‌وجو در نام، نام انگلیسی یا برند…"
+            placeholder="جست‌وجو در نام، کد کالا (SKU) یا برند…"
           />
         }
         extra={
@@ -274,7 +287,14 @@ export function AdminProductsClient() {
                 <span className="truncate font-bold text-foreground">{p.name}</span>
                 {p.featured && <Star className="h-4 w-4 shrink-0 fill-secondary text-secondary" aria-label="ویژه" />}
               </div>
-              <p className="text-xs text-muted-foreground">{PRODUCT_CATEGORY_LABELS[p.category] ?? p.category}</p>
+              <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span>{PRODUCT_CATEGORY_LABELS[p.category] ?? p.category}</span>
+                {p.sku && (
+                  <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground tabular-nums" dir="ltr">
+                    #{p.sku}
+                  </span>
+                )}
+              </p>
               <div className="mt-1 flex items-center justify-between gap-2">
                 <Price product={p} />
                 <div className="flex items-center gap-1.5">

@@ -35,3 +35,16 @@ test('sorts genuinely discounted products before full-price products', () => {
   assert.equal(result[0]?.id, 'phone-stand');
   assert.equal(result.at(-1)?.discountPrice, undefined);
 });
+
+test('matches products by SKU code and places in-stock items ahead of out-of-stock items', () => {
+  const bySku = productQuery.filterProducts(PRODUCTS, { search: 'TK-ANK-GAN100' });
+  assert.equal(bySku.length, 1);
+  assert.equal(bySku[0]?.id, 'gan-charger');
+
+  const mixed = [
+    { ...PRODUCTS[0]!, id: 'sold-out', stock: 0, price: 100_000, discountPrice: undefined },
+    { ...PRODUCTS[1]!, id: 'available', stock: 5, price: 500_000, discountPrice: undefined },
+  ];
+  const sorted = productQuery.filterProducts(mixed, { sortBy: 'price', sortOrder: 'asc' });
+  assert.deepEqual(sorted.map((item) => item.id), ['available', 'sold-out']);
+});

@@ -1,18 +1,20 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it, mock } from 'node:test';
 import axios, { type AxiosInstance } from 'axios';
-import { applySepidarMarkup, SepidarClient } from './sepidar';
+import { applySepidarMarkup, isValidSepidarPrice, SepidarClient } from './sepidar';
 
 describe('Sepidar accounting client & markup', () => {
   afterEach(() => {
     mock.restoreAll();
   });
 
-  it('applies 25% markup and handles zero/custom percentages', () => {
+  it('applies markup and rejects zero or 1-Rial placeholder prices', () => {
+    assert.equal(applySepidarMarkup(657_000, 0), 657_000);
     assert.equal(applySepidarMarkup(525_000, 25), 656_250);
-    assert.equal(applySepidarMarkup(498_000, 25), 622_500);
-    assert.equal(applySepidarMarkup(0, 25), 0);
-    assert.equal(applySepidarMarkup(100_000, 0), 100_000);
+    assert.equal(applySepidarMarkup(0, 0), 0);
+    assert.equal(isValidSepidarPrice(657_000, 1_000), true);
+    assert.equal(isValidSepidarPrice(0, 1_000), false);
+    assert.equal(isValidSepidarPrice(0.1, 1_000), false);
   });
 
   it('reads paginated inventory using Token/password headers and Sepidar fields', async () => {

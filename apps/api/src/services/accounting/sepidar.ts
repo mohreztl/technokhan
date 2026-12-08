@@ -35,13 +35,21 @@ export interface SepidarClientOptions {
   pageSize?: number;
 }
 
-/** Apply percentage markup to a Sepidar base sell price (default +25%). */
+/** Apply percentage markup to a Sepidar base sell price (default 0% for direct retail SaleTypeCode). */
 export function applySepidarMarkup(
   basePrice: number,
   markupPercent = config.sepidar.priceMarkupPercent
 ): number {
   if (!Number.isFinite(basePrice) || basePrice <= 0) return 0;
   return Math.round((basePrice * (100 + markupPercent)) / 100);
+}
+
+/** True when a Toman price represents a real retail price rather than 0 or a 1-Rial (0.1 Toman) placeholder. */
+export function isValidSepidarPrice(
+  tomanPrice: number,
+  minValidPrice = config.sepidar.minValidPrice
+): boolean {
+  return Number.isFinite(tomanPrice) && tomanPrice >= minValidPrice;
 }
 
 function firstDefined(...values: Array<string | number | undefined | null>): string | number | undefined {

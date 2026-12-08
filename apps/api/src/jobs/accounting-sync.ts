@@ -8,7 +8,11 @@ import type { Prisma } from '@prisma/client';
 import { config } from '../config';
 import { prisma } from '../lib/prisma';
 import { logger } from '../lib/logger';
-import { applySepidarMarkup, SepidarClient } from '../services/accounting/sepidar';
+import {
+  applySepidarMarkup,
+  isValidSepidarPrice,
+  SepidarClient,
+} from '../services/accounting/sepidar';
 
 const dryRun = process.argv.includes('--dry-run');
 const WRITE_BATCH_SIZE = 25;
@@ -35,37 +39,48 @@ async function run() {
       ? await client.fetchStocks()
       : new Map<string, number>();
 
-  // Preload all SKU-mapped products in one indexed query instead of N round-trips.
+  // Preload all products in one query so unpriced or unmatched rows can also be zeroed out.
   const existingRows = await prisma.product.findMany({
-    where: { sku: { not: null } },
-    select: { id: true, sku: true, name: true, price: true, stock: true },
+    select: { id: true, sku: true, name: true, price: true, discountPrice: true, stock: true },
   });
-  const existingBySku = new Map<string, (typeof existingRows)[number]>();
+  const existingBySku = new Map<string, Array<(typeof existingRows)[number]>>();
   for (const row of existingRows) {
-    if (row.sku && !existingBySku.has(row.sku)) {
-      existingBySku.set(row.sku, row);
-    }
+    if (!row.sku) continue;
+    const list = existingBySku.get(row.sku);
+    if (list) list.push(row);
+    else existingBySku.set(row.sku, [row]);
   }
 
+  const seenProductIds = new Set<string>();
   const toCreate: Prisma.ProductCreateInput[] = [];
-  const toUpdate: Array<{ id: string; price: number; stock: number; name: string }> = [];
+  const toUpdate: Array<{
+    id: string;
+    price: number;
+    discountPrice: number | null;
+    stock: number;
+    name: string;
+  }> = [];
   let unchanged = 0;
-  const skipped = 0;
+  let pricedInSaleType = 0;
+  let unpricedZeroed = 0;
+  let unmatchedZeroed = 0;
 
   for (const item of items) {
-    const stock = item.stock ?? stocks.get(item.code);
-    const nextPrice = applySepidarMarkup(item.sellPrice);
-    const existing = existingBySku.get(item.code);
+    const rawStock = Math.max(0, Math.trunc(item.stock ?? stocks.get(item.code) ?? 0));
+    const candidatePrice = applySepidarMarkup(item.sellPrice);
+    const hasValidPrice = isValidSepidarPrice(candidatePrice);
+    if (hasValidPrice) pricedInSaleType++;
 
-    if (!existing) {
+    const matches = existingBySku.get(item.code);
+    if (!matches || matches.length === 0) {
       // Draft: a human reviews name/description/images before it goes live.
       toCreate.push({
         name: item.name,
         nameEn: item.name.slice(0, 200),
         description: 'این محصول به‌صورت خودکار از نرم‌افزار حسابداری (سپیدار) ایجاد شده و در انتظار تکمیل توضیحات است.',
         descriptionEn: item.name.slice(0, 200),
-        price: nextPrice,
-        stock: stock ?? 0,
+        price: hasValidPrice ? candidatePrice : 0,
+        stock: hasValidPrice ? rawStock : 0,
         category: item.group ?? 'عمومی',
         brand: null,
         sku: item.code,
@@ -76,17 +91,51 @@ async function run() {
       continue;
     }
 
-    const nextStock = stock ?? existing.stock;
-    if (nextPrice === existing.price && nextStock === existing.stock && existing.name === item.name) {
-      unchanged++;
-      continue;
-    }
+    for (const existing of matches) {
+      seenProductIds.add(existing.id);
 
+      // Only items with a valid retail price in the configured SaleTypeCode may be purchased;
+      // items with 0 or 1-Rial placeholder prices are marked out of stock (stock = 0).
+      const nextPrice = hasValidPrice ? candidatePrice : existing.price;
+      const nextDiscountPrice = null;
+      const nextStock = hasValidPrice ? rawStock : 0;
+      const nextName = item.name;
+
+      if (!hasValidPrice && existing.stock > 0) {
+        unpricedZeroed++;
+      }
+
+      if (
+        nextPrice === existing.price &&
+        nextDiscountPrice === existing.discountPrice &&
+        nextStock === existing.stock &&
+        existing.name === nextName
+      ) {
+        unchanged++;
+        continue;
+      }
+
+      toUpdate.push({
+        id: existing.id,
+        price: nextPrice,
+        discountPrice: nextDiscountPrice,
+        stock: nextStock,
+        name: nextName,
+      });
+    }
+  }
+
+  // Products absent from Sepidar's inventory response also cannot be purchased under SaleTypeCode=8.
+  for (const row of existingRows) {
+    if (seenProductIds.has(row.id)) continue;
+    if (row.stock === 0 && row.discountPrice === null) continue;
+    unmatchedZeroed++;
     toUpdate.push({
-      id: existing.id,
-      price: nextPrice,
-      stock: nextStock,
-      name: item.name,
+      id: row.id,
+      price: row.price,
+      discountPrice: null,
+      stock: 0,
+      name: row.name,
     });
   }
 
@@ -99,7 +148,12 @@ async function run() {
         batch.map((entry) =>
           prisma.product.update({
             where: { id: entry.id },
-            data: { price: entry.price, stock: entry.stock, name: entry.name },
+            data: {
+              price: entry.price,
+              discountPrice: entry.discountPrice,
+              stock: entry.stock,
+              name: entry.name,
+            },
           })
         )
       );
@@ -108,11 +162,15 @@ async function run() {
 
   const summary = {
     total: items.length,
+    priceListId: config.sepidar.priceListId,
+    markupPercent: config.sepidar.priceMarkupPercent,
+    minValidPrice: config.sepidar.minValidPrice,
+    pricedInSaleType,
     created: toCreate.length,
     updated: toUpdate.length,
     unchanged,
-    skipped,
-    markupPercent: config.sepidar.priceMarkupPercent,
+    unpricedZeroed,
+    unmatchedZeroed,
     dryRun,
   };
   logger.info(summary, 'accounting sync complete');

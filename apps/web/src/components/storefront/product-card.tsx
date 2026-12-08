@@ -66,8 +66,15 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col p-5 sm:p-4">
-        <div className="mb-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span dir="ltr">{product.brand}</span>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <div className="flex min-w-0 items-center gap-2">
+            {product.brand && <span className="truncate" dir="ltr">{product.brand}</span>}
+            {product.sku && (
+              <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums" dir="ltr">
+                #{product.sku}
+              </span>
+            )}
+          </div>
           {product.editorChoice && <Badge variant="original" size="sm"><Check className="size-3" aria-hidden="true" /> منتخب سردبیر</Badge>}
         </div>
         <h3 className="line-clamp-2 min-h-14 text-lg font-bold leading-7 text-foreground sm:min-h-12 sm:text-base sm:leading-6">

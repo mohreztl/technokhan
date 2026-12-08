@@ -80,10 +80,12 @@ export const config = {
     baseUrl: (env.SEPIDAR_BASE_URL || '').replace(/\/$/, ''),
     username: env.SEPIDAR_USERNAME || '',
     password: env.SEPIDAR_PASSWORD || '',
-    /** Item filter: only items in this price-list are synced */
-    priceListId: int(env.SEPIDAR_PRICE_LIST_ID, 0),
+    /** SaleTypeCode in Sepidar (8 = TechnoKhan retail price list) */
+    priceListId: int(env.SEPIDAR_PRICE_LIST_ID, 8),
     stockCode: int(env.SEPIDAR_STOCK_CODE, 1),
-    priceMarkupPercent: float(env.SEPIDAR_PRICE_MARKUP_PERCENT, 25),
+    priceMarkupPercent: float(env.SEPIDAR_PRICE_MARKUP_PERCENT, 0),
+    /** Prices below this Toman threshold (e.g. 0 or 0.1 Toman / 1 Rial placeholders) are treated as unpriced */
+    minValidPrice: float(env.SEPIDAR_MIN_VALID_PRICE, 1_000),
     timeoutMs: int(env.SEPIDAR_TIMEOUT_MS, 15_000),
   },
   /** Basalam marketplace seller account */

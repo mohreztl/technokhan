@@ -49,6 +49,13 @@ export function ProductDetailsClient({ product, related }: ProductDetailsClientP
   const categoryTax = categoryForRawName(product.category) ?? findStoreCategory(product.category);
   const categorySlug = categoryTax?.slug ?? encodeURIComponent(product.category);
   const categoryName = categoryTax?.name ?? product.category;
+  const specs = React.useMemo(() => {
+    const base = product.specifications ?? [];
+    if (!product.sku || base.some((item) => item.label.includes('کد کالا') || item.label.toLowerCase() === 'sku')) {
+      return base;
+    }
+    return [{ label: 'کد کالا', value: product.sku }, ...base];
+  }, [product.sku, product.specifications]);
 
   return (
     <div className="container-custom pb-28 pt-5 sm:py-8 lg:pb-8">
@@ -56,7 +63,17 @@ export function ProductDetailsClient({ product, related }: ProductDetailsClientP
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
         <ProductGallery product={product} color={color} />
         <section aria-labelledby="product-title">
-          <div className="flex flex-wrap items-center gap-2"><Badge variant="original"><ShieldCheck className="size-3.5" aria-hidden="true" /> اورجینال</Badge><Badge variant={product.stock > 0 ? 'stock' : 'muted'}>{product.stock > 0 ? `موجود؛ ${toPersianDigits(product.stock)} عدد` : 'ناموجود'}</Badge><Badge variant="shipping"><Truck className="size-3.5" aria-hidden="true" /> ارسال سریع</Badge></div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="original"><ShieldCheck className="size-3.5" aria-hidden="true" /> اورجینال</Badge>
+            <Badge variant={product.stock > 0 ? 'stock' : 'muted'}>{product.stock > 0 ? `موجود؛ ${toPersianDigits(product.stock)} عدد` : 'ناموجود'}</Badge>
+            <Badge variant="shipping"><Truck className="size-3.5" aria-hidden="true" /> ارسال سریع</Badge>
+            {product.sku && (
+              <Badge variant="outline" className="gap-1.5">
+                <span>کد کالا:</span>
+                <span className="font-mono font-bold text-foreground tabular-nums" dir="ltr">{product.sku}</span>
+              </Badge>
+            )}
+          </div>
           <p className="mt-4 text-sm text-muted-foreground" dir="ltr">{product.brand}</p>
           <h1 id="product-title" className="mt-2 text-balance text-3xl font-black leading-tight sm:text-4xl">{product.name}</h1>
           <p className="mt-2 text-sm text-muted-foreground" dir="ltr">{product.nameEn}</p>
@@ -86,7 +103,7 @@ export function ProductDetailsClient({ product, related }: ProductDetailsClientP
       <section className="mt-12">
         <Tabs defaultValue="specs">
           <TabsList label="اطلاعات محصول"><TabsTrigger value="specs">مشخصات فنی</TabsTrigger><TabsTrigger value="review">نقد و بررسی</TabsTrigger><TabsTrigger value="reviews">نظرات خریداران</TabsTrigger></TabsList>
-          <TabsContent value="specs"><div className="overflow-x-auto rounded-2xl border border-border"><table className="w-full text-sm"><caption className="p-4 text-start font-bold">جدول مشخصات {product.name}</caption><tbody>{product.specifications?.map((specification) => <tr key={specification.label} className="border-t border-border"><th scope="row" className="w-40 bg-muted/50 p-4 text-start font-semibold">{specification.label}</th><td className="p-4 text-muted-foreground">{specification.value}</td></tr>)}</tbody></table></div></TabsContent>
+          <TabsContent value="specs"><div className="overflow-x-auto rounded-2xl border border-border"><table className="w-full text-sm"><caption className="p-4 text-start font-bold">جدول مشخصات {product.name}</caption><tbody>{specs.map((specification) => <tr key={specification.label} className="border-t border-border"><th scope="row" className="w-40 bg-muted/50 p-4 text-start font-semibold">{specification.label}</th><td className="p-4 text-muted-foreground">{specification.value}</td></tr>)}</tbody></table></div></TabsContent>
           <TabsContent value="review"><div className="rounded-2xl border border-border bg-card p-6"><h2 className="text-xl font-black">ارزیابی تکنو خان</h2><p className="mt-4 text-sm leading-8 text-muted-foreground">{product.description}</p><ul className="mt-5 grid gap-3 sm:grid-cols-2">{product.features?.map((feature) => <li key={feature} className="flex items-start gap-2 text-sm"><Check className="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />{feature}</li>)}</ul></div></TabsContent>
           <TabsContent value="reviews"><div className="grid gap-4 md:grid-cols-2">{product.reviews?.map((review) => <article key={review.id} className="rounded-2xl border border-border bg-card p-5"><div className="flex items-center justify-between gap-3"><h2 className="font-bold">{review.userName}</h2><RatingStars value={review.rating} showValue={false} size="sm" /></div><p className="mt-3 text-sm leading-7 text-muted-foreground">{review.comment}</p><p className="mt-3 text-xs text-muted-foreground">{toPersianDigits(review.helpfulCount ?? 0)} نفر این نظر را مفید دانستند</p></article>)}</div></TabsContent>
         </Tabs>

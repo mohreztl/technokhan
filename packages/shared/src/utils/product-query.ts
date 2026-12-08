@@ -25,6 +25,9 @@ export function matchesSearchText(haystack: string[], needle?: string): boolean 
 function sortProducts(items: Product[], sortBy = 'createdAt', sortOrder: 'asc' | 'desc' = 'desc'): Product[] {
   const direction = sortOrder === 'asc' ? 1 : -1;
   return [...items].sort((a, b) => {
+    const aAvailable = a.stock > 0 ? 1 : 0;
+    const bAvailable = b.stock > 0 ? 1 : 0;
+    if (aAvailable !== bAvailable) return bAvailable - aAvailable;
     switch (sortBy) {
       case 'price': return (effectivePrice(a) - effectivePrice(b)) * direction;
       case 'rating': return ((a.rating ?? 0) - (b.rating ?? 0)) * direction;
@@ -68,6 +71,7 @@ export function filterProducts(source: Product[], q: ProductListQuery = {}): Pro
     items = items.filter((product) => matchesSearchText([
       product.name,
       product.nameEn,
+      product.sku ?? '',
       product.brand ?? '',
       product.shortDescription ?? '',
       product.description,

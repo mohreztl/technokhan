@@ -84,7 +84,7 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
         if (q.inStock === true) where.stock = { gt: 0 };
         if (q.search) {
           where.OR = [
-            ...(searchFilter(q.search, ['name', 'nameEn', 'shortDescription', 'description', 'brand']) as Prisma.ProductWhereInput[]),
+            ...(searchFilter(q.search, ['name', 'nameEn', 'shortDescription', 'description', 'brand', 'sku']) as Prisma.ProductWhereInput[]),
             { tags: { has: q.search } },
           ];
         }

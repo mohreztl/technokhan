@@ -36,7 +36,11 @@ export function ProductGrid({ products, layout = 'grid', className, priorityCoun
               <DialogDescription>{quickView.shortDescription}</DialogDescription>
             </DialogHeader>
             <div className="space-y-4 rounded-xl bg-muted p-4">
-              <div className="flex flex-wrap gap-2"><Badge variant="original">اورجینال</Badge><Badge variant={quickView.stock > 0 ? 'stock' : 'muted'}>{quickView.stock > 0 ? 'موجود در انبار' : 'ناموجود'}</Badge></div>
+              <div className="flex flex-wrap gap-2">
+                <Badge variant="original">اورجینال</Badge>
+                <Badge variant={quickView.stock > 0 ? 'stock' : 'muted'}>{quickView.stock > 0 ? 'موجود در انبار' : 'ناموجود'}</Badge>
+                {quickView.sku && <Badge variant="outline">کد کالا: <span dir="ltr" className="font-mono tabular-nums">{quickView.sku}</span></Badge>}
+              </div>
               <PriceTag price={effectivePrice(quickView)} originalPrice={quickView.discountPrice ? quickView.price : undefined} size="lg" />
             </div>
             <DialogFooter>

@@ -90,7 +90,7 @@ export function SearchModal() {
       <DialogContent className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden rounded-none border-0 p-0 open:flex open:flex-col sm:m-auto sm:h-auto sm:max-h-[85dvh] sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:rounded-2xl sm:border sm:p-0">
         <DialogHeader className="mb-0 border-b border-border px-4 py-4 pe-16 pt-safe sm:px-6 sm:pt-4">
           <DialogTitle className="text-xl">جستجوی گجت</DialogTitle>
-          <DialogDescription className="text-xs sm:text-sm">نام محصول، برند یا مشخصه فنی را بنویسید.</DialogDescription>
+          <DialogDescription className="text-xs sm:text-sm">نام محصول، کد کالا، برند یا مشخصه فنی را بنویسید.</DialogDescription>
         </DialogHeader>
 
         <search aria-label="جستجوی محصولات" className="border-b border-border/60 px-4 py-4 sm:px-6">
@@ -181,11 +181,12 @@ export function SearchModal() {
                   <ul className="space-y-1">
                     {results.map((product) => {
                       const media = PRODUCT_MEDIA[product.id as keyof typeof PRODUCT_MEDIA];
+                      const productHref = `/product/${encodeURIComponent(product.slug ?? product.id)}`;
                       return (
                         <li key={product.id}>
                           <Link
-                            href={`/product/${product.id}`}
-                            onClick={(event) => go(event, `/product/${product.id}`)}
+                            href={productHref}
+                            onClick={(event) => go(event, productHref)}
                             className="flex min-h-20 items-center gap-3 rounded-xl p-2 transition-colors hover:bg-muted focus-visible:bg-muted"
                           >
                             <span className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-[#e3e6e2]">
@@ -193,9 +194,12 @@ export function SearchModal() {
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-sm font-bold">{product.name}</span>
-                              <span className="mt-1 block text-xs text-muted-foreground tabular-nums">{formatToman(effectivePrice(product))}</span>
+                              <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
+                                <span>{formatToman(effectivePrice(product))}</span>
+                                {product.sku && <span className="font-mono text-[11px]" dir="ltr">#{product.sku}</span>}
+                              </span>
                             </span>
-                            <Badge variant="outline" size="sm" className="hidden shrink-0 sm:inline-flex">{product.brand}</Badge>
+                            {product.brand && <Badge variant="outline" size="sm" className="hidden shrink-0 sm:inline-flex">{product.brand}</Badge>}
                           </Link>
                         </li>
                       );
