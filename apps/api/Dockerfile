@@ -4,8 +4,10 @@
 FROM node:22-alpine AS base
 # Node 22 resolves AAAA first; on hosts with no IPv6 route every request stalls.
 ENV NODE_OPTIONS=--dns-result-order=ipv4first
-RUN apk add --no-cache libc6-compat openssl \
-  && corepack enable && corepack prepare pnpm@10.11.0 --activate
+ARG ALPINE_MIRROR=dl-cdn.alpinelinux.org
+RUN sed -i "s|dl-cdn.alpinelinux.org|${ALPINE_MIRROR}|g" /etc/apk/repositories \
+  && apk add --no-cache libc6-compat openssl \
+  && npm install -g pnpm@10.11.0
 WORKDIR /app
 
 # ---------------------------------------------------------------------------
