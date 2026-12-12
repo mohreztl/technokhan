@@ -49,12 +49,14 @@ async function liveCategories(): Promise<string[]> {
   }
 }
 
-/** A category query value covers its taxonomy match list plus live spellings of it. */
+/** A category query value covers its taxonomy match list plus live spellings/patterns of it. */
 function expandCategoryValues(input: string, live: string[]): string[] {
   const tax = findStoreCategory(input);
   if (!tax) return [input];
   const wanted = new Set(tax.match.map((raw) => normalizeTaxonomyText(raw)));
-  const liveMatches = live.filter((raw) => wanted.has(normalizeTaxonomyText(raw)));
+  const liveMatches = live.filter(
+    (raw) => wanted.has(normalizeTaxonomyText(raw)) || categoryForRawName(raw)?.slug === tax.slug
+  );
   return [...new Set([...categoryQueryValues(tax), ...liveMatches])];
 }
 

@@ -139,6 +139,68 @@ export function useAdminSettings() {
   });
 }
 
+export function useAdminSeoSummary() {
+  const enabled = useAdminEnabled();
+  return useQuery({
+    queryKey: qk.admin.seoSummary(),
+    queryFn: () => unwrap(adminApi.seo.summary()),
+    enabled,
+    staleTime: 15_000,
+  });
+}
+
+export function useAdminSeoProducts(q: AdminQuery = {}) {
+  const enabled = useAdminEnabled();
+  return useQuery({
+    queryKey: qk.admin.seoProducts(q),
+    queryFn: () => paged(adminApi.seo.products(q)),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminSeoRedirects(q: AdminQuery = {}) {
+  const enabled = useAdminEnabled();
+  return useQuery({
+    queryKey: qk.admin.seoRedirects(q),
+    queryFn: () => paged(adminApi.seo.redirects.list(q)),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminSeoMutations() {
+  const qc = useQueryClient();
+  const refreshSeo = () => {
+    qc.invalidateQueries({ queryKey: ['admin', 'seo'] });
+    qc.invalidateQueries({ queryKey: ['admin', 'products'] });
+    qc.invalidateQueries({ queryKey: ['admin', 'articles'] });
+  };
+
+  return {
+    runJob: useMutation({
+      mutationFn: (input: {
+        jobType: 'full_pipeline' | 'product_enrichment' | 'content_generation' | 'redirect_sync' | 'indexnow_push';
+        includeOutOfStockDrafts?: boolean;
+      }) => unwrap(adminApi.seo.runJob(input)),
+      onSuccess: () => refreshSeo(),
+    }),
+    enrichProduct: useMutation({
+      mutationFn: (id: string) => unwrap(adminApi.seo.enrichProduct(id)),
+      onSuccess: () => refreshSeo(),
+    }),
+    createRedirect: useMutation({
+      mutationFn: (input: { sourcePath: string; targetPath: string; statusCode?: number; reason?: string }) =>
+        unwrap(adminApi.seo.redirects.create(input)),
+      onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'seo'] }),
+    }),
+    deleteRedirect: useMutation({
+      mutationFn: (id: string) => unwrap(adminApi.seo.redirects.remove(id)),
+      onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'seo'] }),
+    }),
+  };
+}
+
 /** All admin write operations, each invalidating the relevant lists + dashboard. */
 export function useAdminMutations() {
   const qc = useQueryClient();

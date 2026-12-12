@@ -237,11 +237,15 @@ const imagePath = z.string().min(1).refine((v) => /^(\/|https?:\/\/)/.test(v), {
 
 export const adminProductSchema = z.object({
   id: z.string().min(1).optional(),
+  slug: z.string().trim().min(2).max(160).optional(),
   name: z.string().trim().min(2),
   nameEn: z.string().trim().min(2),
   description: z.string().trim().min(10),
   descriptionEn: z.string().trim().min(10),
-  shortDescription: z.string().trim().max(200).optional(),
+  shortDescription: z.string().trim().max(240).optional(),
+  seoTitle: z.string().trim().max(120).optional().nullable(),
+  seoDescription: z.string().trim().max(260).optional().nullable(),
+  seoLocked: z.boolean().optional(),
   price: z.number().positive(),
   discountPrice: z.number().positive().optional().nullable(),
   category: z.string().min(1),
@@ -274,9 +278,36 @@ export const adminArticleSchema = z.object({
   coverImage: imagePath.optional().nullable(),
   tags: z.array(z.string().trim().min(1)).default([]),
   author: z.string().trim().max(80).optional(),
+  seoTitle: z.string().trim().max(120).optional().nullable(),
+  seoDescription: z.string().trim().max(260).optional().nullable(),
+  relatedProductIds: z.array(z.string().trim().min(1)).optional(),
   publishedAt: z.coerce.date().optional(),
   isActive: z.boolean().default(true),
 });
+
+export const seoRedirectSchema = z.object({
+  sourcePath: z
+    .string()
+    .trim()
+    .min(2, 'مسیر مبدأ را وارد کنید')
+    .max(300)
+    .refine((v) => v.startsWith('/'), { message: 'مسیر مبدأ باید با / شروع شود' }),
+  targetPath: z
+    .string()
+    .trim()
+    .min(1, 'مسیر مقصد را وارد کنید')
+    .max(300)
+    .refine((v) => v.startsWith('/') || /^https?:\/\//.test(v), {
+      message: 'مسیر مقصد باید با / یا https:// شروع شود',
+    }),
+  statusCode: z.number().int().refine((v) => v === 301 || v === 302, {
+    message: 'کد وضعیت باید ۳۰۱ یا ۳۰۲ باشد',
+  }).default(301),
+  reason: z.string().trim().max(60).default('manual'),
+  isActive: z.boolean().default(true),
+});
+
+export type SeoRedirectInput = z.infer<typeof seoRedirectSchema>;
 
 export const adminArticleUpdateSchema = adminArticleSchema.partial();
 

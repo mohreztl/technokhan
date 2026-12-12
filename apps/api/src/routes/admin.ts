@@ -34,16 +34,24 @@ import { getSettings, saveSettings } from '../lib/settings';
 import { invalidateArticleCache, invalidateCatalogCache } from '../lib/catalog-cache';
 import { IMAGE_MIME_TYPES, saveImage } from '../lib/uploads';
 import { sendStatusUpdate } from '../services/sms.service';
+import { config } from '../config';
+import { recordSlugChangeRedirect } from '../services/seo/redirect-guard';
+import { revalidateStorefront, submitUrlsToIndexNow } from '../services/seo/indexing';
+import { adminSeoRoutes } from './admin-seo';
 
 type ProductInput = z.infer<typeof adminProductSchema>;
 
 function productData(input: Partial<ProductInput>) {
   return stripUndefined({
+    slug: input.slug,
     name: input.name,
     nameEn: input.nameEn,
     description: input.description,
     descriptionEn: input.descriptionEn,
     shortDescription: input.shortDescription,
+    seoTitle: input.seoTitle,
+    seoDescription: input.seoDescription,
+    seoLocked: input.seoLocked,
     price: input.price,
     discountPrice: input.discountPrice,
     category: input.category,
@@ -152,14 +160,31 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
       data: { ...(id ? { id } : {}), ...productData(input), rating: 0, reviewCount: 0 } as Prisma.ProductUncheckedCreateInput,
     });
     invalidateCatalogCache();
+    if (config.isProduction) {
+      const pPath = `/product/${product.slug ?? product.id}`;
+      void revalidateStorefront({ tags: ['products'], paths: [pPath, '/shop', '/sitemap.xml'] });
+      if (product.isActive) void submitUrlsToIndexNow([pPath]);
+    }
     return apiResponse.success(reply, product, 201);
   });
 
   fastify.put('/products/:id', async (request, reply) => {
     const { id } = parse(idParamSchema, request.params);
     const input = parse(adminProductUpdateSchema, request.body);
+    const prev = await prisma.product.findUnique({ where: { id }, select: { slug: true } });
     const product = await prisma.product.update({ where: { id }, data: productData(input) });
+    if (prev?.slug && product.slug && prev.slug !== product.slug) {
+      await recordSlugChangeRedirect('product', prev.slug, product.slug);
+    }
     invalidateCatalogCache();
+    if (config.isProduction) {
+      const pPath = `/product/${product.slug ?? product.id}`;
+      void revalidateStorefront({
+        tags: ['products', `product:${product.slug ?? product.id}`],
+        paths: [pPath, '/shop', '/sitemap.xml'],
+      });
+      if (product.isActive) void submitUrlsToIndexNow([pPath]);
+    }
     return apiResponse.success(reply, product);
   });
 
@@ -253,11 +278,19 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         coverImage: input.coverImage ?? null,
         tags: input.tags,
         author: input.author,
+        ...(input.seoTitle !== undefined ? { seoTitle: input.seoTitle } : {}),
+        ...(input.seoDescription !== undefined ? { seoDescription: input.seoDescription } : {}),
+        ...(input.relatedProductIds !== undefined ? { relatedProductIds: input.relatedProductIds } : {}),
         publishedAt: input.publishedAt ?? new Date(),
         isActive: input.isActive,
       },
     });
     invalidateArticleCache();
+    if (config.isProduction) {
+      const aPath = `/blog/${article.slug}`;
+      void revalidateStorefront({ tags: ['articles'], paths: [aPath, '/blog', '/', '/sitemap.xml'] });
+      if (article.isActive) void submitUrlsToIndexNow([aPath]);
+    }
     return apiResponse.success(reply, article, 201);
   });
 
@@ -283,11 +316,25 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         coverImage: input.coverImage,
         tags: input.tags,
         author: input.author,
+        seoTitle: input.seoTitle,
+        seoDescription: input.seoDescription,
+        relatedProductIds: input.relatedProductIds,
         publishedAt: input.publishedAt,
         isActive: input.isActive,
       }),
     });
+    if (input.slug && input.slug !== existing.slug) {
+      await recordSlugChangeRedirect('article', existing.slug, article.slug);
+    }
     invalidateArticleCache();
+    if (config.isProduction) {
+      const aPath = `/blog/${article.slug}`;
+      void revalidateStorefront({
+        tags: ['articles', `article:${article.slug}`],
+        paths: [aPath, '/blog', '/', '/sitemap.xml'],
+      });
+      if (article.isActive) void submitUrlsToIndexNow([aPath]);
+    }
     return apiResponse.success(reply, article);
   });
 
@@ -600,4 +647,9 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
     const input = parse(siteSettingsSchema, request.body);
     return apiResponse.success(reply, await saveSettings(input));
   });
+
+  // ------------------------------------------------------------------
+  // SEO & Automation
+  // ------------------------------------------------------------------
+  await fastify.register(adminSeoRoutes, { prefix: '/seo' });
 };

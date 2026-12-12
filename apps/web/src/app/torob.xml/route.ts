@@ -1,18 +1,13 @@
-import { effectivePrice, type Product } from '@technokhan/shared';
+import { categoryForRawName, effectivePrice, type Product } from '@technokhan/shared';
 import { getAllProducts } from '@/lib/data/repository';
+import { siteUrl } from '@/lib/site';
 
 /**
- * Torob (ترب) product feed — the URL registered in the Torob seller panel.
- * Prices/stock come from the same API the storefront uses, so the accounting
- * sync (Sepidar) keeps the feed honest automatically.
- *
- * @see docs/wordpress-migration.md §فاز ۶ — verify price unit (Toman) and the
- * feed root element against the current Torob Feed Spec in the seller panel.
+ * Torob (ترب) product feed — registered in the Torob seller panel.
+ * Prices (Toman) and stock sync automatically from Sepidar.
  */
 
 export const dynamic = 'force-dynamic';
-
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
 
 function escapeXml(value: string): string {
   return value
@@ -23,29 +18,31 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function productUrl(product: Product): string {
-  return `${siteUrl}/product/${encodeURIComponent(product.slug ?? product.id)}`;
-}
-
-function toTorobXml(products: Product[]): string {
+function toTorobXml(products: Product[], base: string): string {
   const items = products
     .filter((p) => p.isActive !== false)
+    .sort((a, b) => (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0))
     .map((p) => {
       const price = Math.round(effectivePrice(p));
       const listPrice = Math.round(p.price);
       const oldPrice = price < listPrice ? listPrice : null;
       const image = p.images[0]?.trim() ?? '';
-      const absoluteImage = image ? (image.startsWith('http') ? image : `${siteUrl}${image}`) : '';
+      const absoluteImage = image ? (image.startsWith('http') ? image : `${base}${image}`) : '';
+      const categoryLabel = categoryForRawName(p.category)?.name ?? p.category;
+      const url = `${base}/product/${encodeURIComponent(p.slug ?? p.id)}`;
+
       return [
         '  <product>',
         `    <product_id>${escapeXml(p.sku ?? p.id)}</product_id>`,
         `    <title>${escapeXml(p.name)}</title>`,
-        `    <category>${escapeXml(p.category)}</category>`,
+        `    <category>${escapeXml(categoryLabel)}</category>`,
         `    <price>${price}</price>`,
         ...(oldPrice ? [`    <old_price>${oldPrice}</old_price>`] : []),
         `    <availability>${p.stock > 0 ? 'instock' : 'outofstock'}</availability>`,
+        ...(p.brand ? [`    <brand>${escapeXml(p.brand)}</brand>`] : []),
+        '    <guarantee>تضمین اصالت و سلامت فیزیکی کالا</guarantee>',
         ...(absoluteImage ? [`    <image_link>${escapeXml(absoluteImage)}</image_link>`] : []),
-        `    <url>${escapeXml(productUrl(p))}</url>`,
+        `    <url>${escapeXml(url)}</url>`,
         '  </product>',
       ].join('\n');
     })
@@ -58,8 +55,9 @@ ${items}
 }
 
 export async function GET() {
+  const base = siteUrl();
   const { data: products } = await getAllProducts();
-  return new Response(toTorobXml(products), {
+  return new Response(toTorobXml(products, base), {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
       'Cache-Control': 'public, max-age=600, stale-while-revalidate=3600',

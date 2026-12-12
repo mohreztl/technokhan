@@ -7,6 +7,7 @@ import {
   CONTACT,
   categoryForRawName,
   findCategory,
+  findStoreBrand,
   findStoreCategory,
   PRODUCT_CATEGORY_LABELS,
   SOCIAL_MEDIA,
@@ -139,17 +140,32 @@ export function localBusinessJsonLd(): JsonLdData {
 
 export function productJsonLd(product: Product, url: string): JsonLdData {
   const price = effectivePrice(product);
+  const tax = categoryForRawName(product.category) ?? findStoreCategory(product.category);
+  const knownBrand = product.brand ? findStoreBrand(product.brand) : undefined;
+  const brandLabel = knownBrand ? knownBrand.name : product.brand;
+  const priceValidUntil = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const additionalProperty =
+    product.specifications && product.specifications.length > 0
+      ? product.specifications.slice(0, 12).map((spec) => ({
+          '@type': 'PropertyValue',
+          name: spec.label,
+          value: spec.value,
+        }))
+      : undefined;
+
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
     '@id': `${url}#product`,
     name: product.name,
     alternateName: product.nameEn,
-    description: product.shortDescription ?? product.description,
+    description: product.seoDescription ?? product.shortDescription ?? product.description,
     image: product.images.map(toAbsolute),
     sku: product.sku ?? product.id,
-    category: PRODUCT_CATEGORY_LABELS[product.category] ?? product.category,
-    brand: product.brand ? { '@type': 'Brand', name: product.brand } : undefined,
+    mpn: product.sku ?? product.id,
+    category: tax?.name ?? PRODUCT_CATEGORY_LABELS[product.category] ?? product.category,
+    brand: brandLabel ? { '@type': 'Brand', name: brandLabel } : undefined,
+    additionalProperty,
     url,
     aggregateRating: ratingOf(product),
     offers: {
@@ -157,6 +173,7 @@ export function productJsonLd(product: Product, url: string): JsonLdData {
       url,
       priceCurrency: 'IRR',
       price: tomanToRial(price),
+      priceValidUntil,
       availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@id': ORGANIZATION_ID() },

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import dotenv from 'dotenv';
 
 // Load .env before anything reads process.env (this module is imported first by server.ts).
@@ -93,6 +94,22 @@ export const config = {
     token: env.BASALAM_TOKEN || '',
     vendorId: env.BASALAM_VENDOR_ID || '',
     timeoutMs: int(env.BASALAM_TIMEOUT_MS, 15_000),
+  },
+  /** SEO automation, on-demand ISR revalidation and IndexNow configuration */
+  seo: {
+    siteUrl: (env.SITE_URL || env.NEXT_PUBLIC_SITE_URL || webUrl || 'https://technokhan.com').replace(/\/$/, ''),
+    internalWebUrl: (env.INTERNAL_WEB_URL || (isProduction ? 'http://web:3000' : 'http://localhost:3000')).replace(/\/$/, ''),
+    revalidateSecret:
+      env.REVALIDATE_SECRET ||
+      crypto
+        .createHash('sha256')
+        .update(`tk-revalidate:${env.JWT_SECRET || 'technokhan-dev-secret'}`)
+        .digest('hex')
+        .slice(0, 32),
+    indexNowKey: (env.INDEXNOW_KEY || '94034k8fhd2026technokhanindexnow').replace(/[^a-zA-Z0-9-]/g, ''),
+    gaMeasurementId: (env.NEXT_PUBLIC_GA_MEASUREMENT_ID || env.GA_MEASUREMENT_ID || '').trim(),
+    cronEnabled: env.SEO_CRON_ENABLED !== 'false',
+    cronIntervalHours: Math.max(1, int(env.SEO_CRON_INTERVAL_HOURS, 6)),
   },
   /** Demo OTP accepted outside production (empty = disabled) */
   otpDevBypassCode: !isProduction ? env.OTP_DEV_BYPASS_CODE || '' : '',

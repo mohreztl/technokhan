@@ -469,4 +469,28 @@ export const adminApi = {
         ({ demoAdmin }) => demoAdmin.reviews.remove(id)
       ),
   },
+  seo: {
+    summary: () => apiGet<import('@technokhan/shared').SeoHealthSummary>('/admin/seo/summary'),
+    products: (q: AdminQuery = {}) =>
+      apiGet<import('@technokhan/shared').SeoProductAuditItem[]>(`/admin/seo/products${buildQuery(q)}`),
+    enrichProduct: (id: string) =>
+      apiPost<{ product: Product }>(`/admin/seo/products/${encodeURIComponent(id)}/enrich`, {}, { timeoutMs: 60_000 }),
+    runJob: (input: {
+      jobType: 'full_pipeline' | 'product_enrichment' | 'content_generation' | 'redirect_sync' | 'indexnow_push';
+      includeOutOfStockDrafts?: boolean;
+    }) =>
+      apiPost<{ runId: string; itemsScanned: number; itemsUpdated: number; summary: Record<string, unknown> }>(
+        '/admin/seo/run',
+        input,
+        { timeoutMs: 180_000 }
+      ),
+    redirects: {
+      list: (q: AdminQuery = {}) =>
+        apiGet<import('@technokhan/shared').SeoRedirectItem[]>(`/admin/seo/redirects${buildQuery(q)}`),
+      create: (input: { sourcePath: string; targetPath: string; statusCode?: number; reason?: string }) =>
+        apiPost<import('@technokhan/shared').SeoRedirectItem>('/admin/seo/redirects', input),
+      remove: (id: string) =>
+        apiDelete<{ id: string }>(`/admin/seo/redirects/${encodeURIComponent(id)}`),
+    },
+  },
 };

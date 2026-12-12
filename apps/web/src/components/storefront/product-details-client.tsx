@@ -2,9 +2,9 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Check, ChevronLeft, GitCompareArrows, Headphones, Heart, Minus, PackageCheck, Plus, RotateCcw, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, ChevronLeft, GitCompareArrows, Headphones, Heart, Minus, PackageCheck, Plus, RotateCcw, ShieldCheck, ShoppingBag, Sparkles, Truck } from 'lucide-react';
 import { toast } from 'sonner';
-import { PRODUCTS, categoryForRawName, effectivePrice, findStoreCategory, toPersianDigits, type Product } from '@technokhan/shared';
+import { PRODUCTS, categoryForRawName, effectivePrice, findStoreBrand, findStoreCategory, toPersianDigits, type Article, type Product } from '@technokhan/shared';
 import { useCart } from '@/lib/store/cart-store';
 import { useWishlist } from '@/lib/store/wishlist-store';
 import { useCompare } from '@/lib/store/compare-store';
@@ -22,10 +22,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 export interface ProductDetailsClientProps {
   product: Product;
   related: Product[];
+  inStockAlternatives?: Product[];
+  relatedArticles?: Article[];
 }
 
-/** Complete purchasable product detail with variants, warranty, reviews and a recently viewed rail. */
-export function ProductDetailsClient({ product, related }: ProductDetailsClientProps) {
+/** Complete purchasable product detail with variants, warranty, reviews, out-of-stock alternatives, and editorial links. */
+export function ProductDetailsClient({
+  product,
+  related,
+  inStockAlternatives = [],
+  relatedArticles = [],
+}: ProductDetailsClientProps) {
   const [colorId, setColorId] = React.useState(product.colors?.[0]?.id);
   const [warrantyId, setWarrantyId] = React.useState(product.warranties?.[0]?.id);
   const [quantity, setQuantity] = React.useState(1);
@@ -49,6 +56,7 @@ export function ProductDetailsClient({ product, related }: ProductDetailsClientP
   const categoryTax = categoryForRawName(product.category) ?? findStoreCategory(product.category);
   const categorySlug = categoryTax?.slug ?? encodeURIComponent(product.category);
   const categoryName = categoryTax?.name ?? product.category;
+  const knownBrand = product.brand ? findStoreBrand(product.brand) : undefined;
   const specs = React.useMemo(() => {
     const base = product.specifications ?? [];
     if (!product.sku || base.some((item) => item.label.includes('کد کالا') || item.label.toLowerCase() === 'sku')) {
@@ -74,7 +82,19 @@ export function ProductDetailsClient({ product, related }: ProductDetailsClientP
               </Badge>
             )}
           </div>
-          <p className="mt-4 text-sm text-muted-foreground" dir="ltr">{product.brand}</p>
+          {product.brand && (
+            knownBrand ? (
+              <Link
+                href={`/brand/${knownBrand.id}`}
+                className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-secondary hover:underline"
+              >
+                <span>{knownBrand.nameFa}</span>
+                <span dir="ltr" className="text-xs text-muted-foreground">({knownBrand.name})</span>
+              </Link>
+            ) : (
+              <p className="mt-4 text-sm text-muted-foreground" dir="ltr">{product.brand}</p>
+            )
+          )}
           <h1 id="product-title" className="mt-2 text-balance text-3xl font-black leading-tight sm:text-4xl">{product.name}</h1>
           <p className="mt-2 text-sm text-muted-foreground" dir="ltr">{product.nameEn}</p>
           <div className="mt-4"><RatingStars value={product.rating ?? 0} count={product.reviewCount} /></div>
@@ -100,16 +120,78 @@ export function ProductDetailsClient({ product, related }: ProductDetailsClientP
         </section>
       </div>
 
+      {product.stock === 0 && inStockAlternatives.length > 0 && (
+        <section
+          aria-labelledby="instock-alternatives-heading"
+          className="mt-10 rounded-3xl border border-secondary/35 bg-secondary/[0.06] p-5 sm:p-7"
+        >
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-secondary">
+                <Sparkles className="size-4" aria-hidden="true" />
+                جایگزین‌های موجود و آماده ارسال
+              </span>
+              <h2 id="instock-alternatives-heading" className="mt-1 text-xl font-black text-foreground">
+                این کالا موقتاً ناموجود است؛ مدل‌های موجود مشابه در {categoryName}
+              </h2>
+            </div>
+            <Link
+              href={`/category/${categorySlug}?inStock=true`}
+              className="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:underline"
+            >
+              مشاهده همه موجودهای {categoryName}
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          <ProductGrid products={inStockAlternatives} />
+        </section>
+      )}
+
       <section className="mt-12">
         <Tabs defaultValue="specs">
           <TabsList label="اطلاعات محصول"><TabsTrigger value="specs">مشخصات فنی</TabsTrigger><TabsTrigger value="review">نقد و بررسی</TabsTrigger><TabsTrigger value="reviews">نظرات خریداران</TabsTrigger></TabsList>
           <TabsContent value="specs"><div className="overflow-x-auto rounded-2xl border border-border"><table className="w-full text-sm"><caption className="p-4 text-start font-bold">جدول مشخصات {product.name}</caption><tbody>{specs.map((specification) => <tr key={specification.label} className="border-t border-border"><th scope="row" className="w-40 bg-muted/50 p-4 text-start font-semibold">{specification.label}</th><td className="p-4 text-muted-foreground">{specification.value}</td></tr>)}</tbody></table></div></TabsContent>
-          <TabsContent value="review"><div className="rounded-2xl border border-border bg-card p-6"><h2 className="text-xl font-black">ارزیابی تکنو خان</h2><p className="mt-4 text-sm leading-8 text-muted-foreground">{product.description}</p><ul className="mt-5 grid gap-3 sm:grid-cols-2">{product.features?.map((feature) => <li key={feature} className="flex items-start gap-2 text-sm"><Check className="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />{feature}</li>)}</ul></div></TabsContent>
+          <TabsContent value="review"><div className="rounded-2xl border border-border bg-card p-6"><h2 className="text-xl font-black">بررسی تخصصی و توضیحات محصول</h2><p className="mt-4 whitespace-pre-line text-sm leading-8 text-muted-foreground">{product.description}</p><ul className="mt-5 grid gap-3 sm:grid-cols-2">{product.features?.map((feature) => <li key={feature} className="flex items-start gap-2 text-sm"><Check className="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />{feature}</li>)}</ul></div></TabsContent>
           <TabsContent value="reviews"><div className="grid gap-4 md:grid-cols-2">{product.reviews?.map((review) => <article key={review.id} className="rounded-2xl border border-border bg-card p-5"><div className="flex items-center justify-between gap-3"><h2 className="font-bold">{review.userName}</h2><RatingStars value={review.rating} showValue={false} size="sm" /></div><p className="mt-3 text-sm leading-7 text-muted-foreground">{review.comment}</p><p className="mt-3 text-xs text-muted-foreground">{toPersianDigits(review.helpfulCount ?? 0)} نفر این نظر را مفید دانستند</p></article>)}</div></TabsContent>
         </Tabs>
       </section>
 
       {related.length > 0 && <section className="mt-14"><SectionHeader title="تجهیزات مکمل و مرتبط" description="محصولاتی که با این انتخاب بهتر کار می‌کنند." /><ProductGrid products={related} /></section>}
+
+      {relatedArticles.length > 0 && (
+        <section aria-labelledby="product-related-articles" className="mt-14">
+          <SectionHeader
+            title="راهنماهای خرید و مقالات مرتبط"
+            description={`مطالب تخصصی مجله تکنو خان برای انتخاب دقیق‌تر در دسته ${categoryName}`}
+          />
+          <div className="grid gap-4 md:grid-cols-3">
+            {relatedArticles.map((article) => (
+              <Link
+                key={article.slug}
+                href={`/blog/${article.slug}`}
+                className="group flex flex-col justify-between rounded-2xl border border-border bg-card p-5 transition-colors hover:border-secondary/60"
+              >
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-secondary">
+                    <BookOpen className="size-3.5" aria-hidden="true" />
+                    {article.category}
+                  </span>
+                  <h3 className="mt-2 font-bold leading-7 text-foreground group-hover:text-secondary">
+                    {article.title}
+                  </h3>
+                  <p className="mt-2 line-clamp-2 text-xs leading-6 text-muted-foreground">
+                    {article.excerpt}
+                  </p>
+                </div>
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-foreground">
+                  مطالعه راهنما
+                  <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-1" aria-hidden="true" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       {recentlyViewed.length > 0 && <section className="mt-14"><SectionHeader title="بازدیدهای اخیر" description="گجت‌هایی که پیش از این صفحه بررسی کرده‌اید." /><ProductGrid products={recentlyViewed} /></section>}
 
       <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex items-center gap-2.5 rounded-2xl border border-border/80 bg-background/95 p-3 shadow-panel backdrop-blur-xl lg:hidden">

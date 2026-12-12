@@ -49,10 +49,23 @@ const nextConfig = {
     return [
       { source: '/products', destination: '/shop', permanent: true },
       { source: '/products/:slug', destination: '/product/:slug', permanent: true },
+      // WordPress / WooCommerce legacy taxonomy & feed 301s
+      { source: '/product-category/:slug', destination: '/category/:slug', permanent: true },
+      { source: '/product-category/:parent/:slug', destination: '/category/:slug', permanent: true },
+      { source: '/product-tag/:slug*', destination: '/shop', permanent: true },
+      { source: '/tag/:slug*', destination: '/blog', permanent: true },
+      { source: '/author/:slug*', destination: '/blog', permanent: true },
+      { source: '/feed', destination: '/blog/rss.xml', permanent: true },
+      { source: '/feed/:path*', destination: '/blog/rss.xml', permanent: true },
+      { source: '/comments/feed', destination: '/blog/rss.xml', permanent: true },
+      { source: '/wp-sitemap.xml', destination: '/sitemap.xml', permanent: true },
     ];
   },
   async rewrites() {
-    return [{ source: '/uploads/:path*', destination: `${internalApiUrl}/uploads/:path*` }];
+    return [
+      { source: '/uploads/:path*', destination: `${internalApiUrl}/uploads/:path*` },
+      { source: '/:key([a-z0-9]{20,64}).txt', destination: '/api/indexnow?key=:key' },
+    ];
   },
   images: {
     minimumCacheTTL: 2592000,

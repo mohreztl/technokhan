@@ -1,0 +1,56 @@
+import { APP_NAME } from '@technokhan/shared';
+import { getArticles } from '@/lib/data/repository';
+import { siteUrl } from '@/lib/site';
+
+export const dynamic = 'force-dynamic';
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+/** RSS 2.0 feed for the TechnoKhan Persian technical magazine (`/blog/rss.xml`). */
+export async function GET() {
+  const base = siteUrl();
+  const articles = await getArticles({ limit: 100 });
+
+  const items = articles
+    .map((article) => {
+      const url = `${base}/blog/${encodeURIComponent(article.slug)}`;
+      const pubDate = new Date(article.publishedAt).toUTCString();
+      return [
+        '    <item>',
+        `      <title>${escapeXml(article.title)}</title>`,
+        `      <link>${escapeXml(url)}</link>`,
+        `      <guid isPermaLink="true">${escapeXml(url)}</guid>`,
+        `      <pubDate>${pubDate}</pubDate>`,
+        `      <category>${escapeXml(article.category)}</category>`,
+        `      <description>${escapeXml(article.seoDescription ?? article.excerpt)}</description>`,
+        '    </item>',
+      ].join('\n');
+    })
+    .join('\n');
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>${escapeXml(`مجله ${APP_NAME}`)}</title>
+    <link>${escapeXml(`${base}/blog`)}</link>
+    <atom:link href="${escapeXml(`${base}/blog/rss.xml`)}" rel="self" type="application/rss+xml" />
+    <description>راهنمای خرید گجت، لوازم جانبی موبایل و بررسی تخصصی فناوری در مجله تکنو خان</description>
+    <language>fa-IR</language>
+${items}
+  </channel>
+</rss>`;
+
+  return new Response(xml, {
+    headers: {
+      'Content-Type': 'application/rss+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=1800, stale-while-revalidate=3600',
+    },
+  });
+}

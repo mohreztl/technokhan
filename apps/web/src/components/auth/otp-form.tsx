@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, KeyRound, Phone, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
@@ -184,8 +185,8 @@ export function OtpForm({ onSuccess, compact, initialPhone = '', className }: Ot
             </Button>
             <p className="flex items-start gap-2 text-xs leading-6 text-muted-foreground">
               <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-secondary" aria-hidden />
-              با ورود، <a href="/terms" className="mx-1 text-secondary hover:underline">قوانین</a> و{' '}
-              <a href="/privacy" className="mx-1 text-secondary hover:underline">حریم خصوصی</a> تکنو خان را می‌پذیرید.
+              با ورود، <Link href="/terms" className="mx-1 text-secondary hover:underline">قوانین</Link> و{' '}
+              <Link href="/privacy" className="mx-1 text-secondary hover:underline">حریم خصوصی</Link> تکنو خان را می‌پذیرید.
             </p>
           </motion.form>
         ) : (

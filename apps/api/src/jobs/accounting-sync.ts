@@ -5,6 +5,7 @@
 //   pnpm --filter api sync:accounting -- --dry-run
 // Or on a cron every N minutes (see docs/wordpress-migration.md §فاز ۴).
 import type { Prisma } from '@prisma/client';
+import { cleanPersianText } from '@technokhan/shared';
 import { config } from '../config';
 import { prisma } from '../lib/prisma';
 import { logger } from '../lib/logger';
@@ -13,6 +14,8 @@ import {
   isValidSepidarPrice,
   SepidarClient,
 } from '../services/accounting/sepidar';
+import { enrichProductRecord } from '../services/seo/product-enricher';
+import { revalidateStorefront, submitUrlsToIndexNow } from '../services/seo/indexing';
 
 const dryRun = process.argv.includes('--dry-run');
 const WRITE_BATCH_SIZE = 25;
@@ -41,7 +44,17 @@ async function run() {
 
   // Preload all products in one query so unpriced or unmatched rows can also be zeroed out.
   const existingRows = await prisma.product.findMany({
-    select: { id: true, sku: true, name: true, price: true, discountPrice: true, stock: true },
+    select: {
+      id: true,
+      slug: true,
+      sku: true,
+      name: true,
+      price: true,
+      discountPrice: true,
+      stock: true,
+      seoLocked: true,
+      isActive: true,
+    },
   });
   const existingBySku = new Map<string, Array<(typeof existingRows)[number]>>();
   for (const row of existingRows) {
@@ -73,20 +86,50 @@ async function run() {
 
     const matches = existingBySku.get(item.code);
     if (!matches || matches.length === 0) {
-      // Draft: a human reviews name/description/images before it goes live.
+      const cleanName = cleanPersianText(item.name);
+      const cleanCategory = cleanPersianText(item.group ?? 'عمومی');
+      const generatedSlug = slugify(item.code);
+      const enrichedDraft = enrichProductRecord(
+        {
+          id: generatedSlug ?? item.code,
+          slug: generatedSlug,
+          sku: item.code,
+          name: cleanName,
+          nameEn: cleanName.slice(0, 200),
+          description: '',
+          descriptionEn: cleanName.slice(0, 200),
+          shortDescription: null,
+          category: cleanCategory,
+          brand: null,
+          price: hasValidPrice ? candidatePrice : 0,
+          stock: hasValidPrice ? rawStock : 0,
+          images: [],
+          tags: item.barcode ? [item.barcode] : [],
+          isActive: false,
+        },
+        { minValidPrice: config.sepidar.minValidPrice, autoActivateReadyDrafts: false }
+      );
+      // Draft: pre-enriched with SEO metadata, brand, and specs; activates once an image is added.
       toCreate.push({
-        name: item.name,
-        nameEn: item.name.slice(0, 200),
-        description: 'این محصول به‌صورت خودکار از نرم‌افزار حسابداری (سپیدار) ایجاد شده و در انتظار تکمیل توضیحات است.',
-        descriptionEn: item.name.slice(0, 200),
+        name: enrichedDraft.name,
+        nameEn: cleanName.slice(0, 200),
+        description: enrichedDraft.description,
+        descriptionEn: cleanName.slice(0, 200),
+        shortDescription: enrichedDraft.shortDescription,
+        seoTitle: enrichedDraft.seoTitle,
+        seoDescription: enrichedDraft.seoDescription,
+        seoScore: enrichedDraft.seoScore,
+        seoUpdatedAt: new Date(),
         price: hasValidPrice ? candidatePrice : 0,
         stock: hasValidPrice ? rawStock : 0,
-        category: item.group ?? 'عمومی',
-        brand: null,
+        category: cleanCategory,
+        brand: enrichedDraft.brand,
         sku: item.code,
-        slug: slugify(item.code),
+        slug: generatedSlug,
         isActive: false,
-        tags: item.barcode ? [item.barcode] : [],
+        specifications: enrichedDraft.specifications as unknown as Prisma.InputJsonValue,
+        features: enrichedDraft.features,
+        tags: enrichedDraft.tags,
       });
       continue;
     }
@@ -99,7 +142,7 @@ async function run() {
       const nextPrice = hasValidPrice ? candidatePrice : existing.price;
       const nextDiscountPrice = null;
       const nextStock = hasValidPrice ? rawStock : 0;
-      const nextName = item.name;
+      const nextName = existing.seoLocked ? existing.name : cleanPersianText(item.name);
 
       if (!hasValidPrice && existing.stock > 0) {
         unpricedZeroed++;
@@ -158,6 +201,21 @@ async function run() {
         )
       );
     });
+
+    if (toCreate.length > 0 || toUpdate.length > 0) {
+      await revalidateStorefront({
+        tags: ['products', 'categories', 'brands'],
+        paths: ['/', '/shop', '/categories', '/brands', '/sitemap.xml'],
+      });
+      const updatedIds = new Set(toUpdate.map((u) => u.id));
+      const changedActivePaths = existingRows
+        .filter((r) => r.isActive && updatedIds.has(r.id))
+        .map((r) => `/product/${r.slug ?? r.id}`)
+        .slice(0, 300);
+      if (changedActivePaths.length > 0) {
+        await submitUrlsToIndexNow(changedActivePaths);
+      }
+    }
   }
 
   const summary = {

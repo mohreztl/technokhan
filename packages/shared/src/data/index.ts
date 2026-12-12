@@ -7,6 +7,7 @@ export { CATEGORIES, BRANDS, findCategory } from './categories';
 export {
   STORE_CATEGORIES,
   STORE_BRANDS,
+  cleanPersianText,
   normalizeTaxonomyText,
   findStoreCategory,
   categoryForRawName,

@@ -33,7 +33,11 @@ export const metadata: Metadata = {
   publisher: 'TechnoKhan',
   formatDetection: { email: false, address: false, telephone: false },
   metadataBase: new URL(siteUrl),
-  alternates: { canonical: '/' },
+  alternates: {
+    types: {
+      'application/rss+xml': '/blog/rss.xml',
+    },
+  },
   openGraph: {
     type: 'website',
     locale: 'fa_IR',

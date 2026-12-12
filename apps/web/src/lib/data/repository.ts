@@ -8,7 +8,15 @@ import type {
   StoreBrandInfo,
   StoreCategoryInfo,
 } from '@technokhan/shared';
-import { BRANDS, CATEGORIES, findArticle, sortedArticles } from '@technokhan/shared';
+import {
+  BRANDS,
+  CATEGORIES,
+  categoryForRawName,
+  findArticle,
+  findStoreBrand,
+  normalizeTaxonomyText,
+  sortedArticles,
+} from '@technokhan/shared';
 import { apiFetch, buildQuery, isDemoMode } from '@/lib/api/client';
 import {
   findLocalProduct,
@@ -179,3 +187,94 @@ export const getArticle = cache(async (slug: string): Promise<Article | null> =>
   }
   return findArticle(slug) ?? null;
 });
+
+/** Resolves a legacy WordPress URL, slug-change 301, or custom admin redirect. */
+export const resolveSeoRedirect = cache(
+  async (path: string): Promise<{ targetPath: string; statusCode: number } | null> => {
+    if (isDemoMode()) return null;
+    const result = await apiFetch<{ targetPath: string; statusCode: number } | null>(
+      `/seo/redirects/resolve?path=${encodeURIComponent(path)}`,
+      {
+        auth: false,
+        timeoutMs: 1800,
+        next: { revalidate: 60, tags: ['redirects'] },
+      }
+    );
+    if (result.ok && result.data?.targetPath) return result.data;
+    return null;
+  }
+);
+
+/** Loads specific products by slug or ID (used for article → product internal linking). */
+export const getProductsBySlugsOrIds = cache(async (keys: string[], limit = 6): Promise<Product[]> => {
+  const uniqueKeys = [...new Set(keys.filter(Boolean))].slice(0, limit);
+  if (uniqueKeys.length === 0) return [];
+  const results = await Promise.all(uniqueKeys.map((key) => getProduct(key)));
+  return results
+    .filter((item): item is Sourced<Product> => Boolean(item?.data && item.data.isActive !== false))
+    .map((item) => toCardProduct(item.data));
+});
+
+/** Finds in-stock alternatives in the same canonical category for out-of-stock product pages. */
+export const getInStockAlternatives = cache(async (product: Product, limit = 4): Promise<Product[]> => {
+  const tax = categoryForRawName(product.category);
+  const categoryKey = tax?.slug ?? product.category;
+  const sameCategory = await getProducts({ category: categoryKey, inStock: true, limit: limit + 2 });
+  const filtered = sameCategory.data.items.filter((item) => item.id !== product.id && item.stock > 0);
+  if (filtered.length >= 2) {
+    return filtered.slice(0, limit).map(toCardProduct);
+  }
+  const generalInStock = await getProducts({ inStock: true, limit: limit + 4 });
+  const merged = [
+    ...filtered,
+    ...generalInStock.data.items.filter(
+      (item) => item.id !== product.id && !filtered.some((f) => f.id === item.id)
+    ),
+  ];
+  return merged.slice(0, limit).map(toCardProduct);
+});
+
+/** Finds magazine articles relevant to a product, category, or brand for bidirectional internal linking. */
+export const getRelatedArticlesForTopic = cache(
+  async (topicTerms: Array<string | null | undefined>, limit = 3, excludeSlug?: string): Promise<Article[]> => {
+    const articles = await getArticles({ limit: 80 });
+    const needles = topicTerms
+      .filter((t): t is string => Boolean(t && t.trim()))
+      .flatMap((t) => {
+        const norm = normalizeTaxonomyText(t);
+        const brand = findStoreBrand(t);
+        return brand
+          ? [norm, normalizeTaxonomyText(brand.name), normalizeTaxonomyText(brand.nameFa)]
+          : [norm];
+      })
+      .filter((t) => t.length >= 2);
+
+    if (needles.length === 0) {
+      return articles.filter((a) => a.slug !== excludeSlug).slice(0, limit);
+    }
+
+    const scored = articles
+      .filter((a) => a.slug !== excludeSlug)
+      .map((article) => {
+        const hay = normalizeTaxonomyText(
+          `${article.title} ${article.excerpt} ${article.tags.join(' ')} ${article.slug.replace(/-/g, ' ')}`
+        );
+        let score = 0;
+        for (const needle of needles) {
+          if (hay.includes(needle)) score += needle.includes(' ') ? 8 : 5;
+        }
+        return { article, score };
+      });
+
+    const matches = scored
+      .filter((s) => s.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((s) => s.article);
+
+    if (matches.length >= limit) return matches.slice(0, limit);
+    const fillers = articles.filter(
+      (a) => a.slug !== excludeSlug && !matches.some((m) => m.slug === a.slug)
+    );
+    return [...matches, ...fillers].slice(0, limit);
+  }
+);

@@ -30,6 +30,12 @@ describe('store taxonomy', () => {
     assert.equal(categoryForRawName('هدفون و هندزفري بلوتوث')?.slug, 'headphones');
     assert.equal(categoryForRawName('ايرپاد')?.slug, 'airpods');
     assert.equal(categoryForRawName('کابل ایوایکس')?.slug, 'aux-cables');
+    assert.equal(categoryForRawName('فلش 32 گيگ')?.slug, 'flash-memory');
+    assert.equal(categoryForRawName('رم 128 گيگ')?.slug, 'flash-memory');
+    assert.equal(categoryForRawName('باطري آلكالاين قلم')?.slug, 'batteries');
+    assert.equal(categoryForRawName('شارژر ديواري سامسونگ')?.slug, 'cables-chargers');
+    assert.equal(categoryForRawName('پاوربانك 30 هزار ميلي آمپر')?.slug, 'powerbank');
+    assert.equal(categoryForRawName('فلش 512 گيگ')?.slug, 'flash-memory');
     assert.equal(categoryForRawName('ناشناخته') ?? null, null);
   });
 
@@ -50,6 +56,10 @@ describe('store taxonomy', () => {
     // "xo" must not match inside unrelated latin words
     assert.equal(detectBrandId('box organizer pro'), null);
     assert.equal(detectBrandId('هندزفری XO مدل BE1'), 'xo');
+    assert.equal(detectBrandId('فلش 32 گیگ سندیسک SANDISK ULTRA FLAIR USB 3.0'), 'sandisk');
+    assert.equal(detectBrandId('کابل دوسر تایپ سی فست شارژ 65 وات گرند مدل GK-82 برند GRAND'), 'grand');
+    assert.equal(detectBrandId('فندکی شارژر آلیسون 48وات برند ALLISON'), 'allison');
+    assert.equal(detectBrandId('ایرپاد پرروان مدل 3211'), 'proone');
   });
 
   it('finds brands by id', () => {

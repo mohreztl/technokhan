@@ -27,6 +27,8 @@ import { contactRoutes } from './routes/contact';
 import { addressRoutes } from './routes/addresses';
 import { trackRoutes } from './routes/track';
 import { settingsRoutes } from './routes/settings';
+import { seoRoutes } from './routes/seo';
+import { startSeoScheduler, stopSeoScheduler } from './services/seo/scheduler';
 
 
 if (!config.jwtSecret) {
@@ -207,6 +209,7 @@ async function registerRoutes() {
       await instance.register(contactRoutes, { prefix: '/contact' });
       await instance.register(trackRoutes, { prefix: '/track' });
       await instance.register(settingsRoutes, { prefix: '/settings' });
+      await instance.register(seoRoutes, { prefix: '/seo' });
       await instance.register(adminRoutes, { prefix: '/admin' });
     },
     { prefix: '/api/v1' }
@@ -234,6 +237,7 @@ async function start() {
       },
       'runtime flags'
     );
+    startSeoScheduler();
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);
@@ -243,6 +247,7 @@ async function start() {
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, async () => {
     fastify.log.info(`Received ${signal}, shutting down`);
+    stopSeoScheduler();
     await fastify.close();
     await prisma.$disconnect().catch(() => undefined);
     process.exit(0);

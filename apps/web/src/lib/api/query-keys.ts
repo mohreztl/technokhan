@@ -25,5 +25,8 @@ export const qk = {
     reviews: (q?: Record<string, unknown>) => ['admin', 'reviews', q ?? {}] as const,
     coupons: () => ['admin', 'coupons'] as const,
     settings: () => ['admin', 'settings'] as const,
+    seoSummary: () => ['admin', 'seo', 'summary'] as const,
+    seoProducts: (q?: Record<string, unknown>) => ['admin', 'seo', 'products', q ?? {}] as const,
+    seoRedirects: (q?: Record<string, unknown>) => ['admin', 'seo', 'redirects', q ?? {}] as const,
   },
 };
