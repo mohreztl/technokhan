@@ -1,48 +1,53 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import Script from 'next/script';
-import { pageView, initGA } from '@/lib/services/analytics';
+import { pageView } from '@/lib/services/analytics';
 
-const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+const BUILD_GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
-export function GoogleAnalytics() {
+function GaRouteTracker({ measurementId }: { measurementId: string }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    if (!GA_MEASUREMENT_ID) return;
-
+    if (!measurementId) return;
     const url = pathname + (searchParams?.toString() ? `?${searchParams.toString()}` : '');
     pageView(url);
-  }, [pathname, searchParams]);
+  }, [measurementId, pathname, searchParams]);
 
-  if (!GA_MEASUREMENT_ID) {
-    return null;
-  }
+  return null;
+}
+
+export function GoogleAnalytics({ measurementId }: { measurementId?: string }) {
+  const id = (measurementId || BUILD_GA_ID || '').trim();
+  if (!id) return null;
 
   return (
     <>
       <Script
-        strategy="lazyOnload"
-        src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+        strategy="afterInteractive"
+        src={`https://www.googletagmanager.com/gtag/js?id=${id}`}
       />
       <Script
         id="google-analytics"
-        strategy="lazyOnload"
+        strategy="afterInteractive"
         dangerouslySetInnerHTML={{
           __html: `
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
-            gtag('config', '${GA_MEASUREMENT_ID}', {
+            gtag('config', '${id}', {
               page_path: window.location.pathname,
               cookie_flags: 'SameSite=None;Secure',
             });
           `,
         }}
       />
+      <Suspense fallback={null}>
+        <GaRouteTracker measurementId={id} />
+      </Suspense>
     </>
   );
 }

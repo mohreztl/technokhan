@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import { Suspense } from 'react';
 import localFont from 'next/font/local';
 import './globals.css';
 import { Providers } from '@/components/providers';
@@ -74,6 +73,7 @@ export const viewport: Viewport = {
 
 /** Persian RTL document shell with a self-hosted variable font and global providers. */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || process.env.GA_MEASUREMENT_ID;
   return (
     <html lang="fa" dir="rtl" className={`${vazirmatn.variable} no-js`} suppressHydrationWarning>
       <head>
@@ -84,7 +84,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#content" className="fixed inset-s-4 top-3 z-[100] -translate-y-20 rounded-lg bg-primary px-4 py-2 text-primary-foreground transition-transform focus:translate-y-0">
           رفتن به محتوای اصلی
         </a>
-        <Suspense fallback={null}><GoogleAnalytics /></Suspense>
+        <GoogleAnalytics measurementId={gaId} />
         <Providers>
           <ScrollProgress />
           <div className="flex min-h-dvh flex-col">
