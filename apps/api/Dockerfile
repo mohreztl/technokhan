@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # TechnoKhan API — build context is the repository root (pnpm workspace)
 
-FROM node:22-alpine AS base
+FROM node:22-alpine3.21 AS base
 # Node 22 resolves AAAA first; on hosts with no IPv6 route every request stalls.
 ENV NODE_OPTIONS=--dns-result-order=ipv4first
 ARG ALPINE_MIRROR=dl-cdn.alpinelinux.org
