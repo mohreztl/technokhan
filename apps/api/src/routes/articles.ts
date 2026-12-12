@@ -16,7 +16,7 @@ const DEFAULT_ARTICLE_COVER = '/images/blog/gan-guide.webp';
 const articleQuerySchema = z.object({
   category: z.string().trim().min(1).optional(),
   search: z.string().trim().min(1).max(100).optional(),
-  limit: z.coerce.number().int().min(1).max(200).default(12),
+  limit: z.coerce.number().int().min(1).max(500).default(12),
 });
 
 const articleParamsSchema = z.object({ slug: z.string().trim().min(1).max(160) });

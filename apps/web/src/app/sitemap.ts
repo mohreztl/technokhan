@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getAllProducts(),
     getStoreCategories(),
     getStoreBrands(),
-    getArticles({ limit: 300 }),
+    getArticles({ limit: 200 }),
   ]);
 
   const staticPages: MetadataRoute.Sitemap = [
