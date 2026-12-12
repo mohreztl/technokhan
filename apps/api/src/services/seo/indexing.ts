@@ -92,7 +92,17 @@ export async function submitUrlsToIndexNow(pathsOrUrls: string[]): Promise<Index
     ...new Set(
       pathsOrUrls
         .filter(Boolean)
-        .map((item) => (/^https?:\/\//i.test(item) ? item : `${siteUrl}${item.startsWith('/') ? item : `/${item}`}`))
+        .map((item) => {
+          const raw = /^https?:\/\//i.test(item)
+            ? item
+            : `${siteUrl}${item.startsWith('/') ? item : `/${item}`}`;
+          try {
+            return new URL(raw).toString();
+          } catch {
+            return null;
+          }
+        })
+        .filter((u): u is string => Boolean(u && u.startsWith(`${siteUrl}/`) || u === siteUrl))
     ),
   ].slice(0, 10_000);
 

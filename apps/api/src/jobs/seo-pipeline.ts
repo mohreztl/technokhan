@@ -12,8 +12,8 @@ import {
 } from '../services/seo/pipeline';
 
 async function main() {
-  const mode = process.argv[2] || 'full_pipeline';
-  const trigger = process.env.SEO_TRIGGER || 'cli';
+  const mode = (process.argv[2] || 'full_pipeline').trim();
+  const trigger = (process.env.SEO_TRIGGER || 'cli').trim();
 
   let result: unknown;
   switch (mode) {
