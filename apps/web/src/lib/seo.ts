@@ -164,7 +164,14 @@ export function productJsonLd(product: Product, url: string): JsonLdData {
     sku: product.sku ?? product.id,
     mpn: product.sku ?? product.id,
     category: tax?.name ?? PRODUCT_CATEGORY_LABELS[product.category] ?? product.category,
-    brand: brandLabel ? { '@type': 'Brand', name: brandLabel } : undefined,
+    brand: brandLabel
+      ? {
+          '@type': 'Brand',
+          name: brandLabel,
+          ...(knownBrand?.logo ? { logo: toAbsolute(knownBrand.logo) } : {}),
+          ...(knownBrand ? { url: absoluteUrl(`/brand/${knownBrand.id}`) } : {}),
+        }
+      : undefined,
     additionalProperty,
     url,
     aggregateRating: ratingOf(product),

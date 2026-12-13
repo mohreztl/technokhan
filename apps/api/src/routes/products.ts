@@ -4,6 +4,7 @@ import {
   BRANDS,
   CATEGORIES,
   PRODUCTS,
+  brandQueryValues,
   categoryForRawName,
   categoryQueryValues,
   filterProducts,
@@ -60,6 +61,12 @@ function expandCategoryValues(input: string, live: string[]): string[] {
   return [...new Set([...categoryQueryValues(tax), ...liveMatches])];
 }
 
+/** A brand query value covers its taxonomy display names and aliases. */
+function expandBrandValues(input: string): string[] {
+  const tax = findStoreBrand(input);
+  return tax ? brandQueryValues(tax) : [input];
+}
+
 /** Public product catalog, filtering, related items and authenticated reviews. */
 export const productRoutes: FastifyPluginAsync = async (fastify) => {
   // GET /products
@@ -77,8 +84,13 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
             in: (q.categories?.length ? q.categories : [q.category!]).flatMap((c) => expandCategoryValues(c, live)),
           };
         }
-        if (q.brands?.length) where.brand = { in: q.brands, mode: 'insensitive' };
-        else if (q.brand) where.brand = { equals: q.brand, mode: 'insensitive' };
+        if (q.brands?.length || q.brand) {
+          const rawBrands = q.brands?.length ? q.brands : [q.brand!];
+          where.brand = {
+            in: [...new Set(rawBrands.flatMap((b) => expandBrandValues(b)))],
+            mode: 'insensitive',
+          };
+        }
         if (q.features?.length) where.tags = { hasEvery: q.features };
         if (q.featured !== undefined) where.featured = q.featured;
         if (q.editorChoice !== undefined) where.editorChoice = q.editorChoice;
@@ -197,19 +209,22 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
           where: { isActive: true, AND: [{ brand: { not: null } }, { brand: { not: '' } }] },
           _count: { _all: true },
         });
-        return grouped
-          .filter((row) => row.brand)
-          .map((row): StoreBrandInfo => {
-            const known = findStoreBrand(row.brand!);
-            return {
-              id: row.brand!.toLowerCase(),
-              name: known?.name ?? row.brand!,
-              nameFa: known?.nameFa ?? row.brand!,
-              country: known?.country ?? '',
-              productCount: row._count._all,
-            };
-          })
-          .sort((a, b) => b.productCount - a.productCount);
+        const merged = new Map<string, StoreBrandInfo>();
+        for (const row of grouped) {
+          if (!row.brand) continue;
+          const known = findStoreBrand(row.brand);
+          const id = known?.id ?? row.brand.toLowerCase().trim().replace(/\s+/g, '-');
+          const prev = merged.get(id);
+          merged.set(id, {
+            id,
+            name: known?.name ?? prev?.name ?? row.brand,
+            nameFa: known?.nameFa ?? prev?.nameFa ?? row.brand,
+            country: known?.country ?? prev?.country ?? '',
+            logo: known?.logo ?? prev?.logo,
+            productCount: (prev?.productCount ?? 0) + row._count._all,
+          });
+        }
+        return [...merged.values()].sort((a, b) => b.productCount - a.productCount);
       });
       reply.header('Cache-Control', TAXONOMY_CACHE_CONTROL);
       return apiResponse.success(reply, infos.length ? infos : BRANDS.map((b) => ({ ...b, productCount: 0 })));

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { HomePage } from '@/components/home/home-page';
-import { getArticles, getProducts, toCardProduct } from '@/lib/data/repository';
+import { getArticles, getProducts, getStoreBrands, toCardProduct } from '@/lib/data/repository';
 import { JsonLd, localBusinessJsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -12,15 +12,17 @@ export const metadata: Metadata = {
 
 /** Persian storefront landing page with server-loaded catalog, editorial content and LocalBusiness schema. */
 export default async function Page() {
-  const [productResult, articles] = await Promise.all([
+  const [productResult, articles, brands] = await Promise.all([
     getProducts({ limit: 12 }),
     getArticles({ limit: 3 }),
+    getStoreBrands(),
   ]);
   return (
     <>
       <HomePage
         products={productResult.data.items.map(toCardProduct)}
         articles={articles}
+        brands={brands}
       />
       <JsonLd data={localBusinessJsonLd()} />
     </>

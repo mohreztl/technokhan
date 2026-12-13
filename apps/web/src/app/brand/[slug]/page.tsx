@@ -54,8 +54,20 @@ export async function generateMetadata({ params, searchParams }: BrandPageProps)
     keywords: [`خرید ${brand.nameFa}`, `محصولات ${brand.name}`, `نمایندگی ${brand.nameFa}`, 'تکنو خان'],
     alternates: { canonical: `/brand/${brand.id}` },
     robots,
-    openGraph: { title: `خرید محصولات ${brand.nameFa} | تکنو خان`, description, url: `/brand/${brand.id}` },
-    twitter: { card: 'summary', title: `خرید محصولات ${brand.nameFa}`, description },
+    openGraph: {
+      title: `خرید محصولات ${brand.nameFa} | تکنو خان`,
+      description,
+      url: `/brand/${brand.id}`,
+      images: brand.logo
+        ? [{ url: brand.logo, width: 600, height: 360, alt: `لوگوی برند ${brand.nameFa} (${brand.name})` }]
+        : undefined,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `خرید محصولات ${brand.nameFa}`,
+      description,
+      images: brand.logo ? [brand.logo] : undefined,
+    },
   };
 }
 
@@ -92,6 +104,7 @@ export default async function BrandPage({ params, searchParams }: BrandPageProps
           id: brand?.id ?? decoded,
           name: `محصولات ${displayName}`,
           nameFa: displayName,
+          logo: brand?.logo,
           description: brand
             ? `همه‌ی محصولات اورجینال ${brand.nameFa} (${brand.name}) با ضمانت اصالت کالا و مشخصات فنی شفاف.`
             : undefined,

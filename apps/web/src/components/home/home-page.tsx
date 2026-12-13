@@ -1,6 +1,14 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { Award, ShieldCheck, Truck } from 'lucide-react';
-import { BRANDS, type Article, type Product } from '@technokhan/shared';
+import {
+  BRANDS,
+  findStoreBrand,
+  toPersianDigits,
+  type Article,
+  type Product,
+  type StoreBrandInfo,
+} from '@technokhan/shared';
 import { HeroShowcase } from './hero-showcase';
 import { HomeProductTabs } from './home-product-tabs';
 import { BentoCategories } from './bento-categories';
@@ -12,10 +20,17 @@ import { ArticleCard } from '@/components/blog/article-card';
 export interface HomePageProps {
   products: Product[];
   articles: Article[];
+  brands?: StoreBrandInfo[];
 }
 
 /** Complete TechnoKhan landing page composed from reusable storefront sections. */
-export function HomePage({ products, articles }: HomePageProps) {
+export function HomePage({ products, articles, brands }: HomePageProps) {
+  const featuredBrands: StoreBrandInfo[] = (
+    brands && brands.length > 0
+      ? brands
+      : BRANDS.map((b) => ({ ...b, productCount: 0 }))
+  ).slice(0, 14);
+
   return (
     <>
       <HeroShowcase />
@@ -33,9 +48,41 @@ export function HomePage({ products, articles }: HomePageProps) {
         <HomeProductTabs products={products} />
       </section>
       <section className="deferred-section container-custom py-10">
-        <SectionHeader title="برندهای اورجینال، انتخاب بدون حدس" description="محصولات با منشأ مشخص، گارانتی قابل بررسی و تجهیزات سازگار." href="/brands" />
-        <div className="hide-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0 lg:grid-cols-7">
-          {BRANDS.map((brand) => <Link key={brand.id} href={`/shop?brands=${brand.name}`} className="flex min-h-24 w-32 shrink-0 snap-start flex-col items-center justify-center rounded-2xl border border-border bg-card p-4 text-center transition-colors hover:border-secondary/60 sm:min-h-28 sm:w-auto"><span className="text-lg font-black" dir="ltr">{brand.name}</span><span className="mt-1 text-xs text-muted-foreground">{brand.nameFa}</span></Link>)}
+        <SectionHeader title="برندهای اورجینال، انتخاب بدون حدس" description="محصولات با منشأ مشخص، گارانتی قابل بررسی و تجهیزات سازگار." href="/brands" linkLabel="همه برندها" />
+        <div className="hide-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 md:grid-cols-4 lg:grid-cols-7">
+          {featuredBrands.map((brand) => {
+            const known = findStoreBrand(brand.id) ?? findStoreBrand(brand.name);
+            const canonicalId = known?.id ?? brand.id;
+            const logo = brand.logo ?? known?.logo;
+            return (
+              <Link
+                key={brand.id}
+                href={`/brand/${encodeURIComponent(canonicalId)}`}
+                className="group flex w-36 shrink-0 snap-start flex-col items-center justify-between rounded-2xl border border-border bg-card p-3 text-center transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-secondary/60 hover:shadow-sm sm:w-auto"
+              >
+                <span className="flex h-20 w-full items-center justify-center overflow-hidden rounded-xl bg-white p-2.5 ring-1 ring-black/5">
+                  {logo ? (
+                    <Image
+                      src={logo}
+                      alt={`لوگوی برند ${brand.nameFa} (${brand.name})`}
+                      width={240}
+                      height={144}
+                      sizes="(min-width: 1024px) 150px, 144px"
+                      className="max-h-14 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <span className="text-lg font-black text-neutral-900" dir="ltr">{brand.name}</span>
+                  )}
+                </span>
+                <span className="mt-2.5 block text-xs font-bold text-foreground group-hover:text-secondary">{brand.nameFa}</span>
+                {brand.productCount > 0 && (
+                  <span className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+                    {toPersianDigits(brand.productCount)} کالا
+                  </span>
+                )}
+              </Link>
+            );
+          })}
         </div>
       </section>
       <section className="deferred-section container-custom py-10"><GadgetFinder products={products} /></section>

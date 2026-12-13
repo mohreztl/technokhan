@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AlertCircle, Check, ChevronLeft, Filter, Grid2X2, List, RotateCcw, ShieldCheck, X } from 'lucide-react';
@@ -33,6 +34,7 @@ export interface ShopBrandOption {
   id: string;
   name: string;
   nameFa: string;
+  logo?: string;
 }
 
 export interface ShopClientProps {
@@ -107,7 +109,7 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
     if (next.maxPrice === SHOP_PRICE_LIMIT) next.maxPrice = undefined;
     return next;
   }), []);
-  const clear = () => setQuery({ category: lockedCategory?.id, brands: lockedBrand ? [lockedBrand.name] : undefined, sortBy: 'popular', sortOrder: 'desc', page: 1, limit: 12 });
+  const clear = () => setQuery({ category: lockedCategory?.id, brands: lockedBrand ? [lockedBrand.id] : undefined, sortBy: 'popular', sortOrder: 'desc', page: 1, limit: 12 });
   const filterPanel = <FilterPanel categories={categories} brands={brands} query={query} lockedCategory={lockedCategory} lockedBrand={lockedBrand} update={update} clear={clear} />;
   const activeCount = [query.search, !lockedBrand && query.brands?.length, query.inStock, query.deals, query.featured, query.editorChoice, query.minRating, query.minDiscount, query.minReviews, query.minPrice !== undefined || query.maxPrice !== undefined, query.features?.length, !lockedCategory && query.category].filter(Boolean).length;
 
@@ -124,17 +126,17 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
   }, [deferredQuery, lockedCategory, lockedBrand, pathname]);
 
   const lockedCategoryId = lockedCategory?.id;
-  const lockedBrandName = lockedBrand?.name;
+  const lockedBrandId = lockedBrand?.id;
 
   React.useEffect(() => {
     const onPopState = () => {
       const params = Object.fromEntries(new URLSearchParams(window.location.search));
       const next = parseShopQuery(params);
-      setQuery({ ...next, category: lockedCategoryId ?? next.category, brands: lockedBrandName ? [lockedBrandName] : next.brands });
+      setQuery({ ...next, category: lockedCategoryId ?? next.category, brands: lockedBrandId ? [lockedBrandId] : next.brands });
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [lockedCategoryId, lockedBrandName]);
+  }, [lockedCategoryId, lockedBrandId]);
 
   return (
     <div className="pb-16">
@@ -142,12 +144,32 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
         <div className="container-custom py-7 sm:py-10">
           <nav className="mb-5 flex items-center gap-2 text-xs text-white/55" aria-label="مسیر صفحه">
             <Link href="/" className="hover:text-white">خانه</Link><ChevronLeft className="size-3" aria-hidden="true" />
-            {!lockedCategory && !lockedBrand ? <span>فروشگاه</span> : <><Link href="/shop" className="hover:text-white">فروشگاه</Link><ChevronLeft className="size-3" aria-hidden="true" /><span>{lockedBrand?.name ?? lockedCategory?.name}</span></>}
+            {!lockedCategory && !lockedBrand ? (
+              <span>فروشگاه</span>
+            ) : lockedBrand ? (
+              <><Link href="/brands" className="hover:text-white">برندها</Link><ChevronLeft className="size-3" aria-hidden="true" /><span>{lockedBrand.nameFa}</span></>
+            ) : (
+              <><Link href="/shop" className="hover:text-white">فروشگاه</Link><ChevronLeft className="size-3" aria-hidden="true" /><span>{lockedCategory?.name}</span></>
+            )}
           </nav>
           <div className="flex flex-wrap items-end justify-between gap-5">
-            <div className="max-w-3xl">
-              <h1 className="text-balance text-3xl font-black sm:text-5xl">{content?.headline ?? 'گجت درست را سریع‌تر پیدا کنید'}</h1>
-              <p className="mt-3 max-w-2xl text-sm leading-7 text-white/65 sm:text-base">{content?.description ?? 'فروشگاه تکنو خان؛ جستجو و مقایسه گجت‌های اورجینال بر اساس برند، بودجه، امتیاز و مشخصات واقعی.'}</p>
+            <div className="flex flex-wrap items-center gap-5">
+              {lockedBrand?.logo && (
+                <div className="flex h-20 w-32 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-3 shadow-lg sm:h-24 sm:w-40">
+                  <Image
+                    src={lockedBrand.logo}
+                    alt={`لوگوی رسمی برند ${lockedBrand.nameFa}`}
+                    width={240}
+                    height={144}
+                    priority
+                    className="max-h-16 w-auto object-contain"
+                  />
+                </div>
+              )}
+              <div className="max-w-3xl">
+                <h1 className="text-balance text-3xl font-black sm:text-5xl">{content?.headline ?? 'گجت درست را سریع‌تر پیدا کنید'}</h1>
+                <p className="mt-3 max-w-2xl text-sm leading-7 text-white/65 sm:text-base">{content?.description ?? 'فروشگاه تکنو خان؛ جستجو و مقایسه گجت‌های اورجینال بر اساس برند، بودجه، امتیاز و مشخصات واقعی.'}</p>
+              </div>
             </div>
             <Badge variant="original" className="border-white/15 bg-white/10 px-4 py-2 text-white tabular-nums" aria-live="polite" aria-atomic="true">{toPersianDigits(result.total)} محصول</Badge>
           </div>

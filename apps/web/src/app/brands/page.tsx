@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, BadgeCheck, Globe2 } from 'lucide-react';
-import { toPersianDigits } from '@technokhan/shared';
+import { findStoreBrand, toPersianDigits } from '@technokhan/shared';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { getStoreBrands } from '@/lib/data/repository';
 import { breadcrumbJsonLd, JsonLd } from '@/lib/seo';
@@ -29,20 +30,60 @@ export default async function BrandsPage() {
 
       <section aria-labelledby="brand-list-title" className="py-8 sm:py-10">
         <h2 id="brand-list-title" className="sr-only">همه برندها</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {brands.map((brand) => (
-            <Link key={brand.id} href={`/brand/${encodeURIComponent(brand.id)}`} className="group flex min-h-56 flex-col justify-between rounded-3xl border border-border bg-card p-6 transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-secondary/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-              <div className="flex items-start justify-between gap-4">
-                <span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><Globe2 className="size-4" aria-hidden="true" /> {brand.country || '—'}</span>
-                <ArrowLeft className="size-5 text-secondary transition-transform group-hover:-translate-x-1" aria-hidden="true" />
-              </div>
-              <div>
-                <span className="block text-4xl font-black tracking-tight" dir="ltr">{brand.name}</span>
-                <span className="mt-2 block text-sm text-muted-foreground">{brand.nameFa}</span>
-                <span className="mt-5 inline-flex rounded-full bg-muted px-3 py-1.5 text-xs font-semibold">{toPersianDigits(brand.productCount)} محصول در فروشگاه</span>
-              </div>
-            </Link>
-          ))}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {brands.map((brand) => {
+            const known = findStoreBrand(brand.id) ?? findStoreBrand(brand.name);
+            const canonicalId = known?.id ?? brand.id;
+            const logo = brand.logo ?? known?.logo;
+            const country = brand.country || known?.country || '—';
+            const nameFa = known?.nameFa ?? brand.nameFa;
+
+            return (
+              <Link
+                key={brand.id}
+                href={`/brand/${encodeURIComponent(canonicalId)}`}
+                className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-5 transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-1 hover:border-secondary/60 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Globe2 className="size-3.5" aria-hidden="true" /> {country}
+                  </span>
+                  <ArrowLeft className="size-4 text-secondary transition-transform group-hover:-translate-x-1" aria-hidden="true" />
+                </div>
+
+                <div className="my-4 flex h-32 w-full items-center justify-center overflow-hidden rounded-2xl bg-white p-4 shadow-xs ring-1 ring-black/5">
+                  {logo ? (
+                    <Image
+                      src={logo}
+                      alt={`لوگوی رسمی برند ${nameFa} (${brand.name})`}
+                      width={300}
+                      height={180}
+                      sizes="(min-width: 1280px) 260px, (min-width: 640px) 280px, 90vw"
+                      className="max-h-20 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <span className="text-3xl font-black tracking-tight text-neutral-900" dir="ltr">
+                      {brand.name}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <span className="block text-base font-black text-foreground group-hover:text-secondary">
+                      {nameFa}
+                    </span>
+                    <span className="mt-0.5 block text-xs font-semibold text-muted-foreground" dir="ltr">
+                      {known?.name ?? brand.name}
+                    </span>
+                  </div>
+                  <span className="inline-flex shrink-0 rounded-full bg-muted px-3 py-1 text-xs font-semibold tabular-nums">
+                    {toPersianDigits(brand.productCount)} محصول
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 

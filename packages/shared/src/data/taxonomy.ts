@@ -27,6 +27,7 @@ export interface StoreBrand {
   nameFa: string;
   aliases: string[];
   country: string;
+  logo?: string;
 }
 
 /** Normalize Persian typography for clean display (Arabic Yeh/Kaf → Persian, collapse whitespace). */
@@ -358,46 +359,60 @@ export const STORE_CATEGORIES: StoreCategory[] = [
 ];
 
 export const STORE_BRANDS: StoreBrand[] = [
-  { id: 'samsung', name: 'Samsung', nameFa: 'سامسونگ', aliases: ['samsung', 'سامسونگ'], country: 'کره جنوبی' },
-  { id: 'apple', name: 'Apple', nameFa: 'اپل', aliases: ['apple', 'اپل'], country: 'آمریکا' },
-  { id: 'xiaomi', name: 'Xiaomi', nameFa: 'شیائومی', aliases: ['xiaomi', 'شیائومی', 'redmi', 'ردمی'], country: 'چین' },
-  { id: 'ldnio', name: 'LDNIO', nameFa: 'الدی‌انو', aliases: ['ldnio', 'ldinio', 'الدی انو', 'الدینو'], country: 'چین' },
-  { id: 'earldom', name: 'Earldom', nameFa: 'ارلدام', aliases: ['earldom', 'ارلدام', 'ایردام'], country: 'چین' },
-  { id: 'hiska', name: 'Hiska', nameFa: 'هیسکا', aliases: ['hiska', 'هیسکا'], country: 'چین' },
-  { id: 'ultrasur', name: 'UltraSur', nameFa: 'اولترا سور', aliases: ['ultrasur', 'ultra sur', 'التراسر', 'اولترا سور', 'اولتراسور'], country: 'چین' },
-  { id: 'proone', name: 'ProOne', nameFa: 'پرووان', aliases: ['proone', 'pro one', 'پرووان', 'پرو وان', 'پرروان'], country: 'چین' },
-  { id: 'mcdodo', name: 'Mcdodo', nameFa: 'مک‌دودو', aliases: ['mcdodo', 'mc dodo', 'مک دودو', 'مک‌دودو'], country: 'چین' },
-  { id: 'usams', name: 'USAMS', nameFa: 'یوسمز', aliases: ['usams', 'یوسمز'], country: 'چین' },
-  { id: 'xo', name: 'XO', nameFa: 'ایکس‌او', aliases: ['xo', 'ایکس او'], country: 'چین' },
-  { id: 'celebrat', name: 'Celebrat', nameFa: 'سلبرات', aliases: ['celebrat', 'celebrate', 'سلبرات'], country: 'چین' },
-  { id: 'welot', name: 'Welot', nameFa: 'ولوت', aliases: ['welot', 'ولوت'], country: 'چین' },
-  { id: 'remax', name: 'Remax', nameFa: 'ریمکس', aliases: ['remax', 'ریمکس'], country: 'چین' },
-  { id: 'tsco', name: 'TSCO', nameFa: 'تسکو', aliases: ['tsco', 'تسکو'], country: 'ایران' },
-  { id: 'grand', name: 'Grand', nameFa: 'گرند', aliases: ['grand', 'گرند اسکای', 'گرند'], country: 'چین' },
-  { id: 'philips', name: 'Philips', nameFa: 'فیلیپس', aliases: ['philips', 'فیلیپس'], country: 'هلند' },
-  { id: 'sandisk', name: 'SanDisk', nameFa: 'سن‌دیسک', aliases: ['sandisk', 'سندیسک', 'سن دیسک'], country: 'آمریکا' },
-  { id: 'hp', name: 'HP', nameFa: 'اچ‌پی', aliases: ['hp', 'اچ پی'], country: 'آمریکا' },
-  { id: 'allison', name: 'Allison', nameFa: 'آلیسون', aliases: ['allison', 'آلیسون', 'الیسون'], country: 'چین' },
-  { id: 'buku', name: 'Buku', nameFa: 'بوکو', aliases: ['buku', 'بوکو'], country: 'چین' },
-  { id: 'hainoteko', name: 'Haino Teko', nameFa: 'هاینو تکو', aliases: ['haino teko', 'hainoteko', 'هاینو تکو', 'هاینوتکو'], country: 'آلمان' },
-  { id: 'yisson', name: 'Yisson', nameFa: 'وایسون', aliases: ['yisson', 'وایسون', 'یسون'], country: 'چین' },
-  { id: 'hadron', name: 'Hadron', nameFa: 'هادرون', aliases: ['hadron', 'هادرون'], country: 'ایران' },
-  { id: 'matcher', name: 'Matcher', nameFa: 'مچر', aliases: ['matcher', 'مچر'], country: 'چین' },
-  { id: 'ako', name: 'AKO', nameFa: 'آکو', aliases: ['ako', 'آکو'], country: 'چین' },
-  { id: 'icen', name: 'Icen', nameFa: 'آیسن', aliases: ['icen', 'آیسن'], country: 'چین' },
-  { id: 'anker', name: 'Anker', nameFa: 'انکر', aliases: ['anker', 'انکر'], country: 'چین' },
-  { id: 'baseus', name: 'Baseus', nameFa: 'باسئوس', aliases: ['baseus', 'باسئوس', 'بیسوس'], country: 'چین' },
-  { id: 'greenlion', name: 'Green Lion', nameFa: 'گرین لاین', aliases: ['green lion', 'greenlion', 'گرین لاین', 'گرین لایون'], country: 'کانادا' },
-  { id: 'joyroom', name: 'Joyroom', nameFa: 'جوی‌روم', aliases: ['joyroom', 'جوی روم'], country: 'چین' },
-  { id: 'porodo', name: 'Porodo', nameFa: 'پرودو', aliases: ['porodo', 'پرودو'], country: 'چین' },
-  { id: 'koluman', name: 'Koluman', nameFa: 'کولومن', aliases: ['koluman', 'کولومن'], country: 'ایران' },
-  { id: 'hoco', name: 'Hoco', nameFa: 'هوکو', aliases: ['hoco', 'هوکو'], country: 'چین' },
-  { id: 'borofone', name: 'Borofone', nameFa: 'بروفون', aliases: ['borofone', 'بروفون'], country: 'چین' },
-  { id: 'jbl', name: 'JBL', nameFa: 'جی‌بی‌ال', aliases: ['jbl', 'جی بی ال'], country: 'آمریکا' },
-  { id: 'sony', name: 'Sony', nameFa: 'سونی', aliases: ['sony', 'سونی'], country: 'ژاپن' },
-  { id: 'adata', name: 'ADATA', nameFa: 'ای‌دیتا', aliases: ['adata', 'ای دیتا'], country: 'تایوان' },
-  { id: 'kingston', name: 'Kingston', nameFa: 'کینگستون', aliases: ['kingston', 'کینگستون'], country: 'آمریکا' },
-  { id: 'siliconpower', name: 'Silicon Power', nameFa: 'سیلیکون پاور', aliases: ['silicon power', 'سیلیکون پاور'], country: 'تایوان' },
+  { id: 'samsung', name: 'Samsung', nameFa: 'سامسونگ', aliases: ['samsung', 'سامسونگ'], country: 'کره جنوبی', logo: '/images/brands/samsung.webp' },
+  { id: 'apple', name: 'Apple', nameFa: 'اپل', aliases: ['apple', 'اپل'], country: 'آمریکا', logo: '/images/brands/apple.webp' },
+  { id: 'xiaomi', name: 'Xiaomi', nameFa: 'شیائومی', aliases: ['xiaomi', 'شیائومی', 'redmi', 'ردمی'], country: 'چین', logo: '/images/brands/xiaomi.webp' },
+  { id: 'ldnio', name: 'LDNIO', nameFa: 'الدی‌انو', aliases: ['ldnio', 'ldinio', 'الدی انو', 'الدینو'], country: 'چین', logo: '/images/brands/ldnio.webp' },
+  { id: 'earldom', name: 'Earldom', nameFa: 'ارلدام', aliases: ['earldom', 'ارلدام', 'ایردام'], country: 'چین', logo: '/images/brands/earldom.webp' },
+  { id: 'hiska', name: 'Hiska', nameFa: 'هیسکا', aliases: ['hiska', 'هیسکا'], country: 'چین', logo: '/images/brands/hiska.webp' },
+  { id: 'ultrasur', name: 'UltraSur', nameFa: 'اولترا سور', aliases: ['ultrasur', 'ultra sur', 'ultra-sur', 'التراسر', 'اولترا سور', 'اولتراسور'], country: 'چین', logo: '/images/brands/ultrasur.webp' },
+  { id: 'proone', name: 'ProOne', nameFa: 'پرووان', aliases: ['proone', 'pro one', 'پرووان', 'پرو وان', 'پرروان'], country: 'چین', logo: '/images/brands/proone.webp' },
+  { id: 'mcdodo', name: 'Mcdodo', nameFa: 'مک‌دودو', aliases: ['mcdodo', 'mc dodo', 'مک دودو', 'مک‌دودو'], country: 'چین', logo: '/images/brands/mcdodo.webp' },
+  { id: 'usams', name: 'USAMS', nameFa: 'یوسمز', aliases: ['usams', 'یوسمز'], country: 'چین', logo: '/images/brands/usams.webp' },
+  { id: 'xo', name: 'XO', nameFa: 'ایکس‌او', aliases: ['xo', 'ایکس او'], country: 'چین', logo: '/images/brands/xo.webp' },
+  { id: 'celebrat', name: 'Celebrat', nameFa: 'سلبرات', aliases: ['celebrat', 'celebrate', 'سلبرات'], country: 'چین', logo: '/images/brands/celebrat.webp' },
+  { id: 'welot', name: 'Welot', nameFa: 'ولوت', aliases: ['welot', 'ولوت'], country: 'چین', logo: '/images/brands/welot.webp' },
+  { id: 'remax', name: 'Remax', nameFa: 'ریمکس', aliases: ['remax', 'ریمکس'], country: 'چین', logo: '/images/brands/remax.webp' },
+  { id: 'tsco', name: 'TSCO', nameFa: 'تسکو', aliases: ['tsco', 'تسکو'], country: 'ایران', logo: '/images/brands/tsco.webp' },
+  { id: 'grand', name: 'Grand', nameFa: 'گرند', aliases: ['grand', 'گرند اسکای', 'گرند'], country: 'چین', logo: '/images/brands/grand.webp' },
+  { id: 'philips', name: 'Philips', nameFa: 'فیلیپس', aliases: ['philips', 'فیلیپس'], country: 'هلند', logo: '/images/brands/philips.webp' },
+  { id: 'sandisk', name: 'SanDisk', nameFa: 'سن‌دیسک', aliases: ['sandisk', 'سندیسک', 'سن دیسک'], country: 'آمریکا', logo: '/images/brands/sandisk.webp' },
+  { id: 'hp', name: 'HP', nameFa: 'اچ‌پی', aliases: ['hp', 'اچ پی'], country: 'آمریکا', logo: '/images/brands/hp.webp' },
+  { id: 'allison', name: 'Allison', nameFa: 'آلیسون', aliases: ['allison', 'آلیسون', 'الیسون'], country: 'چین', logo: '/images/brands/allison.webp' },
+  { id: 'buku', name: 'Buku', nameFa: 'بوکو', aliases: ['buku', 'بوکو'], country: 'چین', logo: '/images/brands/buku.webp' },
+  { id: 'hainoteko', name: 'Haino Teko', nameFa: 'هاینو تکو', aliases: ['haino teko', 'hainoteko', 'هاینو تکو', 'هاینوتکو'], country: 'آلمان', logo: '/images/brands/hainoteko.webp' },
+  { id: 'yisson', name: 'Yison', nameFa: 'وایسون', aliases: ['yisson', 'yison', 'وایسون', 'یسون'], country: 'چین', logo: '/images/brands/yisson.webp' },
+  { id: 'hadron', name: 'Hadron', nameFa: 'هادرون', aliases: ['hadron', 'هادرون'], country: 'ایران', logo: '/images/brands/hadron.webp' },
+  { id: 'matcher', name: 'Matcher', nameFa: 'مچر', aliases: ['matcher', 'macher', 'مچر'], country: 'چین', logo: '/images/brands/matcher.webp' },
+  { id: 'ako', name: 'AKO', nameFa: 'آکو', aliases: ['ako', 'آکو'], country: 'چین', logo: '/images/brands/ako.webp' },
+  { id: 'icen', name: 'Icen', nameFa: 'آیسن', aliases: ['icen', 'آیسن'], country: 'چین', logo: '/images/brands/icen.webp' },
+  { id: 'ofyi', name: 'OFYI', nameFa: 'اوفای', aliases: ['ofyi', 'اوفای'], country: 'چین', logo: '/images/brands/ofyi.webp' },
+  { id: 'king', name: 'KING', nameFa: 'کینگ‌استار', aliases: ['king', 'kingstar', 'کینگ', 'کینگ استار'], country: 'چین', logo: '/images/brands/king.webp' },
+  { id: 'yoshita', name: 'YOSHITA', nameFa: 'یوشیتا', aliases: ['yoshita', 'یوشیتا'], country: 'چین', logo: '/images/brands/yoshita.webp' },
+  { id: 'kimiso', name: 'KIMISO', nameFa: 'کیمیسو', aliases: ['kimiso', 'کیمیسو'], country: 'چین', logo: '/images/brands/kimiso.webp' },
+  { id: 'anker', name: 'Anker', nameFa: 'انکر', aliases: ['anker', 'انکر'], country: 'چین', logo: '/images/brands/anker.webp' },
+  { id: 'baseus', name: 'Baseus', nameFa: 'باسئوس', aliases: ['baseus', 'باسئوس', 'بیسوس'], country: 'چین', logo: '/images/brands/baseus.webp' },
+  { id: 'greenlion', name: 'Green Lion', nameFa: 'گرین لاین', aliases: ['green lion', 'greenlion', 'گرین لاین', 'گرین لایون'], country: 'کانادا', logo: '/images/brands/greenlion.webp' },
+  { id: 'joyroom', name: 'Joyroom', nameFa: 'جوی‌روم', aliases: ['joyroom', 'جوی روم'], country: 'چین', logo: '/images/brands/joyroom.webp' },
+  { id: 'porodo', name: 'Porodo', nameFa: 'پرودو', aliases: ['porodo', 'پرودو'], country: 'چین', logo: '/images/brands/porodo.webp' },
+  { id: 'koluman', name: 'Koluman', nameFa: 'کولومن', aliases: ['koluman', 'klumin', 'کولومن'], country: 'ایران', logo: '/images/brands/koluman.webp' },
+  { id: 'hoco', name: 'Hoco', nameFa: 'هوکو', aliases: ['hoco', 'هوکو'], country: 'چین', logo: '/images/brands/hoco.webp' },
+  { id: 'borofone', name: 'Borofone', nameFa: 'بروفون', aliases: ['borofone', 'بروفون'], country: 'چین', logo: '/images/brands/borofone.webp' },
+  { id: 'jbl', name: 'JBL', nameFa: 'جی‌بی‌ال', aliases: ['jbl', 'جی بی ال'], country: 'آمریکا', logo: '/images/brands/jbl.webp' },
+  { id: 'sony', name: 'Sony', nameFa: 'سونی', aliases: ['sony', 'سونی'], country: 'ژاپن', logo: '/images/brands/sony.webp' },
+  { id: 'adata', name: 'ADATA', nameFa: 'ای‌دیتا', aliases: ['adata', 'ای دیتا'], country: 'تایوان', logo: '/images/brands/adata.webp' },
+  { id: 'kingston', name: 'Kingston', nameFa: 'کینگستون', aliases: ['kingston', 'کینگستون'], country: 'آمریکا', logo: '/images/brands/kingston.webp' },
+  { id: 'siliconpower', name: 'Silicon Power', nameFa: 'سیلیکون پاور', aliases: ['silicon power', 'سیلیکون پاور'], country: 'تایوان', logo: '/images/brands/siliconpower.webp' },
+  { id: 'yesido', name: 'Yesido', nameFa: 'یسیدو', aliases: ['yesido', 'یسیدو'], country: 'چین', logo: '/images/brands/yesido.webp' },
+  { id: 'havit', name: 'Havit', nameFa: 'هویت', aliases: ['havit', 'هویت'], country: 'چین', logo: '/images/brands/havit.webp' },
+  { id: 'toocki', name: 'Toocki', nameFa: 'توکی', aliases: ['toocki', 'توکی'], country: 'چین', logo: '/images/brands/toocki.webp' },
+  { id: 'maxell', name: 'Maxell', nameFa: 'مکسل', aliases: ['maxell', 'مکسل'], country: 'ژاپن', logo: '/images/brands/maxell.webp' },
+  { id: 'huawei', name: 'Huawei', nameFa: 'هواوی', aliases: ['huawei', 'هواوی'], country: 'چین', logo: '/images/brands/huawei.webp' },
+  { id: 'pioneer', name: 'Pioneer', nameFa: 'پایونیر', aliases: ['pioneer', 'پایونیر'], country: 'ژاپن', logo: '/images/brands/pioneer.webp' },
+  { id: 'trust', name: 'Trust', nameFa: 'تراست', aliases: ['trust', 'تراست'], country: 'هلند', logo: '/images/brands/trust.webp' },
+  { id: 'moxom', name: 'Moxom', nameFa: 'موکسوم', aliases: ['moxom', 'موکسوم'], country: 'چین', logo: '/images/brands/moxom.webp' },
+  { id: 'mietubl', name: 'Mietubl', nameFa: 'میتوبل', aliases: ['mietubl', 'میتوبل'], country: 'چین', logo: '/images/brands/mietubl.webp' },
+  { id: 'foxconn', name: 'Foxconn', nameFa: 'فاکسکان', aliases: ['foxconn', 'فاکسکان'], country: 'تایوان', logo: '/images/brands/foxconn.webp' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -476,6 +491,11 @@ for (const brand of STORE_BRANDS) {
 export function findStoreBrand(id: string): StoreBrand | undefined {
   const decoded = decodeURIComponent(id);
   return brandById.get(decoded.toLowerCase()) ?? brandByAlias.get(normalizeTaxonomyText(decoded));
+}
+
+/** Raw brand strings a brand query must cover (id, display names, and aliases). */
+export function brandQueryValues(brand: StoreBrand): string[] {
+  return [...new Set([brand.id, brand.name, brand.nameFa, ...brand.aliases])];
 }
 
 const ESCAPE_REGEX = /[.*+?^${}()|[\]\\]/g;

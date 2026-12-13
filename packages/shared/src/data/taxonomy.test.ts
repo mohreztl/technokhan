@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 import {
   STORE_BRANDS,
@@ -62,9 +64,21 @@ describe('store taxonomy', () => {
     assert.equal(detectBrandId('ایرپاد پرروان مدل 3211'), 'proone');
   });
 
-  it('finds brands by id', () => {
+  it('finds brands by id and assigns a real logo file to every brand', () => {
     assert.equal(findStoreBrand('samsung')?.nameFa, 'سامسونگ');
+    assert.equal(findStoreBrand('samsung')?.logo, '/images/brands/samsung.webp');
+    assert.equal(findStoreBrand('haino teko')?.id, 'hainoteko');
+    assert.equal(findStoreBrand('yison')?.id, 'yisson');
+    assert.equal(findStoreBrand('kingstar')?.id, 'king');
     assert.equal(findStoreBrand('nope') ?? null, null);
-    assert.ok(STORE_BRANDS.every((b) => b.aliases.length > 0));
+    const ids = STORE_BRANDS.map((b) => b.id);
+    assert.equal(new Set(ids).size, ids.length, 'brand ids must be unique');
+    const webPublic = path.resolve(__dirname, '../../../../apps/web/public');
+    for (const brand of STORE_BRANDS) {
+      assert.ok(brand.aliases.length > 0, `${brand.id} needs aliases`);
+      assert.ok(brand.logo?.startsWith('/images/brands/'), `${brand.id} needs a logo path`);
+      const diskPath = path.join(webPublic, brand.logo!);
+      assert.ok(fs.existsSync(diskPath), `missing logo file on disk: ${diskPath}`);
+    }
   });
 });

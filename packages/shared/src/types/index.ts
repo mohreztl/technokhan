@@ -46,6 +46,7 @@ export interface Brand {
   name: string;
   nameFa: string;
   country: string;
+  logo?: string;
 }
 
 /** Category as exposed by the data-driven taxonomy endpoints (slug-addressed). */
@@ -63,6 +64,7 @@ export interface StoreBrandInfo {
   name: string;
   nameFa: string;
   country: string;
+  logo?: string;
   productCount: number;
 }
 

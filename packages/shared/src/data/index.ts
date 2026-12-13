@@ -13,6 +13,7 @@ export {
   categoryForRawName,
   categoryQueryValues,
   findStoreBrand,
+  brandQueryValues,
   detectBrandId,
 } from './taxonomy';
 export type { StoreCategory, StoreBrand } from './taxonomy';

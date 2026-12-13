@@ -1,12 +1,25 @@
 import type { Product, ProductListQuery } from '../types';
 import { discountPercent, effectivePrice } from './pricing';
-import { categoryQueryValues, findStoreCategory, normalizeTaxonomyText } from '../data/taxonomy';
+import {
+  brandQueryValues,
+  categoryQueryValues,
+  findStoreBrand,
+  findStoreCategory,
+  normalizeTaxonomyText,
+} from '../data/taxonomy';
 
 /** Raw category values a query entry covers: taxonomy slugs expand to their match list. */
 function expandCategoryFilter(value: string): Set<string> {
   const tax = findStoreCategory(value);
   const raw = tax ? categoryQueryValues(tax) : [value];
   return new Set(raw.map((c) => normalizeTaxonomyText(c)));
+}
+
+/** Raw brand values a query entry covers: taxonomy ids/names expand across aliases. */
+function expandBrandFilter(value: string): Set<string> {
+  const tax = findStoreBrand(value);
+  const raw = tax ? brandQueryValues(tax) : [value];
+  return new Set(raw.map((b) => normalizeTaxonomyText(b)));
 }
 
 /** Normalizes Arabic/Persian letter variants and whitespace for catalog search. */
@@ -50,10 +63,11 @@ export function filterProducts(source: Product[], q: ProductListQuery = {}): Pro
     items = items.filter((product) => wanted.has(normalizeTaxonomyText(product.category ?? '')));
   }
   if (q.brands?.length) {
-    const brands = q.brands.map((brand) => brand.toLowerCase());
-    items = items.filter((product) => product.brand && brands.includes(product.brand.toLowerCase()));
+    const wanted = new Set(q.brands.flatMap((b) => [...expandBrandFilter(b)]));
+    items = items.filter((product) => product.brand && wanted.has(normalizeTaxonomyText(product.brand)));
   } else if (q.brand) {
-    items = items.filter((product) => product.brand?.toLowerCase() === q.brand?.toLowerCase());
+    const wanted = expandBrandFilter(q.brand);
+    items = items.filter((product) => product.brand && wanted.has(normalizeTaxonomyText(product.brand)));
   }
   if (q.features?.length) {
     items = items.filter((product) => q.features!.every((feature) => matchesSearchText([...(product.features ?? []), ...(product.tags ?? [])], feature)));

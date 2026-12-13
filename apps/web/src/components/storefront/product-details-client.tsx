@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, Check, ChevronLeft, GitCompareArrows, Headphones, Heart, Minus, PackageCheck, Plus, RotateCcw, ShieldCheck, ShoppingBag, Sparkles, Truck } from 'lucide-react';
 import { toast } from 'sonner';
@@ -86,9 +87,20 @@ export function ProductDetailsClient({
             knownBrand ? (
               <Link
                 href={`/brand/${knownBrand.id}`}
-                className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-secondary hover:underline"
+                className="mt-4 inline-flex items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm font-semibold transition-colors hover:border-secondary/60"
               >
-                <span>{knownBrand.nameFa}</span>
+                {knownBrand.logo && (
+                  <span className="flex h-7 w-12 items-center justify-center overflow-hidden rounded-md bg-white p-0.5 ring-1 ring-black/5">
+                    <Image
+                      src={knownBrand.logo}
+                      alt={`لوگوی ${knownBrand.nameFa}`}
+                      width={96}
+                      height={58}
+                      className="max-h-6 w-auto object-contain"
+                    />
+                  </span>
+                )}
+                <span className="text-secondary">{knownBrand.nameFa}</span>
                 <span dir="ltr" className="text-xs text-muted-foreground">({knownBrand.name})</span>
               </Link>
             ) : (

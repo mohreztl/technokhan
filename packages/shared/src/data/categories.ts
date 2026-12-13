@@ -10,13 +10,13 @@ export const CATEGORIES: Category[] = [
 ];
 
 export const BRANDS: Brand[] = [
-  { id: 'anker', name: 'Anker', nameFa: 'انکر', country: 'چین' },
-  { id: 'baseus', name: 'Baseus', nameFa: 'بیسوس', country: 'چین' },
-  { id: 'mcdodo', name: 'Mcdodo', nameFa: 'مک‌دودو', country: 'چین' },
-  { id: 'jbl', name: 'JBL', nameFa: 'جی‌بی‌ال', country: 'آمریکا' },
-  { id: 'samsung', name: 'Samsung', nameFa: 'سامسونگ', country: 'کره جنوبی' },
-  { id: 'apple', name: 'Apple', nameFa: 'اپل', country: 'آمریکا' },
-  { id: 'xiaomi', name: 'Xiaomi', nameFa: 'شیائومی', country: 'چین' },
+  { id: 'samsung', name: 'Samsung', nameFa: 'سامسونگ', country: 'کره جنوبی', logo: '/images/brands/samsung.webp' },
+  { id: 'ldnio', name: 'LDNIO', nameFa: 'الدی‌انو', country: 'چین', logo: '/images/brands/ldnio.webp' },
+  { id: 'hiska', name: 'Hiska', nameFa: 'هیسکا', country: 'چین', logo: '/images/brands/hiska.webp' },
+  { id: 'earldom', name: 'Earldom', nameFa: 'ارلدام', country: 'چین', logo: '/images/brands/earldom.webp' },
+  { id: 'mcdodo', name: 'Mcdodo', nameFa: 'مک‌دودو', country: 'چین', logo: '/images/brands/mcdodo.webp' },
+  { id: 'apple', name: 'Apple', nameFa: 'اپل', country: 'آمریکا', logo: '/images/brands/apple.webp' },
+  { id: 'xiaomi', name: 'Xiaomi', nameFa: 'شیائومی', country: 'چین', logo: '/images/brands/xiaomi.webp' },
 ];
 
 export const findCategory = (id: string): Category | undefined => CATEGORIES.find((category) => category.id === id);
