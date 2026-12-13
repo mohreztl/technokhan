@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ShieldCheck, Truck, RotateCcw, Headphones } from 'lucide-react';
-import { APP_NAME, type SiteSettings } from '@technokhan/shared';
+import { type SiteSettings } from '@technokhan/shared';
+import { BrandLogo } from '@/components/ui/brand-logo';
 import { apiFetch } from '@/lib/api/client';
 
 const guarantees = [
@@ -51,7 +52,9 @@ export function Footer({ licenses = {} }: { licenses?: FooterLicenses }) {
       </div>
       <div className="container-custom grid gap-10 py-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
-          <Link href="/" className="inline-flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-xl bg-foreground text-lg font-black text-background">T</span><span className="text-xl font-black">{APP_NAME}</span></Link>
+          <Link href="/" className="group/logo inline-flex items-center" aria-label="تکنو خان، صفحه اصلی">
+            <BrandLogo size="lg" subtitle="TECHNOKHAN" />
+          </Link>
           <p className="mt-4 max-w-sm text-sm leading-7 text-muted-foreground">فروشگاه مستقل گجت و لوازم جانبی دیجیتال با انتخاب محدود، مشخصات روشن و راهنمای خرید فارسی.</p>
         </div>
         <FooterLinks title="فروشگاه" links={[['همه محصولات', '/shop'], ['دسته‌بندی‌ها', '/categories'], ['برندها', '/brands'], ['پیشنهادهای تخفیف‌دار', '/shop?deals=true'], ['مقایسه محصولات', '/compare'], ['علاقه‌مندی‌ها', '/wishlist']]} />

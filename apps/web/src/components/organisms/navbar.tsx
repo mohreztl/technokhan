@@ -11,6 +11,7 @@ import { useCartCount, useCartStore } from '@/lib/store/cart-store';
 import { useWishlistStore } from '@/lib/store/wishlist-store';
 import { useUIStore } from '@/lib/store/ui-store';
 import { Button } from '@/components/ui/button';
+import { BrandLogo } from '@/components/ui/brand-logo';
 import { ThemeSwitcher } from '@/components/ui/theme-switcher';
 import { InstallAppButton } from '@/components/pwa/install-app-button';
 
@@ -38,12 +39,8 @@ export function Navbar() {
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-border/70 bg-background/85 pt-safe backdrop-blur-xl">
       <div className="container-custom flex h-16 items-center gap-3 lg:h-20">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5 sm:gap-3" aria-label="تکنو خان، صفحه اصلی">
-          <span className="flex size-[40px] items-center justify-center rounded-xl bg-foreground text-lg font-black text-background">T</span>
-          <span>
-            <span className="block text-base font-black leading-5 sm:text-lg">تکنو خان</span>
-            <span className="hidden text-[10px] tracking-wide text-muted-foreground sm:block" dir="ltr">PRECISION TECH</span>
-          </span>
+        <Link href="/" className="group/logo flex shrink-0 items-center" aria-label="تکنو خان، صفحه اصلی">
+          <BrandLogo size="md" subtitle="PRECISION TECH" />
         </Link>
 
         <nav className="mx-auto hidden items-center gap-1 lg:flex" aria-label="ناوبری اصلی">

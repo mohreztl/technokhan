@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Gift, History, MapPin, MessageSquareText, PackageSearch, KeyRound, Sparkles } from 'lucide-react';
 import { APP_NAME, ROUTES } from '@technokhan/shared';
+import { BrandLogo } from '@/components/ui/brand-logo';
 import { OtpForm } from '@/components/auth/otp-form';
 import { PasswordForm } from '@/components/auth/password-form';
 import { useAuth } from '@/lib/store/auth-store';
@@ -46,12 +47,15 @@ export function LoginClient() {
         <motion.aside
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="relative hidden flex-col justify-between overflow-hidden bg-linear-to-br from-primary via-primary to-[#0B3560] p-10 text-white lg:flex"
+          className="relative hidden flex-col justify-between overflow-hidden bg-[#111516] p-10 text-[#F3F5EE] lg:flex"
         >
-          <div className="pointer-events-none absolute -inset-s-20 -top-20 h-72 w-72 rounded-full bg-secondary/25 blur-3xl" aria-hidden />
-          <div className="pointer-events-none absolute -bottom-24 -inset-e-24 h-80 w-80 rounded-full bg-secondary/15 blur-3xl" aria-hidden />
+          <div className="pointer-events-none absolute -inset-s-20 -top-20 h-72 w-72 rounded-full bg-[#C8F45A]/15 blur-3xl" aria-hidden />
+          <div className="pointer-events-none absolute -bottom-24 -inset-e-24 h-80 w-80 rounded-full bg-[#C8F45A]/10 blur-3xl" aria-hidden />
           <div className="relative">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs text-secondary ring-1 ring-white/15">
+            <div className="mb-6">
+              <BrandLogo size="lg" tone="on-dark" subtitle="PRECISION TECH" />
+            </div>
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs text-[#C8F45A] ring-1 ring-white/15">
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
               باشگاه مشتریان {APP_NAME}
             </span>

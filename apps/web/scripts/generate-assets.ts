@@ -53,12 +53,12 @@ const SIZES: Record<Kind, [number, number]> = {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** Gold "A" mark with a swoosh — the brand glyph used everywhere. */
-function mark(x: number, y: number, size: number, color = GOLD, opacity = 1): string {
+/** TK Precision Interlock geometric glyph used across generated placeholders. */
+function mark(x: number, y: number, size: number, color = '#C8F45A', opacity = 1): string {
   const s = size / 100;
   return `<g transform="translate(${x} ${y}) scale(${s})" opacity="${opacity}">
-    <path d="M50 8 L90 86 H74 L50 40 L26 86 H10 Z" fill="${color}"/>
-    <path d="M14 76 C 38 60, 62 60, 86 76" stroke="${color}" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <polygon points="15,20 65,20 51,34 44,34 44,80 30,80 30,34 15,34" fill="#F3F5EE"/>
+    <polygon points="71.5,20 86.5,20 61.5,47.5 86.5,80 69.5,80 48.5,52.5 48.5,44.5" fill="${color}"/>
   </g>`;
 }
 

@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Box, Check, Info, Search, ShieldCheck, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { TECHNO_TOKENS } from '@/lib/design-tokens';
+import { BrandLogo, BrandMark } from '@/components/ui/brand-logo';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -65,6 +66,22 @@ export function DesignSystemShowcase() {
       </header>
 
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-8">
+        <Showcase title="نشان و لوگوی برند" description="قفل هندسی ۴۵ درجه T (ستون تکنولوژی) و فلش شارژ سریع K (پالس انرژی Volt) در قاب Obsidian؛ خوانا از ۱۶ تا ۵۱۲ پیکسل." wide>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="flex items-center justify-center rounded-2xl bg-[#111516] p-6">
+              <BrandLogo size="lg" tone="on-dark" subtitle="PRECISION TECH" />
+            </div>
+            <div className="flex items-center justify-center rounded-2xl border border-border bg-background p-6">
+              <BrandLogo size="lg" subtitle="PRECISION TECH" />
+            </div>
+            <div className="flex items-center justify-center gap-4 rounded-2xl border border-border bg-muted/50 p-6" dir="ltr">
+              <BrandMark className="size-14 shadow-md" title="TechnoKhan 56px" />
+              <BrandMark className="size-9 shadow-sm" title="TechnoKhan 36px" />
+              <BrandMark className="size-5" title="TechnoKhan 20px" />
+            </div>
+          </div>
+        </Showcase>
+
         <Showcase title="رنگ و معنا" description="رنگ برای اقدام، تخفیف و وضعیت موجودی استفاده می‌شود، نه تزئین بی‌هدف." wide>
           <div className="grid gap-6 md:grid-cols-3">
             {(['light', 'dark', 'semantic'] as const).map((group) => (

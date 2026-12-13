@@ -4,9 +4,10 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ExternalLink, Home, Lock, LogOut, ShieldAlert, Sparkles } from 'lucide-react';
+import { ExternalLink, Home, Lock, LogOut, ShieldAlert } from 'lucide-react';
 import { APP_NAME, DEMO_ADMIN_PHONE, DEMO_OTP_CODE, ROUTES, toPersianDigits } from '@technokhan/shared';
 import { Avatar } from '@/components/ui/avatar';
+import { BrandMark } from '@/components/ui/brand-logo';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -73,11 +74,11 @@ function Shell({ userName, userPhone, children }: { userName?: string; userPhone
           href={ROUTES.ADMIN}
           className="flex items-center gap-3 px-5 pb-4 pt-6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-accent"
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-linear-to-br from-sidebar-accent to-sidebar-accent/60 text-sidebar-accent-foreground shadow-glow-secondary">
-            <Sparkles className="h-5 w-5" aria-hidden="true" />
-          </span>
+          <BrandMark className="size-11 shadow-glow-secondary" />
           <span className="min-w-0">
-            <span className="block truncate text-base font-black">{APP_NAME}</span>
+            <span className="block truncate text-base font-black">
+              تکنو <span className="text-sidebar-accent">خان</span>
+            </span>
             <span className="block text-[11px] text-sidebar-foreground/60">پنل مدیریت</span>
           </span>
         </Link>
@@ -186,11 +187,9 @@ function MobileBar({
     <div className={cn('sticky z-30 border-b border-border/40 glass-effect-strong lg:hidden', TOP_OFFSET)}>
       <div className="flex h-14 items-center justify-between gap-2 px-4">
         <Link href={ROUTES.ADMIN} className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-sidebar-accent to-sidebar-accent/60 text-sidebar-accent-foreground">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-          </span>
+          <BrandMark className="size-9" />
           <span className="min-w-0">
-            <span className="block truncate text-sm font-black text-foreground">پنل مدیریت</span>
+            <span className="block truncate text-sm font-black text-foreground">پنل مدیریت {APP_NAME}</span>
             <span className="block truncate text-[11px] text-muted-foreground">{adminSectionLabel(pathname)}</span>
           </span>
         </Link>

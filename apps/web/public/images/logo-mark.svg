@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" role="img" aria-label="TechnoKhan">
+  <rect width="100" height="100" rx="24" fill="#111516"/><rect x="1.5" y="1.5" width="97" height="97" rx="22.5" fill="none" stroke="#283032" stroke-width="1.5"/>
+  <g>
+    <polygon points="15,20 65,20 51,34 44,34 44,80 30,80 30,34 15,34" fill="#F3F5EE"/>
+    <polygon points="71.5,20 86.5,20 61.5,47.5 86.5,80 69.5,80 48.5,52.5 48.5,44.5" fill="#C8F45A"/>
+  </g>
+</svg>
