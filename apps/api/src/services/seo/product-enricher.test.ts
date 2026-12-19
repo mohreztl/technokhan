@@ -106,5 +106,31 @@ describe('product-enricher user-friendly naming & smart category engine', () => 
     assert.ok(res.name.includes('AAA'));
     assert.ok(!res.name.includes('جعبه'));
     assert.equal(res.nameEn, 'Icen AAA Alkaline Battery');
+
+    // Verify strict idempotency on repeat cron runs
+    const pass2 = enrichProductRecord({
+      id: 'prod-3',
+      slug: 'icen-aaa',
+      sku: '12130004',
+      name: res.name,
+      nameEn: res.nameEn,
+      description: res.description,
+      descriptionEn: res.nameEn,
+      shortDescription: res.shortDescription,
+      seoTitle: res.seoTitle,
+      seoDescription: res.seoDescription,
+      category: res.category,
+      brand: res.brand,
+      price: 65_000,
+      stock: 1186,
+      images: ['/uploads/icen.webp'],
+      specifications: res.specifications,
+      features: res.features,
+      tags: res.tags,
+      isActive: true,
+    });
+    assert.equal(pass2.changed, false);
+    assert.equal(pass2.name, res.name);
+    assert.equal(pass2.category, res.category);
   });
 });

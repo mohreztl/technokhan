@@ -113,6 +113,7 @@ function normalizeSepidarSpacing(raw: string): string {
   return toEnglishDigits(cleanPersianText(raw))
     .replace(/['"`´]+/g, ' ')
     .replace(/(\d)\s*(LDNIO|LDINIO|MCDODO|HISKA|EARLDOM|XO|GRAND)\s*(پورت|خروجی)/gi, '$1 $3 $2')
+    .replace(/(\d)(LDNIO|LDINIO|MCDODO|MACDODO|HISKA|PROONE|EARLDOM|CELEBRATE?|ULTRASUR|GRAND|SAMSUNG|ALLISON|YOSHITA|BUKU)\b/gi, '$1 $2')
     .replace(/([\u0600-\u06ff])([A-Za-z0-9])/g, '$1 $2')
     .replace(/([A-Za-z0-9])([\u0600-\u06ff])/g, '$1 $2')
     .replace(/\)\s*([\u0600-\u06ffA-Za-z0-9])/g, ') $1')
@@ -145,24 +146,27 @@ export function resolveSmartProductCategory(
   // 1. Personal/home gadgets & accessories that sometimes get misfiled under chargers/holders
   if (
     faHead(
-      'فندک\\s+الکترونیکی?|فندک\\s+شارژی|جا\\s*کارتی|بند\\s*آویز|آویز\\s*موبایل|چراغ\\s*(?:مطالعه|اضطراری|قوه)|پنکه|ماساژور|ریش\\s*تراش|سشوار|برس\\s*(?:گرد\\s*)?حرارتی|فر\\s*مو|آبمیوه\\s*گیری|بطری\\s*مخلوط|میکسر'
+      'فندک\\s+الکترونیکی?|فندک\\s+شارژی|جا\\s*کارتی|بند\\s*آویز|آویز\\s*(?:موبایل|فانتزی)|محافظ\\s*شارژر|کاور\\s*محافظ\\s*آداپتور|چراغ\\s*(?:مطالعه|اضطراری|شارژی|قوه)|چراغ‌قوه|هدلایت|پنکه|ماساژور|ریش\\s*تراش|سشوار|برس\\s*(?:گرد\\s*)?حرارتی|فر\\s*مو|آبمیوه\\s*گیری|مخلوط‌کن|بطری\\s*مخلوط|میکسر'
     ).test(norm)
   ) {
     return pick('gadgets');
   }
 
   // 2. Screen protectors (except camera lens protectors which belong to phone-cases)
-  if (faHead('گلس|محافظ\\s*صفحه').test(norm) && !faHead('گلس\\s*لنز|محافظ\\s*لنز').test(norm)) {
+  if (
+    faHead('گلس|محافظ\\s*صفحه').test(norm) &&
+    !faHead('گلس\\s*(?:محافظ\\s*)?لنز|محافظ\\s*لنز').test(norm)
+  ) {
     return pick('screen-protector');
   }
 
   // 3. Phone cases, AirPods cases & camera lens protectors
-  if (faHead('قاب|کاور|محافظ\\s*لنز').test(norm)) {
+  if (faHead('قاب|کاور|محافظ\\s*لنز|گلس\\s*(?:محافظ\\s*)?لنز').test(norm)) {
     return pick('phone-cases');
   }
 
   // 4. Power strips & desktop multi-outlet chargers
-  if (faHead('چند\\s*راهی|سه\\s*راهی|محافظ\\s*برق|شارژر\\s*رومیزی').test(norm)) {
+  if (faHead('چند\\s*راهی|چندراهی|سه\\s*راهی|محافظ\\s*برق|شارژر\\s*رومیزی|هاب\\s*شارژر').test(norm)) {
     return pick('multi-chargers');
   }
 
@@ -188,8 +192,12 @@ export function resolveSmartProductCategory(
     return pick('powerbank');
   }
 
-  // 8. Smartwatches & watch bands
-  if (faHead('ساعت\\s*هوشمند|اسمارت\\s*واچ|مچ\\s*بند\\s*هوشمند|بند\\s*ساعت').test(norm)) {
+  // 8. Smartwatches & watch bands (including "بند سیلیکونی ساعت هوشمند")
+  if (
+    faHead('ساعت\\s*هوشمند|اسمارت\\s*واچ|مچ\\s*بند\\s*هوشمند|بند\\s*(?:سیلیکونی\\s*|فلزی\\s*|مگنتی\\s*|برزنتی\\s*)?ساعت').test(
+      norm
+    )
+  ) {
     return pick('smartwatch');
   }
 
@@ -202,7 +210,7 @@ export function resolveSmartProductCategory(
   }
 
   // 10. Computer mice, keyboards, LAN cables, laptop power cables
-  if (faHead('موس|ماوس|کیبورد|صفحه\\s*کلید|کابل\\s*شبکه|کابل\\s*برق\\s*لپ').test(norm)) {
+  if (faHead('موس|ماوس|کیبورد|صفحه\\s*کلید|کابل\\s*شبکه|کابل\\s*(?:تغذیه\\s*)?برق\\s*لپ').test(norm)) {
     return pick('computer-accessories');
   }
 
@@ -211,9 +219,9 @@ export function resolveSmartProductCategory(
     return pick('flash-memory');
   }
 
-  // 12. Adapters, OTG converters, USB hubs, Bluetooth/WiFi/HDMI dongles
+  // 12. Adapters, OTG converters, USB hubs, Bluetooth/WiFi/HDMI dongles, audio jack adapters
   if (
-    faHead('تبدیل|تبدبل|مبدل|دانگل|هاب|اندروید\\s*باکس|کابل\\s*تبدیل').test(norm) ||
+    faHead('تبدیل|تبدبل|مبدل|دانگل|هاب|اندروید\\s*باکس|کابل\\s*تبدیل|جک\\s*(?:هندزفری|اصلی)|otg').test(norm) ||
     /\botg\b/.test(combined)
   ) {
     return pick('adapters-hubs');
@@ -253,10 +261,10 @@ export function resolveSmartProductCategory(
   }
 
   // 19. Wall chargers & charger+cable bundles vs pure charging cables
-  if (faHead('شارژر|آداپتور|کله\\s*شارژر|کابل\\s*و\\s*شارژر|پکیج\\s*مسافرتی').test(norm)) {
+  if (faHead('شارژر|آداپتور|ست\\s*شارژر|کله\\s*شارژر|کابل\\s*و\\s*شارژر|پکیج\\s*مسافرتی').test(norm)) {
     return pick('cables-chargers');
   }
-  if (faHead('کابل|براکت\\s*کابل').test(norm)) {
+  if (faHead('کابل|پک\\s*کابل|براکت\\s*کابل').test(norm)) {
     return pick('phone-cables');
   }
 
@@ -305,11 +313,13 @@ function extractTechnicalAttributes(
     detectedId = 'samsung';
   }
 
-  const storeBrand = detectedId
-    ? findStoreBrand(detectedId)
-    : product.brand
-      ? findStoreBrand(product.brand)
-      : undefined;
+  const storeBrand = isNoLogoGeneric
+    ? undefined
+    : detectedId
+      ? findStoreBrand(detectedId)
+      : product.brand
+        ? findStoreBrand(product.brand)
+        : undefined;
 
   let brandName = isNoLogoGeneric
     ? null
@@ -342,16 +352,17 @@ function extractTechnicalAttributes(
 
   if (!modelCode) {
     const explicitModel = new RegExp(
-      `${WB_START}(?:مدل|کد)\\s*\\(?\\s*([A-Za-z0-9][A-Za-z0-9\\-_./\\s]{0,22})\\)?`,
+      `${WB_START}(?:مدل|کد)\\s*\\(?\\s*([A-Za-z0-9][A-Za-z0-9\\-_./\\s]{0,40})\\)?`,
       'i'
     ).exec(spacedName);
     if (explicitModel?.[1]) {
       const candidate = explicitModel[1]
         .replace(/[\u0600-\u06ff].*/g, '')
         .replace(
-          /\b(?:LDNIO|LDINIO|HISKA|GRAND|ALLISON|CELEBRATE?|ULTRASUR|MCDODO|MACDODO|BUKU|YOSHITA|SAMSUNG|PROONE|EARLDOM|TRANYOO?|BIVA|OFYI|ICEN|KING|TOOCKI|REMAX|USAMS)\b.*/i,
+          /[\-_\s]*(?:LDNIO|LDINIO|HISKA|GRAND|ALLISON|CELEBRATE?|ULTRASUR|MCDODO|MACDODO|BUKU|YOSHITA|SAMSUNG|PROONE|EARLDOM|TRANYOO?|BIVA|OFYI|ICEN|KING|TOOCKI|REMAX|USAMS)\b.*/i,
           ''
         )
+        .replace(/[()\-_]+$/g, '')
         .replace(/[()]/g, '')
         .replace(/\s{2,}/g, ' ')
         .trim();
@@ -363,7 +374,9 @@ function extractTechnicalAttributes(
   if (!modelCode) {
     const tokenMatches = spacedName.matchAll(/\b([A-Z]{1,5}[-_ ]?\d{2,5}[A-Z0-9\-]*)\b/g);
     for (const m of tokenMatches) {
-      const cand = m[1]?.trim() ?? '';
+      const cand = (m[1]?.trim() ?? '')
+        .replace(/[\-_\s]*(?:PROONE|LDNIO|LDINIO|HISKA|GRAND|ALLISON|CELEBRATE?|ULTRASUR|MCDODO|BUKU|YOSHITA|SAMSUNG|EARLDOM)$/i, '')
+        .trim();
       const firstWord = cand.split(/[\s\-_]/)[0] ?? '';
       if (
         cand &&
@@ -376,17 +389,17 @@ function extractTechnicalAttributes(
     }
   }
 
-  // 3. Power / Wattage & Amperage
+  // 3. Power / Wattage & Amperage (require boundary before digits so model codes like V206W or 03A never match!)
   let wattage: string | null = null;
   let wattageEn: string | null = null;
-  const wattMatch = /(\d{1,4}(?:\.\d)?)\s*(?:w\s*وات|وات|w\b|watt)/i.exec(normDigits);
+  const wattMatch = /(?:^|[\s(])(\d{1,4}(?:\.\d)?)\s*(?:w\s*وات|وات|w\b|watt)/i.exec(normDigits);
   if (wattMatch?.[1]) {
     wattage = `${toPersianDigits(wattMatch[1])} وات`;
     wattageEn = `${wattMatch[1]}W`;
   }
 
   let amperage: string | null = null;
-  const ampMatch = /(\d{1,2}(?:\.\d)?)\s*(?:آمپر|a\b|amp)/i.exec(normDigits);
+  const ampMatch = /(?:^|[\s(])(\d{1,2}(?:\.\d)?)\s*(?:آمپر|a\b|amp)/i.exec(normDigits);
   if (ampMatch?.[1] && Number(ampMatch[1]) <= 12) {
     amperage = `${toPersianDigits(ampMatch[1])} آمپر`;
   }
@@ -427,39 +440,40 @@ function extractTechnicalAttributes(
     storageGbEn = `${gbMatch[1]}GB`;
   }
 
-  // 6. Connector / Interface
+  // 6. Connector / Interface (ZWNJ-safe!)
+  const lowerNoZwnj = lower.replace(/\u200c/g, ' ');
   const connectors: string[] = [];
   const connectorsEn: string[] = [];
-  if (/\bc\.c\s*&\s*c\.ios\b/i.test(lower)) {
+  if (/\bc\.c\s*&\s*c\.ios\b|دوسر\s*تایپ\s*سی\s*و\s*لایتنینگ/i.test(lowerNoZwnj)) {
     connectors.push('دوکاره دوسر تایپ‌سی و لایتنینگ');
     connectorsEn.push('2-in-1 USB-C & Lightning');
   } else if (
     /\bc\.c\b|\bc\s+c\b|دوسر\s*تایپ\s*سی|دو\s*سر\s*تایپ\s*سی|تایپ\s*سی\s*به\s*تایپ\s*سی|type-?c\s*to\s*type-?c|\bc\s*to\s*c\b/i.test(
-      lower
+      lowerNoZwnj
     )
   ) {
     connectors.push('دوسر تایپ‌سی (USB-C to USB-C)');
     connectorsEn.push('USB-C to USB-C');
   } else if (
     /\bc\.i(?:os)?\b|\bc\s+l\b|\bci\b|تایپ\s*سی\s*به\s*(?:لایتنینگ|لایتینینگ|لاتینینگ|آیفون)|آیفون\s*به\s*تایپ\s*سی/i.test(
-      lower
+      lowerNoZwnj
     )
   ) {
     connectors.push('تایپ‌سی به لایتنینگ (Type-C to Lightning)');
     connectorsEn.push('USB-C to Lightning');
   } else {
-    if (/تایپ\s*سی|type-?c|usb-?c/i.test(lower)) {
+    if (/تایپ\s*سی|type-?c|usb-?c/i.test(lowerNoZwnj)) {
       connectors.push('تایپ‌سی (USB Type-C)');
       connectorsEn.push('USB Type-C');
     }
     if (
-      /لایتنینگ|لایتینینگ|لاتینینگ|lightning|usb\s*\+\s*i\b|8-?\s*pin/i.test(lower) ||
+      /لایتنینگ|لایتینینگ|لاتینینگ|lightning|usb\s*\+\s*i\b|8-?\s*pin/i.test(lowerNoZwnj) ||
       (resolvedCategory.slug === 'phone-cables' && /آیفون|ایفون/.test(spacedName))
     ) {
       connectors.push('لایتنینگ (Lightning)');
       connectorsEn.push('Lightning');
     }
-    if (/میکرو|micro\s*usb|کابل.*اندروید/i.test(lower)) {
+    if (/میکرو|micro\s*usb|کابل.*اندروید/i.test(lowerNoZwnj)) {
       connectors.push('میکرو USB');
       connectorsEn.push('Micro-USB');
     }
@@ -532,34 +546,34 @@ function extractTechnicalAttributes(
     materialEn = 'Crystal Clear';
   }
 
-  // 9. Compatibility
+  // 9. Compatibility (ZWNJ-safe)
   const compatibility: string[] = [];
   if (
     /آیفون|ایفون|اپل|iphone|لایتنینگ|لایتینینگ|لاتینینگ|مگ\s*سیف|magsafe|\bc\.i(?:os)?\b|\bip\s*\d/i.test(
-      lower
+      lowerNoZwnj
     )
   ) {
     compatibility.push('گوشی‌های آیفون (Apple)');
   }
-  if (/سامسونگ|ساسمونگ|samsung|\bs2[0-9]\b|\bnote\s*\d|\bsam\s*a\d/i.test(lower)) {
+  if (/سامسونگ|ساسمونگ|samsung|\bs2[0-9]\b|\bnote\s*\d|\bsam\s*a\d/i.test(lowerNoZwnj)) {
     compatibility.push('گوشی‌های سامسونگ');
   }
-  if (/شیائومی|xiaomi|\bmi\b|ردمی|redmi/i.test(lower)) {
+  if (/شیائومی|xiaomi|\bmi\b|ردمی|redmi/i.test(lowerNoZwnj)) {
     compatibility.push('گوشی‌های شیائومی');
   }
   if (
-    /تایپ\s*سی|اندروید|پاور\s*بانک|پاوربانک|شارژر|هولدر|هندزفری|ایرپاد|اسپیکر/i.test(lower) &&
+    /تایپ\s*سی|اندروید|پاور\s*بانک|پاوربانک|شارژر|هولدر|هندزفری|ایرپاد|اسپیکر/i.test(lowerNoZwnj) &&
     compatibility.length === 0
   ) {
     compatibility.push('انواع گوشی‌های هوشمند اندروید و iOS');
   }
-  if (/لپ\s*تاپ|کامپیوتر|موس|ماوس|کیبورد|صفحه\s*کلید|هاب|فلش|\bhdmi\b/i.test(lower)) {
+  if (/لپ\s*تاپ|کامپیوتر|موس|ماوس|کیبورد|صفحه\s*کلید|هاب|فلش|\bhdmi\b/i.test(lowerNoZwnj)) {
     compatibility.push('کامپیوتر، لپ‌تاپ و سیستم‌های دسکتاپ');
   }
 
-  // 10. Functional highlights
+  // 10. Functional highlights (ZWNJ-safe)
   const highlights: string[] = [];
-  if (/سوپر\s*فست|فست\s*شارژ|fast\s*charge|\bpd\b|شارژ\s*سریع|توربو\s*شارژ/i.test(lower)) {
+  if (/سوپر\s*فست|فست\s*شارژ|fast\s*charge|\bpd\b|شارژ\s*سریع|توربو\s*شارژ/i.test(lowerNoZwnj)) {
     highlights.push('پشتیبانی از فناوری شارژ سریع (Fast Charge / PD)');
   }
   if (/\bgan\b/i.test(lower)) {
@@ -762,6 +776,19 @@ function buildCleanEnglishName(
   category: StoreCategory
 ): string {
   const rawEn = (product.nameEn || '').trim();
+
+  // Preserve already-clean Title-Case English retail names (ensures strict idempotency on repeat cron runs)
+  if (
+    /^[\x20-\x7e]{8,120}$/.test(rawEn) &&
+    rawEn.includes(' ') &&
+    !/%[0-9a-f]{2}/i.test(rawEn) &&
+    !/^product-\d+$/i.test(rawEn) &&
+    /[A-Z]/.test(rawEn) &&
+    /[a-z]/.test(rawEn)
+  ) {
+    return rawEn;
+  }
+
   const isCleanAsciiSlug =
     /^[a-z0-9]+(?:-[a-z0-9]+){2,}$/i.test(rawEn) &&
     !/^product-\d+$/i.test(rawEn) &&
@@ -902,6 +929,8 @@ export function buildUserFriendlyProductNames(
       /آیفون|ایفون|اپل|apple/i.test(rawClean.replace(/اپل\s*استوری/g, '')) ? pre : `${pre}اپل `
     )
     .replace(faWord('برند\\s*شرکتی'), '$1')
+    .replace(/\bSERIAL\s*:?\s*[A-Z0-9\-]+\b/gi, ' ')
+    .replace(/\bIMEI\s*:?\s*\d+\b/gi, ' ')
     .replace(/\(\s*کابل\s*مختص\s*گوشی\s*MI\s*\)/gi, ' مخصوص شیائومی ');
 
   for (const noise of ENGLISH_NOISE_PATTERNS) {
@@ -940,12 +969,12 @@ export function buildUserFriendlyProductNames(
     .replace(/سلبرات/g, 'سلبریت')
     .replace(faWord('ارجینال|اورجینال|ORGINAL|ORIGINAL'), '$1')
     .replace(/دارای\s*ECN\b|\bECN\b/gi, 'با حذف نویز ENC')
-    .replace(/(\d{1,2})[.,]000\s*(?:هزار\s*)?میلی\s*آمپر(?:\s*ساعت)?/g, (_, d: string) => `${Number(d) * 1000} میلی‌آمپرساعت`)
+    .replace(/(\d{1,2})[.,]?000\s*(?:هزار\s*)?میلی[\s\u200c]*آمپر(?:[\s\u200c]*ساعت)?/g, (_, d: string) => `${Number(d) * 1000} میلی‌آمپرساعت`)
     .replace(/\b5000\s*هزار\b/g, '5000')
-    .replace(/(\d{1,4})\s*w\s*وات/gi, '$1 وات')
-    .replace(/(\d{1,4})\s*W\b/g, '$1 وات')
-    .replace(/\b(\d(?:\.\d)?)\s*A\b/g, '$1 آمپر')
-    .replace(/\b(\d{1,3})\s*GB\b/gi, '$1 گیگابایت')
+    .replace(/(^|[\s(])(\d{1,4})\s*w\s*وات/gi, '$1$2 وات')
+    .replace(/(^|[\s(])(\d{1,4})\s*W\b/g, '$1$2 وات')
+    .replace(/(^|[\s(])(\d(?:\.\d)?)\s*A\b/g, '$1$2 آمپر')
+    .replace(/(^|[\s(])(\d{1,3})\s*GB\b/gi, '$1$2 گیگابایت')
     .replace(faWord('(8|16|32|64|128|256|512)\\s*گیگ'), '$1$2 گیگابایت')
     .replace(/سرعت\s*(3\.[012])/g, 'با رابط USB $1')
     .replace(/سرعت\s*USB\s*(2(?:\.0)?)/gi, 'با رابط USB 2.0')
@@ -995,7 +1024,23 @@ export function buildUserFriendlyProductNames(
     text = text.replace(/ایوایکس|آیوایکس/g, 'AUX');
   }
 
-  // 4. Deduplicate brand mentions (remove raw Latin/duplicate brand tokens & "برند X" clutter, use clean Persian brand once)
+  // 4. Deduplicate repeated "مدل X ... مدل X" with clean surrounding spaces first (separates glued model+brand like HR-80HISKA)
+  if (extracted.modelCode) {
+    const escModel = escapeRegex(extracted.modelCode);
+    let modelSeen = false;
+    text = text.replace(
+      new RegExp(`(?:مدل\\s*)?\\(?\\s*${escModel}\\s*\\)?`, 'gi'),
+      () => {
+        if (!modelSeen) {
+          modelSeen = true;
+          return ` مدل ${extracted.modelCode} `;
+        }
+        return ' ';
+      }
+    );
+  }
+
+  // 5. Deduplicate brand mentions (remove raw Latin/duplicate brand tokens & "برند X" clutter, use clean Persian brand once)
   const storeBrand = extracted.brandId ? findStoreBrand(extracted.brandId) : undefined;
   if (storeBrand) {
     const allAliases = [
@@ -1024,7 +1069,7 @@ export function buildUserFriendlyProductNames(
         continue;
       }
       text = text.replace(new RegExp(`\\(\\s*${esc}\\s*\\)`, 'gi'), ' ');
-      text = text.replace(new RegExp(`(^|\\s)${esc}(?=\\s|$)`, 'gi'), ' ');
+      text = text.replace(new RegExp(`(^|[\\s\\-_]+)${esc}(?=\\s|$)`, 'gi'), ' ');
     }
 
     const faVariants = [
@@ -1046,39 +1091,29 @@ export function buildUserFriendlyProductNames(
     });
 
     if (!keptFirstFa && !text.includes(storeBrand.nameFa)) {
-      if (faWord('مدل').test(text)) {
-        text = text.replace(faWord('مدل'), `$1${storeBrand.nameFa} مدل`);
+      if (faWord('مدل', 'i').test(text)) {
+        text = text.replace(faWord('مدل', 'i'), `$1${storeBrand.nameFa} مدل`);
       } else {
         text = `${text} ${storeBrand.nameFa}`;
       }
     }
   }
 
-  // 5. Deduplicate repeated "مدل X ... مدل X" with clean surrounding spaces
-  if (extracted.modelCode) {
-    const escModel = escapeRegex(extracted.modelCode);
-    let modelSeen = false;
-    text = text.replace(
-      new RegExp(`(?:مدل\\s*)?\\(?\\s*${escModel}\\s*\\)?`, 'gi'),
-      () => {
-        if (!modelSeen) {
-          modelSeen = true;
-          return ` مدل ${extracted.modelCode} `;
-        }
-        return ' ';
-      }
-    );
-  }
-
-  // Clean stray "برند" with nothing after it & empty parentheses
+  // Clean stray "برند", "کد مدل", trailing dangling "مدل" & empty parentheses
   text = text
+    .replace(faWord('کد(?=\\s+مدل)'), '$1')
+    .replace(faWord('مدل\\s*$'), '$1')
     .replace(faWord('برند(?=\\s*$|\\s*\\)|\\s*مدل)'), '$1')
     .replace(/\(\s*[,،\-/]*\s*\)/g, ' ')
     .replace(/\s{2,}/g, ' ')
     .trim();
 
-  // 6. Upgrade opening warehouse head-noun into user-friendly, high-CTR B2C retail Persian (using faHead!)
+  // 6. Upgrade opening warehouse head-noun into user-friendly, high-CTR B2C retail Persian (strictly idempotent!)
+  const hasCanonicalHead = (heads: string[]): boolean =>
+    heads.some((h) => text === h || text.startsWith(`${h} `));
+
   const replaceHead = (pattern: string, replacement: string): boolean => {
+    if (text === replacement || text.startsWith(`${replacement} `)) return true;
     const re = faHead(pattern);
     if (!re.test(text)) return false;
     text = text.replace(re, replacement);
@@ -1087,120 +1122,262 @@ export function buildUserFriendlyProductNames(
 
   if (!replaceHead('کابل\\s*و\\s*شارژر', 'ست شارژر دیواری و کابل')) {
     if (category.slug === 'car-chargers') {
-      replaceHead('فندکی\\s*شارژر|شارژر\\s*فندکی|فندکی', 'شارژر فندکی خودرو');
+      if (!hasCanonicalHead(['شارژر فندکی خودرو'])) {
+        replaceHead('فندکی\\s*شارژر|شارژر\\s*فندکی|فندکی', 'شارژر فندکی خودرو');
+      }
     } else if (category.slug === 'multi-chargers') {
-      if (!replaceHead('شارژر\\s*رومیزی', 'هاب شارژر رومیزی چندپورت')) {
-        replaceHead('چند\\s*راهی(?:\\s*و\\s*شارژر|\\s*برق)?', 'چندراهی برق و محافظ هوشمند');
+      if (!hasCanonicalHead(['هاب شارژر رومیزی چندپورت', 'چندراهی برق و محافظ هوشمند'])) {
+        if (!replaceHead('شارژر\\s*رومیزی', 'هاب شارژر رومیزی چندپورت')) {
+          replaceHead('چند\\s*راهی(?:\\s*و\\s*شارژر|\\s*برق)?|چندراهی(?:\\s*برق)?', 'چندراهی برق و محافظ هوشمند');
+        }
       }
     } else if (category.slug === 'cables-chargers') {
-      if (!replaceHead('شارژر\\s*فست', 'آداپتور شارژر فست‌شارژ')) {
-        if (!replaceHead('پکیج\\s*مسافرتی', 'ست شارژر و کابل مسافرتی')) {
-          replaceHead('شارژر', extracted.wattage ? 'آداپتور شارژر سریع' : 'آداپتور شارژر دیواری');
+      if (
+        !hasCanonicalHead([
+          'ست شارژر دیواری و کابل',
+          'آداپتور شارژر فست‌شارژ',
+          'ست شارژر و کابل مسافرتی',
+          'آداپتور شارژر سریع',
+          'آداپتور شارژر دیواری',
+        ])
+      ) {
+        if (!replaceHead('شارژر\\s*فست', 'آداپتور شارژر فست‌شارژ')) {
+          if (!replaceHead('پکیج\\s*مسافرتی', 'ست شارژر و کابل مسافرتی')) {
+            if (!replaceHead('آداپتور\\s*شارژر', 'آداپتور شارژر دیواری')) {
+              replaceHead('شارژر', extracted.wattage ? 'آداپتور شارژر سریع' : 'آداپتور شارژر دیواری');
+            }
+          }
         }
       }
     } else if (category.slug === 'phone-cables') {
-      if (!replaceHead('براکت\\s*کابل', 'پک کابل شارژ چندکاره')) {
-        if (!replaceHead('کابل\\s*فست\\s*شارژ(?:ر)?', 'کابل شارژ سریع')) {
-          if (!replaceHead('کابل\\s*(?:شارژر|شارژ)', 'کابل شارژ و دیتا')) {
-            const hasFastAlready = /فست\s*شارژ|فست‌شارژ|سوپر\s*فست|توربو\s*شارژ/.test(text);
-            replaceHead('کابل', extracted.wattage && !hasFastAlready ? 'کابل فست‌شارژ' : 'کابل شارژ و دیتا');
+      if (
+        !hasCanonicalHead([
+          'پک کابل شارژ چندکاره',
+          'کابل شارژ سریع',
+          'کابل شارژ و دیتا',
+          'کابل فست‌شارژ',
+        ])
+      ) {
+        if (!replaceHead('براکت\\s*کابل', 'پک کابل شارژ چندکاره')) {
+          if (!replaceHead('کابل\\s*فست\\s*شارژ(?:ر)?', 'کابل شارژ سریع')) {
+            if (!replaceHead('کابل\\s*(?:شارژر|شارژ)', 'کابل شارژ و دیتا')) {
+              const hasFastAlready = /فست\s*شارژ|فست‌شارژ|سوپر\s*فست|توربو\s*شارژ/.test(text);
+              replaceHead('کابل', extracted.wattage && !hasFastAlready ? 'کابل فست‌شارژ' : 'کابل شارژ و دیتا');
+            }
           }
         }
       }
     } else if (category.slug === 'hdmi-cables') {
-      if (!replaceHead('کابل\\s*کنفی\\s*HDMI', 'کابل تصویر HDMI کنفی')) {
-        replaceHead('کابل\\s*HDMI', 'کابل تصویر HDMI پرسرعت');
+      if (!hasCanonicalHead(['کابل تصویر HDMI کنفی', 'کابل تصویر HDMI پرسرعت'])) {
+        if (!replaceHead('کابل\\s*کنفی\\s*HDMI', 'کابل تصویر HDMI کنفی')) {
+          replaceHead('کابل\\s*HDMI', 'کابل تصویر HDMI پرسرعت');
+        }
       }
     } else if (category.slug === 'aux-cables') {
-      if (!replaceHead('کابل\\s*AUX', 'کابل انتقال صدای AUX')) {
-        replaceHead('کابل', 'کابل انتقال صدای AUX');
+      if (!hasCanonicalHead(['کابل انتقال صدای AUX'])) {
+        if (!replaceHead('کابل\\s*AUX', 'کابل انتقال صدای AUX')) {
+          replaceHead('کابل', 'کابل انتقال صدای AUX');
+        }
       }
     } else if (category.slug === 'adapters-hubs') {
-      if (!replaceHead('کابل\\s*تبدیل', 'مبدل صوتی و رابط')) {
-        if (!replaceHead('(?:تبدیل|مبدل)\\s*OTG', 'مبدل هوشمند OTG')) {
-          if (!replaceHead('دانگل\\s*بلوتوث', 'دانگل گیرنده بلوتوث')) {
-            replaceHead('تبدیل|مبدل', 'مبدل و رابط اتصال');
+      if (
+        !hasCanonicalHead([
+          'مبدل صوتی و رابط',
+          'مبدل هوشمند OTG',
+          'دانگل گیرنده بلوتوث',
+          'دانگل گیرنده وای‌فای',
+          'مبدل جک صدای هدفون',
+          'مبدل و رابط اتصال',
+        ])
+      ) {
+        if (!replaceHead('کابل\\s*تبدیل', 'مبدل صوتی و رابط')) {
+          if (!replaceHead('(?:تبدیل\\s*|مبدل\\s*)?OTG', 'مبدل هوشمند OTG')) {
+            if (!replaceHead('دانگل\\s*بلوتوث', 'دانگل گیرنده بلوتوث')) {
+              if (!replaceHead('دانگل\\s*وای\\s*فای', 'دانگل گیرنده وای‌فای')) {
+                if (!replaceHead('جک\\s*(?:هندزفری|اصلی)', 'مبدل جک صدای هدفون')) {
+                  replaceHead('تبدیل|مبدل', 'مبدل و رابط اتصال');
+                }
+              }
+            }
           }
         }
       }
     } else if (category.slug === 'airpods') {
-      replaceHead('ایرپاد(?:\\s*بلوتوث(?:ی)?)?', 'ایرپاد و هندزفری بلوتوثی');
+      if (!hasCanonicalHead(['ایرپاد و هندزفری بلوتوثی'])) {
+        replaceHead('ایرپاد(?:\\s*بلوتوث(?:ی)?)?', 'ایرپاد و هندزفری بلوتوثی');
+      }
     } else if (category.slug === 'headphones') {
-      if (!replaceHead('هندزفری\\s*بلوتوث(?:ی)?\\s*(?:دور\\s*گردنی|گردنی)', 'هندزفری بلوتوثی دورگردنی')) {
-        if (!replaceHead('هندزفری\\s*گردنی', 'هندزفری بلوتوثی دورگردنی')) {
-          if (!replaceHead('هندزفری\\s*بلوتوث(?:ی)?', 'هندزفری بی‌سیم بلوتوثی')) {
-            if (!replaceHead('هندزفری(?:\\s*سیم\\s*دار)?', 'هندزفری سیمی استریو')) {
-              if (!replaceHead('هدست', 'هدفون و هدست بلوتوثی')) {
-                replaceHead('هدفون', 'هدفون استریو');
+      if (
+        !hasCanonicalHead([
+          'هندزفری بلوتوثی دورگردنی',
+          'هندزفری بی‌سیم بلوتوثی',
+          'هندزفری سیمی استریو',
+          'هدفون و هدست بلوتوثی',
+          'هدفون استریو',
+          'میکروفون یقه‌ای و استودیویی',
+        ])
+      ) {
+        if (!replaceHead('هندزفری\\s*بلوتوث(?:ی)?\\s*(?:دور\\s*گردنی|گردنی)', 'هندزفری بلوتوثی دورگردنی')) {
+          if (!replaceHead('هندزفری\\s*گردنی', 'هندزفری بلوتوثی دورگردنی')) {
+            if (!replaceHead('هندزفری\\s*بلوتوث(?:ی)?', 'هندزفری بی‌سیم بلوتوثی')) {
+              if (!replaceHead('هندزفری(?:\\s*سیم\\s*دار)?', 'هندزفری سیمی استریو')) {
+                if (!replaceHead('هدست', 'هدفون و هدست بلوتوثی')) {
+                  if (!replaceHead('میکروفو?ن', 'میکروفون یقه‌ای و استودیویی')) {
+                    replaceHead('هدفون', 'هدفون استریو');
+                  }
+                }
               }
             }
           }
         }
       }
     } else if (category.slug === 'speakers') {
-      if (!replaceHead('ماشین\\s*اسپیکر', 'اسپیکر بلوتوثی طرح خودرو')) {
-        if (!replaceHead('اسپیکر\\s*SOUND\\s*BAR', 'اسپیکر ساندبار بلوتوثی')) {
-          replaceHead('اسپیکر(?:\\s*پرتابل)?', 'اسپیکر بلوتوثی قابل‌حمل');
+      if (
+        !hasCanonicalHead([
+          'اسپیکر بلوتوثی طرح خودرو',
+          'اسپیکر ساندبار بلوتوثی',
+          'اسپیکر بلوتوثی قابل‌حمل',
+        ])
+      ) {
+        if (!replaceHead('ماشین\\s*اسپیکر', 'اسپیکر بلوتوثی طرح خودرو')) {
+          if (!replaceHead('اسپیکر\\s*SOUND\\s*BAR', 'اسپیکر ساندبار بلوتوثی')) {
+            replaceHead('اسپیکر(?:\\s*پرتابل)?', 'اسپیکر بلوتوثی قابل‌حمل');
+          }
         }
       }
     } else if (category.slug === 'phone-cases') {
-      if (!replaceHead('قاب\\s*ایرپاد', 'کاور محافظ کیس ایرپاد')) {
-        if (!replaceHead('محافظ\\s*لنز(?:\\s*دوربین)?', 'گلس محافظ لنز دوربین')) {
-          replaceHead('قاب(?:\\s*موبایل|\\s*گوشی)?', 'قاب محافظ گوشی');
+      if (
+        !hasCanonicalHead([
+          'کاور محافظ کیس ایرپاد',
+          'گلس محافظ لنز دوربین',
+          'قاب محافظ گوشی',
+        ])
+      ) {
+        if (!replaceHead('قاب\\s*ایرپاد', 'کاور محافظ کیس ایرپاد')) {
+          if (!replaceHead('محافظ\\s*لنز(?:\\s*دوربین)?', 'گلس محافظ لنز دوربین')) {
+            replaceHead('قاب(?:\\s*موبایل|\\s*گوشی)?', 'قاب محافظ گوشی');
+          }
         }
       }
     } else if (category.slug === 'screen-protector') {
-      replaceHead('گلس', 'گلس محافظ صفحه نمایش');
+      if (!hasCanonicalHead(['گلس محافظ صفحه نمایش'])) {
+        replaceHead('گلس', 'گلس محافظ صفحه نمایش');
+      }
     } else if (category.slug === 'smartwatch') {
-      if (!replaceHead('ساعت\\s*هوشمند', 'ساعت هوشمند بلوتوثی')) {
-        replaceHead('بند\\s*ساعت', 'بند ساعت هوشمند');
+      if (!hasCanonicalHead(['ساعت هوشمند بلوتوثی', 'بند ساعت هوشمند', 'بند سیلیکونی اپل واچ', 'بند فلزی اپل واچ'])) {
+        if (!replaceHead('ساعت\\s*هوشمند', 'ساعت هوشمند بلوتوثی')) {
+          if (!replaceHead('بند\\s*سیلیکونی\\s*ساعت\\s*هوشمند(?:\\s*WATCH)?', 'بند سیلیکونی اپل واچ')) {
+            if (!replaceHead('بند\\s*فلزی\\s*ساعت\\s*هوشمند(?:\\s*WATCH)?', 'بند فلزی اپل واچ')) {
+              replaceHead('بند\\s*ساعت', 'بند ساعت هوشمند');
+            }
+          }
+        }
       }
     } else if (category.slug === 'powerbank') {
-      replaceHead('پاوربانک(?:\\s*فست\\s*شارژ)?', 'پاوربانک فست‌شارژ');
+      if (!hasCanonicalHead(['پاوربانک فست‌شارژ'])) {
+        replaceHead('پاوربانک(?:\\s*فست\\s*شارژ|فست‌شارژ)?', 'پاوربانک فست‌شارژ');
+      }
     } else if (category.slug === 'flash-memory') {
-      if (!replaceHead('فلش', 'فلش مموری')) {
-        replaceHead('رم', 'کارت حافظه MicroSD');
+      if (!hasCanonicalHead(['فلش مموری', 'کارت حافظه MicroSD'])) {
+        if (!replaceHead('فلش', 'فلش مموری')) {
+          replaceHead('رم', 'کارت حافظه MicroSD');
+        }
       }
     } else if (category.slug === 'computer-accessories') {
-      if (!replaceHead('موس\\s*(?:بی\\s*سیم|بیسیم)', 'ماوس بی‌سیم اپتیکال')) {
-        if (!replaceHead('موس\\s*سیم\\s*دار', 'ماوس باسیم اپتیکال')) {
-          if (!replaceHead('کیبورد\\s*سیمی', 'کیبورد باسیم استاندارد')) {
-            replaceHead('کابل\\s*برق\\s*لپ\\s*تاپ', 'کابل تغذیه برق لپ‌تاپ');
+      if (
+        !hasCanonicalHead([
+          'ماوس بی‌سیم اپتیکال',
+          'ماوس باسیم اپتیکال',
+          'کیبورد باسیم استاندارد',
+          'کیبورد و صفحه‌کلید',
+          'کابل تغذیه برق لپ‌تاپ',
+          'کابل شبکه LAN',
+        ])
+      ) {
+        if (!replaceHead('موس\\s*(?:بی\\s*سیم|بیسیم)', 'ماوس بی‌سیم اپتیکال')) {
+          if (!replaceHead('موس\\s*سیم\\s*دار', 'ماوس باسیم اپتیکال')) {
+            if (!replaceHead('کیبورد\\s*سیمی', 'کیبورد باسیم استاندارد')) {
+              if (!replaceHead('صفحه\\s*کلید', 'کیبورد و صفحه‌کلید')) {
+                if (!replaceHead('کابل\\s*برق\\s*لپ\\s*تاپ', 'کابل تغذیه برق لپ‌تاپ')) {
+                  replaceHead('کابل\\s*شبکه', 'کابل شبکه LAN');
+                }
+              }
+            }
           }
         }
       }
     } else if (category.slug === 'gaming') {
-      if (!replaceHead('دسته\\s*بازی', 'دسته بازی و گیم‌پد')) {
-        if (!replaceHead('موس\\s*گیم(?:ینگ)?(?:\\s*سیم\\s*دار)?', 'ماوس گیمینگ حرفه‌ای')) {
-          replaceHead('کیبورد\\s*گیمینگ(?:\\s*سیمی)?', 'کیبورد گیمینگ حرفه‌ای');
+      if (!hasCanonicalHead(['دسته بازی و گیم‌پد', 'ماوس گیمینگ حرفه‌ای', 'کیبورد گیمینگ حرفه‌ای'])) {
+        if (!replaceHead('دسته\\s*بازی', 'دسته بازی و گیم‌پد')) {
+          if (!replaceHead('موس\\s*گیم(?:ینگ)?(?:\\s*سیم\\s*دار)?', 'ماوس گیمینگ حرفه‌ای')) {
+            replaceHead('کیبورد\\s*گیمینگ(?:\\s*سیمی)?', 'کیبورد گیمینگ حرفه‌ای');
+          }
         }
       }
     } else if (category.slug === 'holders') {
-      if (/^آهن\s*ربا$/.test(text)) {
-        text = 'پلیت و آهنربای مگنتی هولدر موبایل';
-      } else if (!replaceHead('هولدر', 'هولدر نگهدارنده موبایل')) {
-        if (!replaceHead('استند', 'استند و پایه نگهدارنده')) {
-          replaceHead('مونوپاد', 'مونوپاد و پایه سلفی');
+      if (
+        !hasCanonicalHead([
+          'پلیت و آهنربای مگنتی هولدر موبایل',
+          'هولدر نگهدارنده موبایل',
+          'استند و پایه نگهدارنده',
+          'مونوپاد و پایه سلفی',
+          'گیمبال لرزشگیر موبایل',
+        ])
+      ) {
+        if (/^آهن\s*ربا$/.test(text)) {
+          text = 'پلیت و آهنربای مگنتی هولدر موبایل';
+        } else if (!replaceHead('گیمبال\\s*و\\s*پایه\\s*نگهدارنده\\s*لرزشگیر', 'گیمبال لرزشگیر موبایل')) {
+          if (!replaceHead('هولدر', 'هولدر نگهدارنده موبایل')) {
+            if (!replaceHead('استند', 'استند و پایه نگهدارنده')) {
+              replaceHead('مونوپاد', 'مونوپاد و پایه سلفی');
+            }
+          }
         }
       }
     } else if (category.slug === 'batteries') {
-      if (/^شارژر\s*(\d+)\s*تایی/.test(text)) {
-        text = text.replace(/^شارژر\s*(\d+)\s*تایی/, 'دستگاه شارژر باتری $1 خانه');
-      } else if (!replaceHead('باتری\\s*نیم\\s*قلم(?:ی)?', 'باتری نیم‌قلمی')) {
-        replaceHead('باتری\\s*قلم(?:ی)?', 'باتری قلمی');
+      if (!hasCanonicalHead(['دستگاه شارژر باتری', 'باتری نیم‌قلمی', 'باتری قلمی'])) {
+        if (/^شارژر\s*(\d+)\s*تایی/.test(text)) {
+          text = text.replace(/^شارژر\s*(\d+)\s*تایی/, 'دستگاه شارژر باتری $1 خانه');
+        } else if (!replaceHead('دستگاه\\s*شارژر', 'دستگاه شارژر باتری')) {
+          if (!replaceHead('(?:باتری\\s*)?نیم\\s*قلم(?:ی)?', 'باتری نیم‌قلمی')) {
+            replaceHead('باتری\\s*قلم(?:ی)?', 'باتری قلمی');
+          }
+        }
       }
     } else if (category.slug === 'gadgets') {
-      if (!replaceHead('فندک\\s*الکترونیکی', 'فندک الکترونیکی شارژی')) {
-        if (!replaceHead('جا\\s*کارتی', 'جاکارتی مگنتی موبایل')) {
-          if (!replaceHead('بند\\s*آویز\\s*موبایل', 'بند آویز گردنی و مچی موبایل')) {
-            if (!replaceHead('آویز\\s*موبایل', 'آویز فانتزی موبایل')) {
-              if (!replaceHead('ماساژور', 'ماساژور برقی قابل‌حمل')) {
-                if (!replaceHead('برس\\s*گرد\\s*حرارتی', 'برس گرد حرارتی حالت‌دهنده مو')) {
-                  if (!replaceHead('برس\\s*حرارتی', 'برس حرارتی صاف‌کننده مو')) {
-                    if (!replaceHead('سشوار', 'سشوار خانگی و سالنی')) {
-                      if (!replaceHead('چراغ\\s*قوه', 'چراغ‌قوه LED پرنور')) {
-                        if (!replaceHead('چراغ\\s*اضطراری', 'چراغ شارژی و اضطراری')) {
-                          replaceHead('آبمیوه\\s*گیری', 'مخلوط‌کن و آبمیوه‌گیری شارژی');
+      if (
+        !hasCanonicalHead([
+          'فندک الکترونیکی شارژی',
+          'جاکارتی مگنتی موبایل',
+          'بند آویز گردنی و مچی موبایل',
+          'آویز فانتزی موبایل',
+          'کاور محافظ آداپتور شارژر',
+          'ماساژور برقی قابل‌حمل',
+          'برس گرد حرارتی حالت‌دهنده مو',
+          'برس حرارتی صاف‌کننده مو',
+          'سشوار خانگی و سالنی',
+          'چراغ‌قوه LED پرنور',
+          'چراغ پیشانی و هدلایت',
+          'چراغ شارژی و اضطراری',
+          'مخلوط‌کن و آبمیوه‌گیری شارژی',
+        ])
+      ) {
+        if (!replaceHead('فندک\\s*الکترونیکی', 'فندک الکترونیکی شارژی')) {
+          if (!replaceHead('جا\\s*کارتی', 'جاکارتی مگنتی موبایل')) {
+            if (!replaceHead('بند\\s*آویز\\s*موبایل', 'بند آویز گردنی و مچی موبایل')) {
+              if (!replaceHead('آویز\\s*موبایل', 'آویز فانتزی موبایل')) {
+                if (!replaceHead('محافظ\\s*شارژر', 'کاور محافظ آداپتور شارژر')) {
+                  if (!replaceHead('ماساژور', 'ماساژور برقی قابل‌حمل')) {
+                    if (!replaceHead('برس\\s*گرد\\s*حرارتی', 'برس گرد حرارتی حالت‌دهنده مو')) {
+                      if (!replaceHead('برس\\s*حرارتی', 'برس حرارتی صاف‌کننده مو')) {
+                        if (!replaceHead('سشوار', 'سشوار خانگی و سالنی')) {
+                          if (!replaceHead('چراغ\\s*قوه', 'چراغ‌قوه LED پرنور')) {
+                            if (!replaceHead('هدلایت', 'چراغ پیشانی و هدلایت')) {
+                              if (!replaceHead('چراغ\\s*اضطراری', 'چراغ شارژی و اضطراری')) {
+                                replaceHead('آبمیوه\\s*گیری|بطری\\s*مخلوط\\s*کن', 'مخلوط‌کن و آبمیوه‌گیری شارژی');
+                              }
+                            }
+                          }
                         }
                       }
                     }
@@ -1239,11 +1416,6 @@ export function buildUserFriendlyProductNames(
       .replace(/\s{2,}/g, ' ')
       .trim()
   );
-
-  // Guarantee 100% distinctness from raw Sepidar string
-  if (normalizeTaxonomyText(text) === normalizeTaxonomyText(rawClean)) {
-    text = `${text} استاندارد`;
-  }
 
   const nameEn = buildCleanEnglishName(product, extracted, category);
   return { name: text, nameEn };
@@ -1566,15 +1738,26 @@ export function enrichProductRecord(
   const resolvedCategory = resolveSmartProductCategory(product.name, product.nameEn, product.category);
   const categoryName = resolvedCategory.name;
 
-  const extracted = extractTechnicalAttributes(product, resolvedCategory);
-  const resolvedBrand = /بدون\s*آرم\s*اپل/.test(product.name)
+  const initialExtracted = extractTechnicalAttributes(product, resolvedCategory);
+  const initialBrand = /بدون\s*آرم\s*اپل/.test(product.name)
     ? null
-    : extracted.brandName ?? (product.brand ? cleanPersianText(product.brand) : null);
+    : initialExtracted.brandName ?? (product.brand ? cleanPersianText(product.brand) : null);
 
-  const friendly = buildUserFriendlyProductNames(product, extracted, resolvedCategory);
+  const friendly = buildUserFriendlyProductNames(
+    { ...product, brand: initialBrand },
+    initialExtracted,
+    resolvedCategory
+  );
   const finalName = product.seoLocked ? product.name : friendly.name;
   const finalNameEn = product.seoLocked && product.nameEn ? product.nameEn : friendly.nameEn;
   const finalCategory = product.seoLocked ? product.category : categoryName;
+
+  // Re-extract specs from canonicalized names so repeat cron passes produce 100% identical output
+  const extracted = extractTechnicalAttributes(
+    { ...product, name: finalName, nameEn: finalNameEn, category: finalCategory, brand: initialBrand },
+    resolvedCategory
+  );
+  const resolvedBrand = initialBrand ?? extracted.brandName;
 
   const specifications = buildSpecifications(product, extracted, finalCategory);
   const { features, tags } = buildFeaturesAndTags(
