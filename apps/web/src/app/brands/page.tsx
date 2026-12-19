@@ -8,10 +8,15 @@ import { getStoreBrands } from '@/lib/data/repository';
 import { breadcrumbJsonLd, JsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'برندهای فروشگاه',
-  description: 'مشاهده برندهای گجت و لوازم جانبی در تکنو خان و مرور محصولات سامسونگ، الدی‌انو، ارلدام، هیسکا، مک‌دودو و دیگر برندها.',
+  title: 'برندهای معتبر لوازم جانبی موبایل و گجت اورجینال',
+  description:
+    'مشاهده لیست برندهای معتبر لوازم جانبی و گجت در تکنو خان؛ خرید مستقیم محصولات سامسونگ، اپل، شیائومی، الدینیو، مک‌دودو، هیسکا، ارلدام و سلبریت با تضمین اصالت و قیمت روز.',
   alternates: { canonical: '/brands' },
-  openGraph: { title: 'برندهای فروشگاه تکنو خان', description: 'محصولات برند موردنظر را با ضمانت اصالت و مشخصات روشن مرور کنید.', url: '/brands' },
+  openGraph: {
+    title: 'برندهای رسمی گجت و لوازم جانبی | تکنو خان',
+    description: 'مرور و مقایسه محصولات برندهای برتر دیجیتال با ضمانت سلامت و اصالت کالا.',
+    url: '/brands',
+  },
 };
 
 export default async function BrandsPage() {

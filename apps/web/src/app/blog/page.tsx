@@ -5,9 +5,9 @@ import { breadcrumbJsonLd, JsonLd } from '@/lib/seo';
 import { absoluteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'مجله تکنو خان | راهنمای خرید گجت و لوازم جانبی دیجیتال',
+  title: 'مجله تخصصی و راهنمای خرید گجت و لوازم جانبی موبایل',
   description:
-    'مقاله‌های تخصصی و راهنمای خرید شارژر سریع، کابل گوشی، هدفون و ایرپاد، پاوربانک، ساعت هوشمند، هولدر و فلش مموری در مجله تکنو خان.',
+    'مقالات تخصصی، مقایسه فنی و راهنمای خرید شارژر دیواری فست‌شارژ، کابل شارژ، ایرپاد، هدفون، پاوربانک، ساعت هوشمند و فلش مموری در مجله تکنو خان.',
   alternates: {
     canonical: '/blog',
     types: { 'application/rss+xml': '/blog/rss.xml' },

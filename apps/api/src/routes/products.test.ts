@@ -149,7 +149,7 @@ describe('productRoutes offline catalog', () => {
     assert.equal(response.statusCode, 200);
     const data = response.json().data as Array<{ id: string; nameFa: string; productCount: number }>;
     assert.equal(data[0]!.id, 'ldnio');
-    assert.equal(data[0]!.nameFa, 'الدی‌انو');
+    assert.equal(data[0]!.nameFa, 'الدینیو');
     assert.equal(data[0]!.productCount, 38);
     assert.equal(data.find((b) => b.id === 'no-name')?.nameFa, 'no-name');
   });

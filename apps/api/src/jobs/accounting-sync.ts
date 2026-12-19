@@ -37,22 +37,25 @@ async function runInBatches<T>(items: T[], batchSize: number, handler: (batch: T
 async function run() {
   const client = new SepidarClient();
   const items = await client.fetchItems();
+  if (items.length === 0) {
+    throw new Error('Sepidar returned 0 inventory items; aborting sync to protect existing catalog stock');
+  }
   const stocks =
     client.hasSeparateStockEndpoint() || items.some((i) => i.stock === undefined)
       ? await client.fetchStocks()
       : new Map<string, number>();
 
   // Preload all products in one query so unpriced or unmatched rows can also be zeroed out.
+  // Note: Sepidar is authoritative ONLY for price and stock. User-friendly product names,
+  // English subtitles, categories, and SEO metadata are never overwritten back to raw Sepidar values.
   const existingRows = await prisma.product.findMany({
     select: {
       id: true,
       slug: true,
       sku: true,
-      name: true,
       price: true,
       discountPrice: true,
       stock: true,
-      seoLocked: true,
       isActive: true,
     },
   });
@@ -71,7 +74,6 @@ async function run() {
     price: number;
     discountPrice: number | null;
     stock: number;
-    name: string;
   }> = [];
   let unchanged = 0;
   let pricedInSaleType = 0;
@@ -95,26 +97,26 @@ async function run() {
           slug: generatedSlug,
           sku: item.code,
           name: cleanName,
-          nameEn: cleanName.slice(0, 200),
+          nameEn: '',
           description: '',
-          descriptionEn: cleanName.slice(0, 200),
+          descriptionEn: '',
           shortDescription: null,
           category: cleanCategory,
           brand: null,
           price: hasValidPrice ? candidatePrice : 0,
           stock: hasValidPrice ? rawStock : 0,
           images: [],
-          tags: item.barcode ? [item.barcode] : [],
+          tags: [],
           isActive: false,
         },
         { minValidPrice: config.sepidar.minValidPrice, autoActivateReadyDrafts: false }
       );
-      // Draft: pre-enriched with SEO metadata, brand, and specs; activates once an image is added.
+      // Draft: pre-enriched with user-friendly name, clean category, SEO metadata, brand, and specs.
       toCreate.push({
         name: enrichedDraft.name,
-        nameEn: cleanName.slice(0, 200),
+        nameEn: enrichedDraft.nameEn,
         description: enrichedDraft.description,
-        descriptionEn: cleanName.slice(0, 200),
+        descriptionEn: enrichedDraft.nameEn,
         shortDescription: enrichedDraft.shortDescription,
         seoTitle: enrichedDraft.seoTitle,
         seoDescription: enrichedDraft.seoDescription,
@@ -122,7 +124,7 @@ async function run() {
         seoUpdatedAt: new Date(),
         price: hasValidPrice ? candidatePrice : 0,
         stock: hasValidPrice ? rawStock : 0,
-        category: cleanCategory,
+        category: enrichedDraft.category,
         brand: enrichedDraft.brand,
         sku: item.code,
         slug: generatedSlug,
@@ -142,7 +144,6 @@ async function run() {
       const nextPrice = hasValidPrice ? candidatePrice : existing.price;
       const nextDiscountPrice = null;
       const nextStock = hasValidPrice ? rawStock : 0;
-      const nextName = existing.seoLocked ? existing.name : cleanPersianText(item.name);
 
       if (!hasValidPrice && existing.stock > 0) {
         unpricedZeroed++;
@@ -151,8 +152,7 @@ async function run() {
       if (
         nextPrice === existing.price &&
         nextDiscountPrice === existing.discountPrice &&
-        nextStock === existing.stock &&
-        existing.name === nextName
+        nextStock === existing.stock
       ) {
         unchanged++;
         continue;
@@ -163,7 +163,6 @@ async function run() {
         price: nextPrice,
         discountPrice: nextDiscountPrice,
         stock: nextStock,
-        name: nextName,
       });
     }
   }
@@ -178,7 +177,6 @@ async function run() {
       price: row.price,
       discountPrice: null,
       stock: 0,
-      name: row.name,
     });
   }
 
@@ -195,7 +193,6 @@ async function run() {
               price: entry.price,
               discountPrice: entry.discountPrice,
               stock: entry.stock,
-              name: entry.name,
             },
           })
         )
@@ -205,7 +202,7 @@ async function run() {
     if (toCreate.length > 0 || toUpdate.length > 0) {
       await revalidateStorefront({
         tags: ['products', 'categories', 'brands'],
-        paths: ['/', '/shop', '/categories', '/brands', '/sitemap.xml'],
+        paths: ['/', '/shop', '/categories', '/brands', '/sitemap.xml', '/torob.xml', '/emalls.xml', '/merchant-feed.xml'],
       });
       const updatedIds = new Set(toUpdate.map((u) => u.id));
       const changedActivePaths = existingRows

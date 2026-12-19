@@ -41,6 +41,7 @@ export async function GET() {
     <title>${escapeXml(`مجله ${APP_NAME}`)}</title>
     <link>${escapeXml(`${base}/blog`)}</link>
     <atom:link href="${escapeXml(`${base}/blog/rss.xml`)}" rel="self" type="application/rss+xml" />
+    <atom:link href="https://pubsubhubbub.appspot.com/" rel="hub" />
     <description>راهنمای خرید گجت، لوازم جانبی موبایل و بررسی تخصصی فناوری در مجله تکنو خان</description>
     <language>fa-IR</language>
 ${items}
@@ -50,7 +51,7 @@ ${items}
   return new Response(xml, {
     headers: {
       'Content-Type': 'application/rss+xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=1800, stale-while-revalidate=3600',
+      'Cache-Control': 'public, max-age=1800, s-maxage=1800, stale-while-revalidate=3600',
     },
   });
 }

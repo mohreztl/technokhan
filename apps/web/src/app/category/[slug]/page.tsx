@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { ArrowLeft, BookOpen } from 'lucide-react';
-import { STORE_CATEGORIES, findStoreCategory } from '@technokhan/shared';
+import { ArrowLeft, Award, BookOpen, ChevronDown, HelpCircle, Layers } from 'lucide-react';
+import { STORE_CATEGORIES, findStoreCategory, toPersianDigits } from '@technokhan/shared';
 import { ShopClient } from '@/components/storefront/shop-client';
 import {
   getProducts,
@@ -13,6 +13,13 @@ import {
 } from '@/lib/data/repository';
 import { parseShopQuery, shopQueryToSearchParams, type ShopSearchParams } from '@/lib/shop-query';
 import { JsonLd, categoryPageJsonLd } from '@/lib/seo';
+import {
+  buildCategoryFaqItems,
+  clampMetaDescription,
+  clampMetaTitle,
+  extractActiveBrandsFromProducts,
+  getRelatedCategoriesForSlug,
+} from '@/lib/seo-linking';
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
@@ -38,18 +45,23 @@ export async function generateMetadata({ params, searchParams }: CategoryPagePro
     const name = decodeURIComponent(slug);
     const { data } = await getProducts({ category: name, limit: 1 });
     if (!data.pagination?.total) return { title: 'دسته‌بندی پیدا نشد', robots: { index: false, follow: false } };
-    const description = `خرید ${name} اورجینال از تکنو خان با ضمانت اصالت کالا، فیلتر برند و قیمت و ارسال سریع.`;
+    const description = clampMetaDescription(
+      `خرید ${name} اورجینال از تکنو خان با ضمانت اصالت کالا، قیمت روز، مقایسه مشخصات فنی و ارسال سریع.`
+    );
     return {
-      title: `خرید ${name} | قیمت و مشخصات`,
+      title: clampMetaTitle(`خرید ${name} | قیمت و مشخصات`),
       description,
       alternates: { canonical: `/category/${encodeURIComponent(name)}` },
       robots,
       openGraph: { title: `خرید ${name} | تکنو خان`, description, url: `/category/${encodeURIComponent(name)}` },
     };
   }
-  const description = `خرید ${category.name} اورجینال از تکنو خان؛ ${category.description} مشاهده قیمت روز، فیلتر برند و مقایسه مشخصات فنی.`;
+  const description = clampMetaDescription(
+    `خرید ${category.name} با قیمت روز، ضمانت سلامت و ارسال سریع؛ ${category.description}`
+  );
+  const title = clampMetaTitle(`خرید ${category.name} | قیمت روز و مدل‌های اصلی`);
   return {
-    title: `خرید ${category.name} | قیمت و مدل‌های اورجینال`,
+    title,
     description,
     keywords: [...category.keywords, 'گجت اورجینال', 'تکنو خان'],
     alternates: { canonical: `/category/${category.slug}` },
@@ -64,7 +76,7 @@ export async function generateMetadata({ params, searchParams }: CategoryPagePro
   };
 }
 
-/** Product category route backed by the store taxonomy, filter engine, and editorial internal links. */
+/** Product category route backed by the store taxonomy, filter engine, multi-hub internal links, and visible FAQ schema. */
 export default async function CategoryPage({ params, searchParams }: CategoryPageProps) {
   const [{ slug }, rawQuery] = await Promise.all([params, searchParams]);
   const decoded = decodeURIComponent(slug);
@@ -75,8 +87,11 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
     permanentRedirect(`/category/${category.slug}`);
   }
 
+  const parsedQuery = parseShopQuery(rawQuery);
+  const isCanonicalUnfiltered = shopQueryToSearchParams(parsedQuery) === '';
   const name = category?.name ?? decoded;
-  const query = { ...parseShopQuery(rawQuery), category: category?.slug ?? decoded };
+  const canonicalSlug = category?.slug ?? decoded;
+  const query = { ...parsedQuery, category: canonicalSlug };
   const [products, categories, brands, relatedArticles] = await Promise.all([
     getProducts(query),
     getStoreCategories(),
@@ -86,7 +101,19 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
 
   if (!category && !products.data.pagination?.total) notFound();
 
-  const lockedCategory = { id: category?.slug ?? decoded, name, description: category?.description };
+  const lockedCategory = { id: canonicalSlug, name, description: category?.description };
+  const activeBrands = extractActiveBrandsFromProducts(products.data.items, 8);
+  const siblingCategories = getRelatedCategoriesForSlug(canonicalSlug, 5);
+  const totalCount = products.data.pagination?.total ?? products.data.items.length;
+  const faqItems =
+    isCanonicalUnfiltered && category
+      ? buildCategoryFaqItems(
+          category,
+          activeBrands.map((b) => b.brand.nameFa),
+          totalCount
+        )
+      : undefined;
+
   return (
     <>
       <ShopClient
@@ -97,8 +124,74 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
         lockedCategory={lockedCategory}
       />
 
+      {/* Multi-Hub Internal Linking: Active Brands in Category + Complementary Sibling Categories */}
+      <section aria-labelledby="category-seo-hubs" className="container-custom pb-8">
+        <div className="grid gap-5 lg:grid-cols-2">
+          {activeBrands.length > 0 && (
+            <div className="rounded-3xl border border-border bg-card p-6">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <h2 id="category-seo-hubs" className="inline-flex items-center gap-2 text-base font-black text-foreground">
+                  <Award className="size-4 text-secondary" aria-hidden="true" />
+                  برندهای محبوب در دسته {name}
+                </h2>
+                <Link href="/brands" className="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:underline">
+                  همه برندها
+                  <ArrowLeft className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {activeBrands.map(({ brand, count }) => (
+                  <Link
+                    key={brand.id}
+                    href={`/brand/${brand.id}`}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-secondary/60 hover:text-secondary"
+                  >
+                    <span>{brand.nameFa}</span>
+                    <span className="text-[11px] text-muted-foreground" dir="ltr">
+                      ({brand.name})
+                    </span>
+                    {count > 1 && (
+                      <span className="rounded-md bg-secondary/10 px-1.5 py-0.5 text-[10px] font-bold text-secondary tabular-nums">
+                        {toPersianDigits(count)}
+                      </span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {siblingCategories.length > 0 && (
+            <div className="rounded-3xl border border-border bg-card p-6">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <h2 className="inline-flex items-center gap-2 text-base font-black text-foreground">
+                  <Layers className="size-4 text-secondary" aria-hidden="true" />
+                  دسته‌بندی‌های مکمل {name}
+                </h2>
+                <Link href="/categories" className="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:underline">
+                  همه دسته‌ها
+                  <ArrowLeft className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {siblingCategories.map((sibling) => (
+                  <Link
+                    key={sibling.slug}
+                    href={`/category/${sibling.slug}`}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-secondary/60 hover:text-secondary"
+                  >
+                    <span>خرید {sibling.name}</span>
+                    <ArrowLeft className="size-3 text-muted-foreground" aria-hidden="true" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
       {relatedArticles.length > 0 && (
-        <section aria-labelledby="category-buying-guides" className="container-custom pb-12">
+        <section aria-labelledby="category-buying-guides" className="container-custom pb-8">
           <div className="rounded-3xl border border-border bg-card p-6 sm:p-8">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -141,7 +234,31 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
         </section>
       )}
 
-      <JsonLd data={categoryPageJsonLd(lockedCategory, products.data.items)} />
+      {faqItems && faqItems.length > 0 && (
+        <section aria-labelledby="category-faq-heading" className="container-custom pb-12">
+          <div className="rounded-3xl border border-border bg-card p-6 sm:p-8">
+            <h2 id="category-faq-heading" className="inline-flex items-center gap-2 text-lg font-black text-foreground">
+              <HelpCircle className="size-5 text-secondary" aria-hidden="true" />
+              سوالات متداول خرید {name}
+            </h2>
+            <div className="mt-4 divide-y divide-border">
+              {faqItems.map((item) => (
+                <details key={item.id} className="group py-3.5 first:pt-0 last:pb-0">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-foreground">
+                    <span>{item.question}</span>
+                    <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <p className="mt-2.5 text-xs leading-7 text-muted-foreground sm:text-sm">
+                    {item.answer}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <JsonLd data={categoryPageJsonLd(lockedCategory, products.data.items, faqItems)} />
     </>
   );
 }

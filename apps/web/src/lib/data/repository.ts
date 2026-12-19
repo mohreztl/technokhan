@@ -39,6 +39,16 @@ export interface Sourced<T> {
 
 const REVALIDATE = 300;
 const SERVER_TIMEOUT = 2500;
+const RUNTIME_TTL_MS = 5 * 60 * 1000;
+
+let allProductsRuntimeCache: { expiresAt: number; value: Sourced<Product[]> } | null = null;
+const articlesRuntimeCache = new Map<string, { expiresAt: number; value: Article[] }>();
+
+/** Clears the in-process XML/sitemap catalog cache on `/api/revalidate`. */
+export function clearRuntimeCatalogCache(): void {
+  allProductsRuntimeCache = null;
+  articlesRuntimeCache.clear();
+}
 
 /**
  * Strips heavy detail-only columns (`description`, `descriptionEn`, `specifications`,
@@ -93,19 +103,30 @@ export function getProducts(q: ProductListQuery = {}): Promise<Sourced<PagedList
 
 /** Fetches all active products across API pages (falls back to bundled catalog). */
 export const getAllProducts = cache(async (maxPages = 20): Promise<Sourced<Product[]>> => {
+  if (maxPages === 20 && allProductsRuntimeCache && allProductsRuntimeCache.expiresAt > Date.now()) {
+    return allProductsRuntimeCache.value;
+  }
   const first = await getProducts({ page: 1, limit: 100 });
   if (first.source !== 'api') {
     return { data: first.data.items, source: 'local' };
   }
   const totalPages = Math.min(first.data.pagination.totalPages, maxPages);
   if (totalPages <= 1) {
-    return { data: first.data.items, source: 'api' };
+    const single = { data: first.data.items, source: 'api' as const };
+    if (maxPages === 20) {
+      allProductsRuntimeCache = { expiresAt: Date.now() + RUNTIME_TTL_MS, value: single };
+    }
+    return single;
   }
   const rest = await Promise.all(
     Array.from({ length: totalPages - 1 }, (_, i) => getProducts({ page: i + 2, limit: 100 }))
   );
   const items = [...first.data.items, ...rest.flatMap((page) => (page.source === 'api' ? page.data.items : []))];
-  return { data: items, source: 'api' };
+  const full = { data: items, source: 'api' as const };
+  if (maxPages === 20) {
+    allProductsRuntimeCache = { expiresAt: Date.now() + RUNTIME_TTL_MS, value: full };
+  }
+  return full;
 });
 
 export const getProduct = cache(async (id: string): Promise<Sourced<Product> | null> => {
@@ -161,10 +182,19 @@ export const getStoreBrands = cache(async (): Promise<StoreBrandInfo[]> => {
 });
 
 const getArticlesByKey = cache(async (serializedOptions: string): Promise<Article[]> => {
+  const hit = articlesRuntimeCache.get(serializedOptions);
+  if (hit && hit.expiresAt > Date.now()) return hit.value;
+
   const options = JSON.parse(serializedOptions) as { category?: string; search?: string; limit?: number };
   if (!isDemoMode()) {
     const result = await apiFetch<Article[]>(`/articles${buildQuery(options as Record<string, unknown>)}`, { auth: false, timeoutMs: SERVER_TIMEOUT, next: { revalidate: REVALIDATE, tags: ['articles'] } });
-    if (result.ok && Array.isArray(result.data)) return result.data;
+    if (result.ok && Array.isArray(result.data)) {
+      articlesRuntimeCache.set(serializedOptions, {
+        expiresAt: Date.now() + RUNTIME_TTL_MS,
+        value: result.data,
+      });
+      return result.data;
+    }
   }
   const search = options.search?.toLocaleLowerCase('fa');
   return sortedArticles()

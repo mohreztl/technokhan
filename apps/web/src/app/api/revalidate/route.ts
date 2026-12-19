@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';
+import { clearRuntimeCatalogCache } from '@/lib/data/repository';
 
 function expectedSecret(): string {
   if (process.env.REVALIDATE_SECRET) return process.env.REVALIDATE_SECRET;
@@ -38,6 +39,7 @@ export async function POST(request: NextRequest) {
   const tags = Array.isArray(body.tags) ? body.tags.filter((t) => typeof t === 'string' && t.length > 0) : [];
   const paths = Array.isArray(body.paths) ? body.paths.filter((p) => typeof p === 'string' && p.startsWith('/')) : [];
 
+  clearRuntimeCatalogCache();
   for (const tag of tags) {
     revalidateTag(tag, 'max');
   }

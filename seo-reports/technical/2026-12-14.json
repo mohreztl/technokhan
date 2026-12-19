@@ -1,0 +1,352 @@
+{
+  "auditedAt": "2026-12-14T15:40:34.692Z",
+  "tehranDate": "2026-12-14",
+  "siteUrl": "https://technokhan.com",
+  "score": 100,
+  "previousRunDate": "2026-12-13",
+  "deltas": {
+    "score": 0,
+    "sitemapUrls": 4,
+    "torobProducts": 0,
+    "sitemapTtfbMs": -206
+  },
+  "redirects": [
+    {
+      "name": "www -> apex 301",
+      "status": 301,
+      "location": "https://technokhan.com/shop",
+      "ok": true
+    },
+    {
+      "name": "Legacy WordPress root post -> /blog/<slug>",
+      "status": 308,
+      "location": "/blog/which-is-the-best-power-bank",
+      "ok": true
+    },
+    {
+      "name": "Legacy WooCommerce /product-category/* -> /category/*",
+      "status": 308,
+      "location": "/category/chargers",
+      "ok": true
+    },
+    {
+      "name": "Raw Sepidar Arabic category -> canonical Latin slug",
+      "status": 308,
+      "location": "/category/flash-memory",
+      "ok": true
+    }
+  ],
+  "robots": {
+    "status": 200,
+    "blocksQueryStrings": false,
+    "hasSitemapDirective": true
+  },
+  "indexNow": {
+    "status": 200,
+    "validKey": true
+  },
+  "geo": {
+    "llmsTxtStatus": 404,
+    "llmsTxtLive": false
+  },
+  "sitemaps": {
+    "sitemapXml": {
+      "status": 200,
+      "urls": 590,
+      "staticPages": 11,
+      "categories": 19,
+      "brands": 35,
+      "products": 487,
+      "posts": 38,
+      "percentEncodedCategories": 0,
+      "ttfbMs": 728
+    },
+    "sitemapIndex": {
+      "status": 200,
+      "sitemaps": 1,
+      "ttfbMs": 689
+    }
+  },
+  "feeds": {
+    "torob": {
+      "status": 200,
+      "totalProducts": 487,
+      "inStock": 26,
+      "outOfStock": 461,
+      "discounted": 0,
+      "uniqueBrands": 35,
+      "minPriceToman": 28750,
+      "medianPriceToman": 857500,
+      "maxPriceToman": 14300000,
+      "topBrands": [
+        {
+          "brand": "Samsung",
+          "count": 57
+        },
+        {
+          "brand": "LDNIO",
+          "count": 56
+        },
+        {
+          "brand": "Celebrat",
+          "count": 29
+        },
+        {
+          "brand": "Hiska",
+          "count": 29
+        },
+        {
+          "brand": "UltraSur",
+          "count": 24
+        },
+        {
+          "brand": "Earldom",
+          "count": 22
+        },
+        {
+          "brand": "ProOne",
+          "count": 16
+        },
+        {
+          "brand": "Mcdodo",
+          "count": 15
+        },
+        {
+          "brand": "Grand",
+          "count": 14
+        },
+        {
+          "brand": "Apple",
+          "count": 9
+        },
+        {
+          "brand": "Buku",
+          "count": 9
+        },
+        {
+          "brand": "Philips",
+          "count": 9
+        }
+      ],
+      "ttfbMs": 953
+    },
+    "emalls": {
+      "status": 200,
+      "totalProducts": 487,
+      "ttfbMs": 995
+    },
+    "googleMerchant": {
+      "status": 200,
+      "itemsCount": 487,
+      "ttfbMs": 771
+    },
+    "blogRss": {
+      "status": 200,
+      "itemsCount": 38,
+      "hasWebSubHub": false,
+      "ttfbMs": 798
+    }
+  },
+  "pages": [
+    {
+      "label": "Homepage",
+      "url": "https://technokhan.com/",
+      "status": 200,
+      "ttfbMs": 648,
+      "hasH1": true,
+      "titleLength": 63,
+      "metaDescriptionLength": 150,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 0,
+      "internalLinks": {
+        "totalAnchors": 83,
+        "uniquePaths": 47,
+        "categoryLinks": 10,
+        "brandLinks": 14,
+        "productLinks": 4,
+        "blogLinks": 3
+      },
+      "jsonLdTypes": [
+        "Store",
+        "PostalAddress",
+        "GeoCoordinates",
+        "OpeningHoursSpecification",
+        "OnlineStore",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction"
+      ],
+      "hasShippingDetails": false,
+      "hasShippingRate": false,
+      "hasDeliveryTime": false,
+      "hasReturnPolicy": false,
+      "hasAdditionalProperty": false
+    },
+    {
+      "label": "Sample Category",
+      "url": "https://technokhan.com/category/cables-chargers",
+      "status": 200,
+      "ttfbMs": 864,
+      "hasH1": true,
+      "titleLength": 54,
+      "metaDescriptionLength": 194,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com/category/cables-chargers",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 0,
+      "internalLinks": {
+        "totalAnchors": 87,
+        "uniquePaths": 50,
+        "categoryLinks": 19,
+        "brandLinks": 0,
+        "productLinks": 12,
+        "blogLinks": 3
+      },
+      "jsonLdTypes": [
+        "CollectionPage",
+        "ItemList",
+        "ListItem",
+        "BreadcrumbList",
+        "OnlineStore",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction"
+      ],
+      "hasShippingDetails": false,
+      "hasShippingRate": false,
+      "hasDeliveryTime": false,
+      "hasReturnPolicy": false,
+      "hasAdditionalProperty": false
+    },
+    {
+      "label": "Sample Brand",
+      "url": "https://technokhan.com/brand/samsung",
+      "status": 200,
+      "ttfbMs": 808,
+      "hasH1": true,
+      "titleLength": 41,
+      "metaDescriptionLength": 121,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com/brand/samsung",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 0,
+      "internalLinks": {
+        "totalAnchors": 87,
+        "uniquePaths": 50,
+        "categoryLinks": 19,
+        "brandLinks": 0,
+        "productLinks": 12,
+        "blogLinks": 3
+      },
+      "jsonLdTypes": [
+        "ItemList",
+        "ListItem",
+        "BreadcrumbList",
+        "OnlineStore",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction"
+      ],
+      "hasShippingDetails": false,
+      "hasShippingRate": false,
+      "hasDeliveryTime": false,
+      "hasReturnPolicy": false,
+      "hasAdditionalProperty": false
+    },
+    {
+      "label": "Sample Product",
+      "url": "https://technokhan.com/product/12130004",
+      "status": 200,
+      "ttfbMs": 660,
+      "hasH1": true,
+      "titleLength": 72,
+      "metaDescriptionLength": 129,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com/product/12130004",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 0,
+      "internalLinks": {
+        "totalAnchors": 39,
+        "uniquePaths": 30,
+        "categoryLinks": 11,
+        "brandLinks": 1,
+        "productLinks": 0,
+        "blogLinks": 3
+      },
+      "jsonLdTypes": [
+        "OnlineStore",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction",
+        "Product",
+        "Brand",
+        "PropertyValue",
+        "Offer",
+        "OfferShippingDetails",
+        "DefinedRegion",
+        "MerchantReturnPolicy",
+        "BreadcrumbList",
+        "ListItem"
+      ],
+      "hasShippingDetails": true,
+      "hasShippingRate": false,
+      "hasDeliveryTime": false,
+      "hasReturnPolicy": true,
+      "hasAdditionalProperty": true
+    },
+    {
+      "label": "Sample Blog Post",
+      "url": "https://technokhan.com/blog/buying-guide-gadgets",
+      "status": 200,
+      "ttfbMs": 679,
+      "hasH1": true,
+      "titleLength": 75,
+      "metaDescriptionLength": 151,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com/blog/buying-guide-gadgets",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 0,
+      "internalLinks": {
+        "totalAnchors": 55,
+        "uniquePaths": 36,
+        "categoryLinks": 11,
+        "brandLinks": 0,
+        "productLinks": 6,
+        "blogLinks": 3
+      },
+      "jsonLdTypes": [
+        "Article",
+        "Person",
+        "WebPage",
+        "BreadcrumbList",
+        "ListItem",
+        "FAQPage",
+        "Question",
+        "Answer",
+        "OnlineStore",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction"
+      ],
+      "hasShippingDetails": false,
+      "hasShippingRate": false,
+      "hasDeliveryTime": false,
+      "hasReturnPolicy": false,
+      "hasAdditionalProperty": false
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

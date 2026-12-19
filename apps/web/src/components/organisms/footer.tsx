@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { ShieldCheck, Truck, RotateCcw, Headphones } from 'lucide-react';
-import { type SiteSettings } from '@technokhan/shared';
+import { findStoreBrand, findStoreCategory, type SiteSettings } from '@technokhan/shared';
 import { BrandLogo } from '@/components/ui/brand-logo';
 import { apiFetch } from '@/lib/api/client';
+import { TOP_SEO_BRAND_IDS, TOP_SEO_CATEGORY_SLUGS } from '@/lib/seo-linking';
 
 const guarantees = [
   { icon: ShieldCheck, title: 'ضمانت اصالت', text: 'سریال و منشأ کالا بررسی می‌شود' },
@@ -59,7 +60,47 @@ export function Footer({ licenses = {} }: { licenses?: FooterLicenses }) {
         </div>
         <FooterLinks title="فروشگاه" links={[['همه محصولات', '/shop'], ['دسته‌بندی‌ها', '/categories'], ['برندها', '/brands'], ['پیشنهادهای تخفیف‌دار', '/shop?deals=true'], ['مقایسه محصولات', '/compare'], ['علاقه‌مندی‌ها', '/wishlist']]} />
         <FooterLinks title="راهنما" links={[['مجله تکنو', '/blog'], ['سوالات متداول', '/faq'], ['پیگیری سفارش', '/track'], ['تماس با ما', '/contact']]} />
-        <FooterLinks title="تکنو خان" links={[['درباره ما', '/about'], ['دیزاین سیستم', '/design-system'], ['حریم خصوصی', '/privacy'], ['شرایط استفاده', '/terms']]} />
+        <FooterLinks title="تکنو خان" links={[['درباره ما', '/about'], ['خبرخوان مجله (RSS)', '/blog/rss.xml'], ['حریم خصوصی', '/privacy'], ['شرایط استفاده', '/terms']]} />
+      </div>
+      <div className="container-custom border-t border-border py-6">
+        <div className="grid gap-5 md:grid-cols-2">
+          <nav aria-label="دسته‌بندی‌های پرفروش">
+            <h2 className="mb-2.5 text-xs font-bold text-foreground">دسته‌بندی‌های پرفروش</h2>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              {TOP_SEO_CATEGORY_SLUGS.map((slug) => {
+                const cat = findStoreCategory(slug);
+                if (!cat) return null;
+                return (
+                  <Link
+                    key={cat.slug}
+                    href={`/category/${cat.slug}`}
+                    className="inline-flex min-h-11 items-center transition-colors hover:text-foreground"
+                  >
+                    {cat.name}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+          <nav aria-label="برندهای محبوب">
+            <h2 className="mb-2.5 text-xs font-bold text-foreground">برندهای محبوب</h2>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              {TOP_SEO_BRAND_IDS.map((id) => {
+                const brand = findStoreBrand(id);
+                if (!brand) return null;
+                return (
+                  <Link
+                    key={brand.id}
+                    href={`/brand/${brand.id}`}
+                    className="inline-flex min-h-11 items-center transition-colors hover:text-foreground"
+                  >
+                    {brand.nameFa} ({brand.name})
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+        </div>
       </div>
       <div className="container-custom">
         <LicenseBadges licenses={licenses} />

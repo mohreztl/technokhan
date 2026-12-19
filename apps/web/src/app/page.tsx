@@ -4,10 +4,18 @@ import { getArticles, getProducts, getStoreBrands, toCardProduct } from '@/lib/d
 import { JsonLd, localBusinessJsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'تکنو خان | خرید گجت هوشمند، شارژر، هدفون و لوازم جانبی اورجینال',
+  title: {
+    absolute: 'تکنو خان | خرید لوازم جانبی موبایل، شارژر فست‌شارژ و گجت هوشمند',
+  },
   description:
-    'فروشگاه تخصصی گجت‌های هوشمند، کابل و شارژر سریع، هندزفری و ایرپاد، پاوربانک، ساعت هوشمند، فلش مموری و لوازم جانبی دیجیتال با تضمین اصالت و ارسال سریع.',
+    'خرید اینترنتی لوازم جانبی موبایل و گجت هوشمند از تکنو خان؛ آداپتور شارژر فست‌شارژ، کابل تایپ‌سی و آیفون، ایرپاد، هدفون، پاوربانک و ساعت هوشمند با قیمت روز و ضمانت اصالت.',
   alternates: { canonical: '/' },
+  openGraph: {
+    title: 'تکنو خان | فروشگاه تخصصی گجت هوشمند و لوازم جانبی موبایل',
+    description:
+      'بررسی مشخصات فنی و خرید شارژر سریع، کابل شارژ، هندزفری بلوتوثی، پاوربانک و اکسسوری دیجیتال با قیمت روز و ارسال سریع.',
+    url: '/',
+  },
 };
 
 /** Persian storefront landing page with server-loaded catalog, editorial content and LocalBusiness schema. */

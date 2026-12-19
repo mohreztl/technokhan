@@ -50,3 +50,27 @@ test('describes the gadget store rather than an automotive business', async () =
   assert.equal(graph['@type'], 'Store');
   assert.ok((graph.image as string[]).every((image) => !image.includes('workshop')));
 });
+
+test('includes complete Merchant shippingRate, deliveryTime, and brandPageJsonLd', async () => {
+  const seo = await import('./seo');
+  const linking = await import('./seo-linking');
+  const product = PRODUCTS[0]!;
+  const prodGraph = seo.productJsonLd(product, 'https://technokhan.com/product/test');
+  const offers = prodGraph.offers as { shippingDetails: { shippingRate: { currency: string }; deliveryTime: unknown } };
+  assert.equal(offers.shippingDetails.shippingRate.currency, 'IRR');
+  assert.ok(offers.shippingDetails.deliveryTime);
+
+  const brandGraphs = seo.brandPageJsonLd(
+    { id: 'samsung', name: 'Samsung', nameFa: 'سامسونگ', description: 'محصولات سامسونگ' },
+    [product],
+    linking.buildBrandFaqItems({ id: 'samsung', name: 'Samsung', nameFa: 'سامسونگ' }, ['کابل و شارژر'], 12)
+  );
+  assert.equal(brandGraphs[0]?.['@type'], 'CollectionPage');
+  assert.equal(brandGraphs[1]?.['@type'], 'BreadcrumbList');
+  assert.equal(brandGraphs[2]?.['@type'], 'FAQPage');
+
+  const siblings = linking.getRelatedCategoriesForSlug('cables-chargers', 4);
+  assert.equal(siblings.length, 4);
+  assert.ok(siblings.every((c) => c.slug !== 'cables-chargers'));
+  assert.ok(linking.clampMetaDescription('الف '.repeat(100), 156).length <= 156);
+});

@@ -1,6 +1,6 @@
-# برنامه جامع اتوماسیون سئو و رشد ارگانیک تکنو خان (TechnoKhan B2C SEO Program)
+# برنامه جامع اتوماسیون سئو، لینک‌سازی و رشد ارگانیک تکنو خان (TechnoKhan 360° B2C SEO Program)
 
-## ۱. مشخصات زیرساخت و دارایی‌ها
+## ۱. مشخصات زیرساخت، فیدها و دارایی‌های سئو
 - **دامنه اصلی فروشگاه**: `https://technokhan.com`
 - **داشبورد مدیریت سئو و اتوماسیون**: `https://technokhan.com/admin/seo`
 - **سرور API**: `https://technokhan.com/api/v1` (پروکسی داخلی Caddy به Fastify پورت `5000`)
@@ -8,29 +8,40 @@
 - **دارایی Google Search Console**: `sc-domain:technokhan.com` (متصل به پراپرتی GA4)
 - **کلید IndexNow**: `https://technokhan.com/94034k8fhd2026technokhanindexnow.txt`
 - **نقشه‌های سایت**:
-  - `https://technokhan.com/sitemap.xml` (شامل صفحات اصلی، ۲۰ دسته‌بندی استاندارد لاتین، برندها، محصولات فعال و ۳۴+ مقاله مجله)
+  - `https://technokhan.com/sitemap.xml` (شامل ۱۱ صفحه اصلی، ۲۰ دسته‌بندی استاندارد لاتین، ۳۵+ هاب برند، محصولات فعال و ۳۸+ مقاله مجله)
   - `https://technokhan.com/sitemap_index.xml` (سازگار با ساختار قدیمی وردپرس در Search Console)
-- **فیدهای زنده مارکت‌پلیس و خبرخوان**:
+- **فیدهای زنده مارکت‌پلیس، خبرخوان و هوش مصنوعی (GEO / AI Search)**:
   - ترب: `https://technokhan.com/torob.xml`
   - ایمالز: `https://technokhan.com/emalls.xml`
-  - گوگل مرچنت: `https://technokhan.com/merchant-feed.xml`
-  - فید RSS مجله: `https://technokhan.com/blog/rss.xml`
+  - گوگل مرچنت (Free Listings): `https://technokhan.com/merchant-feed.xml`
+  - فید RSS مجله (مجهز به Google WebSub Hub): `https://technokhan.com/blog/rss.xml`
+  - نمایه‌ساز هوش مصنوعی (GEO / AEO): `https://technokhan.com/llms.txt` و `https://technokhan.com/llms-full.txt`
 
-## ۲. لایه‌های اتوماسیون سئو (بدون نیاز به LLM خارجی)
+## ۲. معماری گراف لینک‌سازی داخلی (Multi-Hub Internal Linking Architecture)
+- **صفحه اصلی (`/`)**: لینک مستقیم ۱ کلیکی به تمام ۲۰ دسته‌بندی استاندارد (`/category/*`)، ۱۴+ برند شاخص (`/brand/*`) و آخرین راهنماهای خرید مجله (`/blog/*`).
+- **فوتر سراسری سایت (`Footer`)**: توزیع اعتبار دامنه به ۱۲ دسته‌بندی پرفروش و ۱۵ برند پرتعداد کاتالوگ (بدون هدررفت لینک روی مسیرهای `noindex` مانند `/design-system`).
+- **صفحات دسته‌بندی (`/category/[slug]`)**: لینک‌سازی افقی به ۵ دسته‌بندی مکمل (`CATEGORY_CLUSTER_LINKS`) + برندهای فعال همان دسته + مقالات راهنمای خرید مرتبط + نمایش بصری سوالات متداول (`FAQPage`).
+- **صفحات برند (`/brand/[slug]`)**: لینک‌سازی به دسته‌بندی‌های فعال همان برند + ۸ برند هم‌رده جایگزین + مقالات مرتبط + اسکیمای `CollectionPage` + `Brand` + `FAQPage`.
+- **صفحات محصول (`/product/[slug]`)**: مسیر راهنمای کامل (`خانه > فروشگاه > دسته‌بندی > برند > محصول`) + نوار مسیرهای مرتبط دسته/برند/دسته‌های مکمل + جایگزین‌های موجود هنگام اتمام موجودی + اسکیمای کامل `Product` (`OfferShippingDetails` با `shippingRate` و `deliveryTime`، `MerchantReturnPolicy` و `PropertyValue`).
+- **صفحات مقاله مجله (`/blog/[slug]`)**: نمایش بصری سوالات متداول (`<details>`) منطبق بر اسکیمای `FAQPage` + باکس دسته‌بندی‌ها و برندهای مرتبط + کارت محصولات موجود مرتبط.
+
+## ۳. لایه‌های اتوماسیون سئو (بدون نیاز به کلید LLM خارجی)
 1. **موتور سرور-ساید Fastify (`apps/api/src/services/seo/*` + همگام‌ساز سپیدار)**:
-   - اجرای خودکار هر ۶ ساعت توسط زمان‌بند داخلی بک‌اند (`scheduler.ts`) + اجرای خودکار بلافاصله پس از سینک روزانه سپیدار در ساعت `04:00` بامداد (`/opt/ariya/scripts/sepidar-daily-sync.sh`).
-   - استخراج هوشمند برند، کد مدل، توان (وات)، ظرفیت میلی‌آمپرساعت و گیگابایت، نوع رابط (`Type-C`, `Lightning`, `HDMI`, `AUX`, `USB 3.1`, `Bluetooth`)، طول کابل، جنس روکش و سازگاری دستگاه‌ها.
-   - تولید خودکار `seoTitle`، `seoDescription`، توضیحات تخصصی چندپاراگرافی، جدول مشخصات فنی (`PropertyValue` در اسکیمای `Product`) و محافظت از عنوان و متا در برابر بازنویسی سپیدار.
-   - فعال‌سازی خودکار پیش‌نویس‌های موجود سپیدار به‌شرط داشتن تصویر معتبر و عبور از چک‌لیست کیفیت سئو (`seoScore >= 75`).
-   - تولید و بروزرسانی خودکار راهنماهای خرید داده‌محور مجله (`/blog/buying-guide-*`) همراه با اسکیمای `FAQPage` و لینک‌سازی داخلی دوطرفه با محصولات و دسته‌بندی‌ها.
-   - نگهبان ریدایرکت `301` (`SeoRedirect`) هنگام تغییر اسلاگ + پشتیبانی کامل از مسیرهای قدیمی وردپرس/ووکامرس و ارسال آنی به `IndexNow` + پاک‌سازی کش ISR (`/api/revalidate`).
-2. **اتوماسیون‌های زمان‌بندی‌شده بومی Antigravity**:
-   - **`TechnoKhan Technical SEO Audit`** (`technokhan-seo-tech`): هر دوشنبه و پنجشنبه ساعت ۱۰:۰۰ صبح (`Asia/Tehran`)، ممیزی کامل سلامت تکنیکال، ریدایرکت‌های ۳۰۱/۳۰۸، نقشه‌های سایت، فیدهای ترب/ایمالز/مرچنت/RSS، تگ GA4، TTFB و اسکیماهای JSON-LD با اجرای `node scripts/seo-audit.mjs` و ذخیره گزارش در `seo-reports/technical/YYYY-MM-DD.md`.
-   - **`TechnoKhan Weekly SEO & Content Program`** (`technokhan-seo-content`): هر چهارشنبه ساعت ۱۰:۳۰ صبح (`Asia/Tehran`)، تحلیل نتایج زنده گوگل (SERP) و شکاف رقبا در کلمات کلیدی خرده‌فروشی گجت و لوازم جانبی، تولید گزارش هفتگی رشد سئو در `seo-reports/weekly/YYYY-MM-DD.md` و نگارش ۱ مقاله جامع راهنمای خرید و مقایسه ۱۵۰۰+ کلمه‌ای در `seo-reports/content/YYYY-MM-DD-<english-slug>.md`.
+   - اجرای خودکار هر ۶ ساعت توسط زمان‌بند داخلی بک‌اند (`scheduler.ts`) + اجرای خودکار بلافاصله پس از سینک روزانه سپیدار در ساعت `04:00` بامداد.
+   - استخراج هوشمند برند، کد مدل، توان (وات)، ظرفیت، نوع رابط، طول کابل و سازگاری دستگاه‌ها و تولید خودکار `seoTitle`، `seoDescription`، جدول مشخصات `PropertyValue` و فعال‌سازی پیش‌نویس‌های واجد تصویر (`seoScore >= 75`).
+   - تولید و بروزرسانی خودکار راهنماهای خرید مجله (`/blog/buying-guide-*`) همراه با اسکیمای `FAQPage` و لینک‌سازی دوطرفه.
+   - نگهبان ریدایرکت `301` (`SeoRedirect`)، ارسال دسته‌جمعی کل مسیرها (شامل `/category/*` و `/brand/*`) به `IndexNow`، پینگ آنی `WebSub` (`pubsubhubbub.appspot.com`) و پاک‌سازی کش ISR و کش حافظه فیدهای XML (`/api/revalidate`).
+2. **اسکریپت‌های خط فرمان سئو (`scripts/`)**:
+   - `node scripts/seo-audit.mjs` (و `--json`): ممیزی زنده سلامت تکنیکال، دلتای خودکار نسبت به اجرای قبل، تحلیل موجودی و برندهای فید ترب، ممیزی گراف لینک‌سازی داخلی، بررسی `/llms.txt` و ذخیره اسنپ‌شات در `seo-reports/technical/`.
+   - `node scripts/seo-syndicate.mjs` (و `--dry-run` / `--json`): ارسال زنده تمام URLهای `/sitemap.xml` به روتر جهانی `IndexNow` و `Yandex` + پینگ زنده `WebSub` گوگل برای `/blog/rss.xml` و `/merchant-feed.xml` با ثبت لاگ در `seo-reports/offpage/syndication-log.json`.
+   - `node scripts/publish-article.mjs --all --json` (یا `--file <path>` / `--latest`): انتشار خودکار و Idempotent مقالات `seo-reports/content/*.md` روی سایت زنده (`https://technokhan.com/blog/<slug>`) از طریق API ادمین (`.env.automation`) همراه با پاک‌سازی کش ISR، پینگ آنی `IndexNow` و `WebSub` و تایید وضعیت HTTP `200`.
+3. **اتوماسیون‌های زمان‌بندی‌شده بومی Antigravity**:
+   - **`TechnoKhan Technical SEO Audit`** (`technokhan-seo-tech`): هر دوشنبه و پنجشنبه ساعت ۱۰:۰۰ صبح (`Asia/Tehran`)، اجرای هم‌زمان ممیزی تکنیکال (`seo-audit.mjs`)، ممیزی گراف لینک‌سازی داخلی و تحلیل موجودی فیدها، ارسال آنی URLهای جدید به `IndexNow` و `WebSub` (`seo-syndicate.mjs`)، پایش سریع وضعیت ایندکس دامنه در گوگل (`site:technokhan.com`) و ذخیره گزارش غنی در `seo-reports/technical/YYYY-MM-DD.md`.
+   - **`TechnoKhan Weekly SEO & Content Program`** (`technokhan-seo-content`): هر چهارشنبه ساعت ۱۰:۳۰ صبح (`Asia/Tehran`)، پایش کامل رتبه‌های SERP در ۵ خوشه کلیدی، تحلیل شکاف رقبا (`digikala`, `torob`, `emalls`, `janebi`, `kalatik`, `masterkala`, `technosun` و ...)، تحلیل تبدیل کاتالوگ، تولید گزارش جامع هفتگی در `seo-reports/weekly/YYYY-MM-DD.md`، نگارش ۱ مقاله ستونی ۱۶۰۰+ کلمه‌ای در `seo-reports/content/YYYY-MM-DD-<slug>.md`، انتشار مستقیم و خودکار مقاله در وبسایت (`publish-article.mjs`) و بروزرسانی بسته‌های بازنشر بک‌لینک رایگان (ویرگول/لینکدین با Canonical) در `seo-reports/offpage/`.
 
-## ۳. استراتژی کلمات کلیدی هدف (خوشه‌های B2C خرده‌فروشی)
+## ۴. استراتژی کلمات کلیدی هدف (خوشه‌های B2C خرده‌فروشی)
 - **خوشه ۱ — شارژ و کابل اورجینال**: خرید شارژر فست شارژ سامسونگ و آیفون، خرید کابل تایپ سی و دوسر Type-C، خرید کابل شارژ آیفون کنفی، خرید شارژر فندکی خودرو و چندراهی برق USB دار.
 - **خوشه ۲ — صوتی و مکالمه**: خرید هندزفری بلوتوثی و ایرپاد، خرید هدفون بی‌سیم نویزکنسلینگ، خرید هندزفری سیم‌دار تایپ سی و سوزنی، خرید اسپیکر بلوتوثی قابل حمل.
 - **خوشه ۳ — انرژی همراه و باتری**: خرید پاوربانک فست شارژ ۱۰ و ۲۰ هزار میلی‌آمپر، خرید پاوربانک مگ‌سیف، خرید باتری قلمی و نیم‌قلم آلکالاین.
 - **خوشه ۴ — گجت پوشیدنی، نگهدارنده و ذخیره‌سازی**: خرید ساعت هوشمند مکالمه‌دار، خرید هولدر موبایل خودرویی و رومیزی، خرید فلش مموری ۳۲ و ۶۴ گیگ USB 3.1 و کارت حافظه، خرید مبدل OTG و هاب تایپ سی.
-- **خوشه ۵ — برندهای کلیدی فروشگاه**: Samsung, Apple, Xiaomi, LDNIO, Earldom, Hiska, UltraSur, ProOne, Mcdodo, XO, Grand, Allison, SanDisk, Philips, HP, Buku, Haino Teko.
+- **خوشه ۵ — برندهای کلیدی و پرتعداد فروشگاه**: Samsung (57), LDNIO (56), Celebrat (29), Hiska (29), UltraSur (24), Earldom (22), ProOne (16), Mcdodo (15), Grand (14), Apple (9), Buku (9), Philips (9), SanDisk, Xiaomi, XO, Allison, HP, Haino Teko.

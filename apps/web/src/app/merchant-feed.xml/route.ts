@@ -66,7 +66,7 @@ export async function GET() {
   return new Response(toMerchantXml(products, base), {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=900, stale-while-revalidate=3600',
+      'Cache-Control': 'public, max-age=900, s-maxage=900, stale-while-revalidate=3600',
     },
   });
 }

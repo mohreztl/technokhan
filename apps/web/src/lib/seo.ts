@@ -10,6 +10,7 @@ import {
   findStoreBrand,
   findStoreCategory,
   PRODUCT_CATEGORY_LABELS,
+  SHIPPING,
   SOCIAL_MEDIA,
   effectivePrice,
   type Article,
@@ -46,17 +47,26 @@ function ratingOf(entity: Pick<Product, 'rating' | 'reviewCount'>) {
 export function getShopMetadata(params: ShopSearchParams): Metadata {
   const index = shopQueryToSearchParams(parseShopQuery(params)) === '';
   return {
-    title: 'فروشگاه گجت و لوازم جانبی',
-    description: 'خرید گجت هوشمند، شارژر، هدفون، پاوربانک و تجهیزات دیجیتال اورجینال با فیلتر برند، قیمت، تخفیف، امتیاز و مشخصات فنی.',
-    keywords: ['فروشگاه گجت', 'خرید لوازم جانبی', 'شارژر', 'هدفون', 'پاوربانک', 'تکنو خان'],
+    title: 'خرید لوازم جانبی موبایل، شارژر، کابل و گجت اورجینال',
+    description:
+      'لیست قیمت روز و خرید آنلاین شارژر دیواری فست‌شارژ، کابل تایپ‌سی و لایتنینگ، ایرپاد، هدفون، پاوربانک و گجت هوشمند با فیلتر برند، مشخصات فنی و ارسال سریع در تکنو خان.',
+    keywords: ['خرید لوازم جانبی موبایل', 'فروشگاه گجت هوشمند', 'خرید شارژر فست شارژ', 'کابل تایپ سی', 'پاوربانک', 'ایرپاد', 'تکنو خان'],
     alternates: { canonical: '/shop' },
     robots: {
       index,
       follow: true,
       googleBot: { index, follow: true, 'max-video-preview': -1, 'max-image-preview': 'large', 'max-snippet': -1 },
     },
-    openGraph: { title: 'فروشگاه گجت و لوازم جانبی | تکنو خان', description: 'جستجو، فیلتر و مقایسه گجت‌های اورجینال با گارانتی و ارسال قابل رهگیری.', url: '/shop' },
-    twitter: { card: 'summary_large_image', title: 'فروشگاه تکنو خان', description: 'گجت درست را با فیلترهای دقیق پیدا کنید.' },
+    openGraph: {
+      title: 'خرید لوازم جانبی موبایل و گجت اورجینال | تکنو خان',
+      description: 'جستجو، فیلتر تخصصی و مقایسه لوازم جانبی و گجت‌های دیجیتال با ضمانت سلامت و ارسال سریع.',
+      url: '/shop',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: 'فروشگاه اینترنتی تکنو خان',
+      description: 'خرید هوشمندانه گجت و لوازم جانبی موبایل با قیمت روز و مشخصات فنی دقیق.',
+    },
   };
 }
 
@@ -66,11 +76,20 @@ export function organizationJsonLd(): JsonLdData {
     '@type': 'OnlineStore',
     '@id': ORGANIZATION_ID(),
     name: APP_NAME,
-    alternateName: APP_NAME_EN,
+    alternateName: [APP_NAME_EN, 'فروشگاه اینترنتی تکنو خان', 'TechnoKhan Iran'],
     url: absoluteUrl('/'),
     logo: absoluteUrl('/images/logo.svg'),
     description: APP_DESCRIPTION,
     email: CONTACT.email,
+    areaServed: { '@type': 'Country', name: 'IR' },
+    knowsAbout: [
+      'گجت هوشمند',
+      'لوازم جانبی موبایل اورجینال',
+      'شارژر فست شارژ و کابل تایپ سی',
+      'هدفون، هندزفری و ایرپاد',
+      'پاوربانک و شارژر همراه',
+      'ساعت هوشمند و لوازم جانبی کامپیوتر',
+    ],
     sameAs: Object.values(SOCIAL_MEDIA),
     contactPoint: [
       {
@@ -186,7 +205,17 @@ export function productJsonLd(product: Product, url: string): JsonLdData {
       seller: { '@id': ORGANIZATION_ID() },
       shippingDetails: {
         '@type': 'OfferShippingDetails',
+        shippingRate: {
+          '@type': 'MonetaryAmount',
+          value: price >= SHIPPING.freeThreshold ? 0 : tomanToRial(SHIPPING.cost),
+          currency: 'IRR',
+        },
         shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IR' },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+          transitTime: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 4, unitCode: 'DAY' },
+        },
       },
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy',
@@ -194,6 +223,7 @@ export function productJsonLd(product: Product, url: string): JsonLdData {
         returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
         merchantReturnDays: 7,
         returnMethod: 'https://schema.org/ReturnByMail',
+        returnFees: 'https://schema.org/FreeReturn',
       },
     },
   };
@@ -234,14 +264,20 @@ export function productListJsonLd(products: Product[], path: string, name: strin
   };
 }
 
-export function categoryPageJsonLd(category: { id: string; name: string; description?: string }, products: Product[]): JsonLdData[] {
-  return [
+export function categoryPageJsonLd(
+  category: { id: string; name: string; description?: string },
+  products: Product[],
+  faqItems?: FaqItem[]
+): JsonLdData[] {
+  const graphs: JsonLdData[] = [
     {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: category.name,
       description: category.description,
+      inLanguage: 'fa-IR',
       url: absoluteUrl(`/category/${category.id}`),
+      isPartOf: { '@id': ORGANIZATION_ID() },
       mainEntity: productListJsonLd(products, `/category/${category.id}`, category.name),
     },
     breadcrumbJsonLd([
@@ -250,6 +286,45 @@ export function categoryPageJsonLd(category: { id: string; name: string; descrip
       { name: category.name, href: `/category/${category.id}` },
     ]),
   ];
+  if (faqItems && faqItems.length > 0) {
+    graphs.push(faqJsonLd(faqItems));
+  }
+  return graphs;
+}
+
+export function brandPageJsonLd(
+  brand: { id: string; name: string; nameFa: string; logo?: string; description?: string },
+  products: Product[],
+  faqItems?: FaqItem[]
+): JsonLdData[] {
+  const path = `/brand/${encodeURIComponent(brand.id)}`;
+  const graphs: JsonLdData[] = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: `محصولات ${brand.nameFa} (${brand.name})`,
+      description: brand.description,
+      inLanguage: 'fa-IR',
+      url: absoluteUrl(path),
+      about: {
+        '@type': 'Brand',
+        name: brand.name,
+        alternateName: brand.nameFa,
+        url: absoluteUrl(path),
+        ...(brand.logo ? { logo: toAbsolute(brand.logo) } : {}),
+      },
+      mainEntity: productListJsonLd(products, path, `محصولات ${brand.nameFa}`),
+    },
+    breadcrumbJsonLd([
+      { name: 'خانه', href: '/' },
+      { name: 'برندها', href: '/brands' },
+      { name: brand.nameFa, href: path },
+    ]),
+  ];
+  if (faqItems && faqItems.length > 0) {
+    graphs.push(faqJsonLd(faqItems));
+  }
+  return graphs;
 }
 
 /**

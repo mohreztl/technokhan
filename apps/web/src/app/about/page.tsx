@@ -8,8 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { SectionHeader } from '@/components/storefront/section-header';
 
 export const metadata: Metadata = {
-  title: 'درباره تکنو خان',
-  description: 'تکنو خان فروشگاه مستقل گجت و لوازم جانبی دیجیتال است؛ انتخاب محدود، اطلاعات روشن و ضمانت اصالت.',
+  title: 'درباره ما؛ تخصص، تضمین اصالت و راهنمای انتخاب دقیق',
+  description:
+    'آشنایی با فروشگاه اینترنتی تکنو خان؛ مرجع تخصصی بررسی و خرید لوازم جانبی موبایل و گجت‌های هوشمند با مشخصات فنی شفاف، قیمت روز و ضمانت سلامت کالا.',
   alternates: { canonical: '/about' },
 };
 

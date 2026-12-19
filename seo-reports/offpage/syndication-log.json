@@ -1,0 +1,44 @@
+{
+  "executedAt": "2026-12-17T06:30:26.348Z",
+  "dryRun": false,
+  "siteUrl": "https://technokhan.com",
+  "keyValid": true,
+  "urlBreakdown": {
+    "total": 592,
+    "categories": 19,
+    "brands": 35,
+    "products": 487,
+    "blogPosts": 40,
+    "staticPages": 11
+  },
+  "indexNowEndpoints": [
+    {
+      "name": "IndexNow Global Router (Bing / DuckDuckGo / Yep / Seznam / Naver)",
+      "endpoint": "https://api.indexnow.org/indexnow",
+      "status": 200,
+      "accepted": true,
+      "urlsSubmitted": 592
+    },
+    {
+      "name": "Yandex IndexNow Endpoint",
+      "endpoint": "https://yandex.com/indexnow",
+      "status": 200,
+      "accepted": true,
+      "urlsSubmitted": 592
+    }
+  ],
+  "webSubPings": [
+    {
+      "hub": "https://pubsubhubbub.appspot.com/",
+      "feedUrl": "https://technokhan.com/blog/rss.xml",
+      "status": 204,
+      "accepted": true
+    },
+    {
+      "hub": "https://pubsubhubbub.appspot.com/",
+      "feedUrl": "https://technokhan.com/merchant-feed.xml",
+      "status": 204,
+      "accepted": true
+    }
+  ]
+}

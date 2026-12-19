@@ -60,7 +60,7 @@ export async function GET() {
   return new Response(toTorobXml(products, base), {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=600, stale-while-revalidate=3600',
+      'Cache-Control': 'public, max-age=600, s-maxage=600, stale-while-revalidate=3600',
     },
   });
 }

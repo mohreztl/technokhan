@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { ArrowLeft, BookOpen } from 'lucide-react';
-import { STORE_BRANDS, findStoreBrand } from '@technokhan/shared';
+import { ArrowLeft, Award, BookOpen, ChevronDown, HelpCircle, Layers } from 'lucide-react';
+import { STORE_BRANDS, findStoreBrand, toPersianDigits } from '@technokhan/shared';
 import { ShopClient } from '@/components/storefront/shop-client';
 import {
   getProducts,
@@ -12,7 +12,14 @@ import {
   toCardProduct,
 } from '@/lib/data/repository';
 import { parseShopQuery, shopQueryToSearchParams, type ShopSearchParams } from '@/lib/shop-query';
-import { JsonLd, breadcrumbJsonLd, productListJsonLd } from '@/lib/seo';
+import { JsonLd, brandPageJsonLd } from '@/lib/seo';
+import {
+  buildBrandFaqItems,
+  clampMetaDescription,
+  clampMetaTitle,
+  extractActiveCategoriesFromProducts,
+  getPeerBrands,
+} from '@/lib/seo-linking';
 
 interface BrandPageProps {
   params: Promise<{ slug: string }>;
@@ -38,18 +45,23 @@ export async function generateMetadata({ params, searchParams }: BrandPageProps)
     const name = decodeURIComponent(slug);
     const { data } = await getProducts({ brands: [name], limit: 1 });
     if (!data.pagination?.total) return { title: 'برند پیدا نشد', robots: { index: false, follow: false } };
-    const description = `خرید محصولات ${name} اورجینال از تکنو خان با ضمانت اصالت کالا و ارسال سریع.`;
+    const description = clampMetaDescription(
+      `خرید محصولات ${name} اورجینال از تکنو خان با ضمانت اصالت کالا، قیمت روز و ارسال سریع.`
+    );
     return {
-      title: `خرید محصولات ${name} | قیمت و لیست کالاها`,
+      title: clampMetaTitle(`خرید محصولات ${name} | قیمت و لیست کالاها`),
       description,
       alternates: { canonical: `/brand/${encodeURIComponent(name.toLowerCase())}` },
       robots,
       openGraph: { title: `خرید محصولات ${name} | تکنو خان`, description, url: `/brand/${encodeURIComponent(name.toLowerCase())}` },
     };
   }
-  const description = `خرید محصولات ${brand.nameFa} (${brand.name}) اورجینال از تکنو خان؛ جدیدترین کالاهای ${brand.nameFa} با ضمانت اصالت، قیمت روز و فیلتر دسته‌بندی.`;
+  const description = clampMetaDescription(
+    `لیست قیمت روز و خرید محصولات ${brand.nameFa} (${brand.name}) اورجینال در تکنو خان؛ مقایسه مشخصات فنی، ضمانت سلامت کالا و ارسال سریع به سراسر ایران.`
+  );
+  const title = clampMetaTitle(`خرید محصولات ${brand.nameFa} (${brand.name}) | لیست قیمت روز`);
   return {
-    title: `خرید محصولات ${brand.nameFa} (${brand.name})`,
+    title,
     description,
     keywords: [`خرید ${brand.nameFa}`, `محصولات ${brand.name}`, `نمایندگی ${brand.nameFa}`, 'تکنو خان'],
     alternates: { canonical: `/brand/${brand.id}` },
@@ -71,7 +83,7 @@ export async function generateMetadata({ params, searchParams }: BrandPageProps)
   };
 }
 
-/** Dedicated brand page: the full shop engine locked onto one brand + editorial links. */
+/** Dedicated brand page: the full shop engine locked onto one brand + category/peer-brand links + visible FAQ schema. */
 export default async function BrandPage({ params, searchParams }: BrandPageProps) {
   const [{ slug }, rawQuery] = await Promise.all([params, searchParams]);
   const decoded = decodeURIComponent(slug);
@@ -81,8 +93,11 @@ export default async function BrandPage({ params, searchParams }: BrandPageProps
     permanentRedirect(`/brand/${brand.id}`);
   }
 
+  const parsedQuery = parseShopQuery(rawQuery);
+  const isCanonicalUnfiltered = shopQueryToSearchParams(parsedQuery) === '';
   const brandName = brand?.name ?? decoded;
-  const query = { ...parseShopQuery(rawQuery), brands: [brandName] };
+  const canonicalBrandId = brand?.id ?? decoded.toLowerCase();
+  const query = { ...parsedQuery, brands: [brandName] };
   const [products, categories, brands, relatedArticles] = await Promise.all([
     getProducts(query),
     getStoreCategories(),
@@ -93,6 +108,20 @@ export default async function BrandPage({ params, searchParams }: BrandPageProps
   if (!brand && !products.data.pagination?.total) notFound();
 
   const displayName = brand?.nameFa ?? brandName;
+  const brandDescription = brand
+    ? `همه‌ی محصولات اورجینال ${brand.nameFa} (${brand.name}) با ضمانت اصالت کالا و مشخصات فنی شفاف.`
+    : `لیست محصولات اورجینال برند ${displayName} در فروشگاه تکنو خان.`;
+  const activeCategories = extractActiveCategoriesFromProducts(products.data.items, 8);
+  const peerBrands = getPeerBrands(canonicalBrandId, 8);
+  const totalCount = products.data.pagination?.total ?? products.data.items.length;
+  const faqItems = isCanonicalUnfiltered
+    ? buildBrandFaqItems(
+        { id: canonicalBrandId, name: brandName, nameFa: displayName, country: brand?.country },
+        activeCategories.map((c) => c.category.name),
+        totalCount
+      )
+    : undefined;
+
   return (
     <>
       <ShopClient
@@ -101,28 +130,91 @@ export default async function BrandPage({ params, searchParams }: BrandPageProps
         brands={brands}
         initialQuery={query}
         lockedBrand={{
-          id: brand?.id ?? decoded,
+          id: canonicalBrandId,
           name: `محصولات ${displayName}`,
           nameFa: displayName,
           logo: brand?.logo,
-          description: brand
-            ? `همه‌ی محصولات اورجینال ${brand.nameFa} (${brand.name}) با ضمانت اصالت کالا و مشخصات فنی شفاف.`
-            : undefined,
+          description: brandDescription,
         }}
       />
 
+      {/* Multi-Hub Internal Linking: Brand's Active Categories + Peer Brands */}
+      <section aria-labelledby="brand-seo-hubs" className="container-custom pb-8">
+        <div className="grid gap-5 lg:grid-cols-2">
+          {activeCategories.length > 0 && (
+            <div className="rounded-3xl border border-border bg-card p-6">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <h2 id="brand-seo-hubs" className="inline-flex items-center gap-2 text-base font-black text-foreground">
+                  <Layers className="size-4 text-secondary" aria-hidden="true" />
+                  دسته‌بندی‌های محصولات {displayName}
+                </h2>
+                <Link href="/categories" className="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:underline">
+                  همه دسته‌ها
+                  <ArrowLeft className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {activeCategories.map(({ category, count }) => (
+                  <Link
+                    key={category.slug}
+                    href={`/category/${category.slug}`}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-secondary/60 hover:text-secondary"
+                  >
+                    <span>{category.name}</span>
+                    {count > 1 && (
+                      <span className="rounded-md bg-secondary/10 px-1.5 py-0.5 text-[10px] font-bold text-secondary tabular-nums">
+                        {toPersianDigits(count)}
+                      </span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {peerBrands.length > 0 && (
+            <div className="rounded-3xl border border-border bg-card p-6">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <h2 className="inline-flex items-center gap-2 text-base font-black text-foreground">
+                  <Award className="size-4 text-secondary" aria-hidden="true" />
+                  سایر برندهای منتخب گجت و لوازم جانبی
+                </h2>
+                <Link href="/brands" className="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:underline">
+                  فهرست همه برندها
+                  <ArrowLeft className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {peerBrands.map((peer) => (
+                  <Link
+                    key={peer.id}
+                    href={`/brand/${peer.id}`}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-secondary/60 hover:text-secondary"
+                  >
+                    <span>{peer.nameFa}</span>
+                    <span className="text-[11px] text-muted-foreground" dir="ltr">
+                      ({peer.name})
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
       {relatedArticles.length > 0 && (
-        <section aria-labelledby="brand-related-guides" className="container-custom pb-12">
+        <section aria-labelledby="brand-related-guides" className="container-custom pb-8">
           <div className="rounded-3xl border border-border bg-card p-6 sm:p-8">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <h2 id="brand-related-guides" className="text-xl font-black text-foreground">
                 راهنماهای خرید مرتبط با محصولات {displayName}
               </h2>
               <Link
-                href="/categories"
+                href="/blog"
                 className="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:underline"
               >
-                مرور همه دسته‌بندی‌ها
+                همه مطالب مجله
                 <ArrowLeft className="size-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -150,19 +242,42 @@ export default async function BrandPage({ params, searchParams }: BrandPageProps
         </section>
       )}
 
+      {faqItems && faqItems.length > 0 && (
+        <section aria-labelledby="brand-faq-heading" className="container-custom pb-12">
+          <div className="rounded-3xl border border-border bg-card p-6 sm:p-8">
+            <h2 id="brand-faq-heading" className="inline-flex items-center gap-2 text-lg font-black text-foreground">
+              <HelpCircle className="size-5 text-secondary" aria-hidden="true" />
+              سوالات متداول خرید محصولات {displayName}
+            </h2>
+            <div className="mt-4 divide-y divide-border">
+              {faqItems.map((item) => (
+                <details key={item.id} className="group py-3.5 first:pt-0 last:pb-0">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-foreground">
+                    <span>{item.question}</span>
+                    <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <p className="mt-2.5 text-xs leading-7 text-muted-foreground sm:text-sm">
+                    {item.answer}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       <JsonLd
-        data={[
-          productListJsonLd(
-            products.data.items,
-            `/brand/${brand?.id ?? encodeURIComponent(decoded)}`,
-            `محصولات ${displayName}`
-          ),
-          breadcrumbJsonLd([
-            { name: 'خانه', href: '/' },
-            { name: 'برندها', href: '/brands' },
-            { name: displayName, href: `/brand/${brand?.id ?? encodeURIComponent(decoded)}` },
-          ]),
-        ]}
+        data={brandPageJsonLd(
+          {
+            id: canonicalBrandId,
+            name: brandName,
+            nameFa: displayName,
+            logo: brand?.logo,
+            description: brandDescription,
+          },
+          products.data.items,
+          faqItems
+        )}
       />
     </>
   );

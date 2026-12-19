@@ -11,6 +11,7 @@ import {
   toCardProduct,
 } from '@/lib/data/repository';
 import { JsonLd, productPageJsonLd } from '@/lib/seo';
+import { clampMetaDescription, clampMetaTitle } from '@/lib/seo-linking';
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -27,9 +28,11 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   if (!result) return { title: 'محصول پیدا نشد', robots: { index: false, follow: false } };
   const product = result.data;
   const canonicalPath = `/product/${product.slug ?? product.id}`;
-  const metaTitle = product.seoTitle || `خرید ${product.name}`;
-  const metaDescription =
-    product.seoDescription ?? product.shortDescription ?? product.description.slice(0, 160);
+  const metaTitle = clampMetaTitle(product.seoTitle || `خرید ${product.name}`, 60);
+  const metaDescription = clampMetaDescription(
+    product.seoDescription ?? product.shortDescription ?? product.description,
+    156
+  );
 
   return {
     title: metaTitle,

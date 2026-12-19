@@ -10,6 +10,7 @@ import { useCart } from '@/lib/store/cart-store';
 import { useWishlist } from '@/lib/store/wishlist-store';
 import { useCompare } from '@/lib/store/compare-store';
 import { recentProducts, useRecentlyViewed } from '@/lib/store/recently-viewed-store';
+import { getRelatedCategoriesForSlug } from '@/lib/seo-linking';
 import { cn } from '@/lib/utils';
 import { ProductGallery } from './product-gallery';
 import { ProductGrid } from './product-grid';
@@ -58,6 +59,10 @@ export function ProductDetailsClient({
   const categorySlug = categoryTax?.slug ?? encodeURIComponent(product.category);
   const categoryName = categoryTax?.name ?? product.category;
   const knownBrand = product.brand ? findStoreBrand(product.brand) : undefined;
+  const siblingCategories = React.useMemo(
+    () => (categoryTax ? getRelatedCategoriesForSlug(categoryTax.slug, 4) : []),
+    [categoryTax]
+  );
   const specs = React.useMemo(() => {
     const base = product.specifications ?? [];
     if (!product.sku || base.some((item) => item.label.includes('کد کالا') || item.label.toLowerCase() === 'sku')) {
@@ -68,7 +73,7 @@ export function ProductDetailsClient({
 
   return (
     <div className="container-custom pb-28 pt-5 sm:py-8 lg:pb-8">
-      <nav className="mb-5 flex items-center gap-2 text-xs text-muted-foreground" aria-label="مسیر صفحه"><Link href="/">خانه</Link><ChevronLeft className="size-3" aria-hidden="true" /><Link href={`/category/${categorySlug}`}>{categoryName}</Link><ChevronLeft className="size-3" aria-hidden="true" /><span className="line-clamp-1">{product.name}</span></nav>
+      <nav className="mb-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground" aria-label="مسیر صفحه"><Link href="/" className="hover:text-foreground">خانه</Link><ChevronLeft className="size-3" aria-hidden="true" /><Link href="/shop" className="hover:text-foreground">فروشگاه</Link><ChevronLeft className="size-3" aria-hidden="true" /><Link href={`/category/${categorySlug}`} className="hover:text-foreground">{categoryName}</Link>{knownBrand && (<><ChevronLeft className="size-3" aria-hidden="true" /><Link href={`/brand/${knownBrand.id}`} className="hover:text-foreground">{knownBrand.nameFa}</Link></>)}<ChevronLeft className="size-3" aria-hidden="true" /><span className="line-clamp-1">{product.name}</span></nav>
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
         <ProductGallery product={product} color={color} />
         <section aria-labelledby="product-title">
@@ -108,7 +113,12 @@ export function ProductDetailsClient({
             )
           )}
           <h1 id="product-title" className="mt-2 text-balance text-3xl font-black leading-tight sm:text-4xl">{product.name}</h1>
-          <p className="mt-2 text-sm text-muted-foreground" dir="ltr">{product.nameEn}</p>
+          {product.nameEn &&
+            product.nameEn !== product.name &&
+            !/^product-\d+$/i.test(product.nameEn.trim()) &&
+            !/%[0-9a-f]{2}/i.test(product.nameEn) && (
+              <p className="mt-2 text-sm text-muted-foreground" dir="ltr">{product.nameEn}</p>
+            )}
           <div className="mt-4"><RatingStars value={product.rating ?? 0} count={product.reviewCount} /></div>
           <p className="mt-5 max-w-xl text-sm leading-8 text-muted-foreground">{product.shortDescription ?? product.description}</p>
           {product.features && product.features.length > 0 && <ul className="mt-5 grid gap-2 sm:grid-cols-2">{product.features.slice(0, 4).map((feature) => <li key={feature} className="flex items-start gap-2 text-xs leading-6"><Check className="mt-1 size-3.5 shrink-0 text-secondary" aria-hidden="true" />{feature}</li>)}</ul>}
@@ -205,6 +215,38 @@ export function ProductDetailsClient({
         </section>
       )}
       {recentlyViewed.length > 0 && <section className="mt-14"><SectionHeader title="بازدیدهای اخیر" description="گجت‌هایی که پیش از این صفحه بررسی کرده‌اید." /><ProductGrid products={recentlyViewed} /></section>}
+
+      <section aria-labelledby="product-hub-links" className="mt-12 rounded-2xl border border-border bg-card p-5">
+        <h2 id="product-hub-links" className="text-sm font-black text-foreground">
+          مسیرهای مرتبط برای بررسی و خرید بیشتر
+        </h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link
+            href={`/category/${categorySlug}`}
+            className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-secondary/40 bg-secondary/10 px-3 py-1.5 text-xs font-bold text-foreground transition-colors hover:border-secondary"
+          >
+            همه مدل‌های {categoryName}
+            <ArrowLeft className="size-3" aria-hidden="true" />
+          </Link>
+          {knownBrand && (
+            <Link
+              href={`/brand/${knownBrand.id}`}
+              className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-secondary/60 hover:text-secondary"
+            >
+              محصولات برند {knownBrand.nameFa} ({knownBrand.name})
+            </Link>
+          )}
+          {siblingCategories.map((sibling) => (
+            <Link
+              key={sibling.slug}
+              href={`/category/${sibling.slug}`}
+              className="inline-flex min-h-9 items-center rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-secondary/60 hover:text-foreground"
+            >
+              خرید {sibling.name}
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex items-center gap-2.5 rounded-2xl border border-border/80 bg-background/95 p-3 shadow-panel backdrop-blur-xl lg:hidden">
         <PriceTag price={unitPrice * quantity} originalPrice={originalPrice ? originalPrice * quantity : undefined} size="sm" showDiscount={false} className="min-w-0 flex-1" />

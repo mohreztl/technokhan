@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Clock3, Tag } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Award, ChevronDown, Clock3, HelpCircle, Layers, Tag } from 'lucide-react';
 import {
   ARTICLES,
   ROUTES,
@@ -20,6 +20,12 @@ import {
 } from '@/lib/data/repository';
 import { absoluteUrl } from '@/lib/site';
 import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, type JsonLdData } from '@/lib/seo';
+import {
+  clampMetaDescription,
+  clampMetaTitle,
+  matchBrandsForArticle,
+  matchCategoriesForArticle,
+} from '@/lib/seo-linking';
 import { formatJalali } from '@/lib/jalali';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -44,8 +50,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!article) return { title: 'مقاله یافت نشد', robots: { index: false, follow: false } };
 
   const path = `${ROUTES.BLOG}/${article.slug}`;
-  const metaTitle = article.seoTitle || article.title;
-  const metaDesc = article.seoDescription || article.excerpt;
+  const metaTitle = clampMetaTitle(article.seoTitle || article.title, 60);
+  const metaDesc = clampMetaDescription(article.seoDescription || article.excerpt, 156);
 
   return {
     title: metaTitle,
@@ -102,8 +108,10 @@ export default async function ArticlePage({ params }: { params: Params }) {
     getRelatedArticlesForTopic([article.category, ...article.tags, article.title], 3, article.slug),
   ]);
 
-  const products =
-    explicitProducts.length > 0 ? explicitProducts : fallbackCatProducts;
+  const products = explicitProducts.length > 0 ? explicitProducts : fallbackCatProducts;
+  const textSignals = [article.title, article.excerpt, article.category, ...article.tags];
+  const linkedCategories = matchCategoriesForArticle(textSignals, products, matchedCategory?.slug, 4);
+  const linkedBrands = matchBrandsForArticle(textSignals, products, 6);
 
   const graphs: JsonLdData[] = [
     articleJsonLd(article, absoluteUrl(path)),
@@ -182,6 +190,40 @@ export default async function ArticlePage({ params }: { params: Params }) {
             <div className="min-w-0">
               <ArticleBody blocks={article.body} />
 
+              {/* Visible FAQ block matching FAQPage JSON-LD (Google Rich Results requirement) */}
+              {article.faq && article.faq.length > 0 && (
+                <section
+                  aria-labelledby="article-faq-heading"
+                  className="mt-10 rounded-3xl border border-border bg-card p-5 sm:p-7"
+                >
+                  <h2
+                    id="article-faq-heading"
+                    className="inline-flex items-center gap-2 text-lg font-black text-foreground"
+                  >
+                    <HelpCircle className="size-5 text-secondary" aria-hidden="true" />
+                    سوالات متداول این راهنما
+                  </h2>
+                  <div className="mt-4 divide-y divide-border">
+                    {article.faq.map((item, idx) => (
+                      <details
+                        key={item.id ?? `article-faq-${idx}`}
+                        open={idx === 0}
+                        className="group py-3.5 first:pt-0 last:pb-0"
+                      >
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-foreground">
+                          <span>{item.question}</span>
+                          <ChevronDown
+                            className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                            aria-hidden="true"
+                          />
+                        </summary>
+                        <p className="mt-2.5 text-sm leading-7 text-muted-foreground">{item.answer}</p>
+                      </details>
+                    ))}
+                  </div>
+                </section>
+              )}
+
               {matchedCategory && (
                 <div className="mt-8 flex flex-col items-start justify-between gap-3 rounded-2xl border border-secondary/30 bg-secondary/[0.06] p-5 sm:flex-row sm:items-center">
                   <div>
@@ -199,6 +241,55 @@ export default async function ArticlePage({ params }: { params: Params }) {
                     </Link>
                   </Button>
                 </div>
+              )}
+
+              {/* Hub Cross-Links: Categories + Brands relevant to this article */}
+              {(linkedCategories.length > 0 || linkedBrands.length > 0) && (
+                <section
+                  aria-labelledby="article-store-hubs"
+                  className="mt-8 rounded-2xl border border-border bg-card p-5"
+                >
+                  <h2 id="article-store-hubs" className="text-sm font-black text-foreground">
+                    دسته‌بندی‌ها و برندهای مرتبط در فروشگاه تکنو خان
+                  </h2>
+                  {linkedCategories.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                        <Layers className="size-3.5 text-secondary" aria-hidden="true" />
+                        دسته‌ها:
+                      </span>
+                      {linkedCategories.map((cat) => (
+                        <Link
+                          key={cat.slug}
+                          href={`/category/${cat.slug}`}
+                          className="inline-flex min-h-9 items-center rounded-xl border border-border bg-background px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-secondary/60 hover:text-secondary"
+                        >
+                          خرید {cat.name}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  {linkedBrands.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                        <Award className="size-3.5 text-secondary" aria-hidden="true" />
+                        برندها:
+                      </span>
+                      {linkedBrands.map((brand) => (
+                        <Link
+                          key={brand.id}
+                          href={`/brand/${brand.id}`}
+                          className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-border bg-background px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-secondary/60 hover:text-secondary"
+                        >
+                          <span>{brand.nameFa}</span>
+                          <span className="text-[11px] text-muted-foreground" dir="ltr">
+                            ({brand.name})
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </section>
               )}
 
               {article.tags.length > 0 && (

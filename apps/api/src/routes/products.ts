@@ -139,7 +139,7 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
     }
   });
 
-  // GET /products/categories/list
+  // GET /products/categories/list — always returns clean B2C taxonomy display names
   fastify.get('/categories/list', async (request, reply) => {
     try {
       const categories = await cachedCatalogRead('categories:list', TAXONOMY_CACHE_TTL_MS, async () => {
@@ -147,15 +147,18 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
           where: { isActive: true },
           select: { category: true },
           distinct: ['category'],
-          orderBy: { category: 'asc' },
         });
-        return rows.map((row) => row.category).filter(Boolean);
+        const mapped = rows
+          .map((row) => row.category)
+          .filter(Boolean)
+          .map((raw) => categoryForRawName(raw)?.name ?? raw);
+        return [...new Set(mapped)].sort((a, b) => a.localeCompare(b, 'fa'));
       });
       reply.header('Cache-Control', TAXONOMY_CACHE_CONTROL);
       return apiResponse.success(reply, categories);
     } catch (error) {
       logCatalogFallback(request, error);
-      const categories = Array.from(new Set(PRODUCTS.filter((product) => product.isActive !== false).map((product) => product.category))).sort((a, b) => a.localeCompare(b, 'fa'));
+      const categories = Array.from(new Set(PRODUCTS.filter((product) => product.isActive !== false).map((product) => categoryForRawName(product.category)?.name ?? product.category))).sort((a, b) => a.localeCompare(b, 'fa'));
       return apiResponse.success(reply, categories);
     }
   });

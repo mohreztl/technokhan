@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Award, ShieldCheck, Truck } from 'lucide-react';
 import {
   BRANDS,
+  STORE_CATEGORIES,
   findStoreBrand,
   toPersianDigits,
   type Article,
@@ -86,7 +87,28 @@ export function HomePage({ products, articles, brands }: HomePageProps) {
         </div>
       </section>
       <section className="deferred-section container-custom py-10"><GadgetFinder products={products} /></section>
-      <section className="deferred-section container-custom py-10 pb-16"><SectionHeader title="مجله تکنو خان" description="راهنماهای کوتاه و کاربردی برای خرید دقیق‌تر و استفاده بهتر از تجهیزات." href="/blog" linkLabel="همه مقالات" /><div className="grid gap-5 md:grid-cols-3">{articles.slice(0, 3).map((article) => <ArticleCard key={article.slug} article={article} />)}</div></section>
+      <section className="deferred-section container-custom py-10"><SectionHeader title="مجله تکنو خان" description="راهنماهای کوتاه و کاربردی برای خرید دقیق‌تر و استفاده بهتر از تجهیزات." href="/blog" linkLabel="همه مقالات" /><div className="grid gap-5 md:grid-cols-3">{articles.slice(0, 3).map((article) => <ArticleCard key={article.slug} article={article} />)}</div></section>
+      <section aria-labelledby="home-seo-clusters" className="deferred-section container-custom pb-16 pt-4">
+        <div className="rounded-3xl border border-border bg-card p-6 sm:p-8">
+          <h2 id="home-seo-clusters" className="text-base font-black text-foreground sm:text-lg">
+            دسترسی سریع به همه دسته‌بندی‌های گجت و لوازم جانبی اورجینال
+          </h2>
+          <p className="mt-1 text-xs leading-6 text-muted-foreground">
+            مقایسه قیمت، مشخصات فنی و ضمانت اصالت در ۲۰ گروه کالایی تخصصی تکنو خان:
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {STORE_CATEGORIES.map((category) => (
+              <Link
+                key={category.slug}
+                href={`/category/${category.slug}`}
+                className="inline-flex min-h-9 items-center rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-secondary/60 hover:text-secondary"
+              >
+                خرید {category.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
     </>
   );
 }

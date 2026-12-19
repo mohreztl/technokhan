@@ -1,6 +1,9 @@
 import type { Prisma } from '@prisma/client';
 import {
+  STORE_BRANDS,
+  STORE_CATEGORIES,
   categoryForRawName,
+  findStoreBrand,
   type SeoAutomationRunItem,
   type SeoHealthSummary,
   type SeoJobType,
@@ -20,7 +23,7 @@ import {
   syncExistingArticlesSeoAndLinks,
 } from './content-generator';
 import { syncWordPressLegacyRedirects } from './redirect-guard';
-import { revalidateStorefront, submitUrlsToIndexNow } from './indexing';
+import { pingWebSubHub, revalidateStorefront, submitUrlsToIndexNow } from './indexing';
 
 const WRITE_BATCH_SIZE = 25;
 
@@ -76,7 +79,8 @@ export async function runProductEnrichmentJob(
   options: { includeOutOfStockDrafts?: boolean } = {}
 ) {
   return recordRun('product_enrichment', trigger, async () => {
-    const where: Prisma.ProductWhereInput = options.includeOutOfStockDrafts
+    const includeAll = options.includeOutOfStockDrafts ?? true;
+    const where: Prisma.ProductWhereInput = includeAll
       ? {}
       : {
           OR: [{ isActive: true }, { isActive: false, stock: { gt: 0 } }],
@@ -87,7 +91,7 @@ export async function runProductEnrichmentJob(
       id: string;
       slug: string | null;
       data: Prisma.ProductUpdateInput;
-      activated: boolean;
+      willBeActive: boolean;
     }> = [];
 
     let activatedDrafts = 0;
@@ -110,9 +114,11 @@ export async function runProductEnrichmentJob(
       updates.push({
         id: row.id,
         slug: row.slug,
-        activated: enriched.shouldActivate,
+        willBeActive: row.isActive || enriched.shouldActivate,
         data: {
           name: enriched.name,
+          nameEn: enriched.nameEn,
+          category: enriched.category,
           shortDescription: enriched.shortDescription,
           description: enriched.description,
           seoTitle: enriched.seoTitle,
@@ -136,7 +142,7 @@ export async function runProductEnrichmentJob(
     }
 
     const changedPaths = updates
-      .filter((u) => u.activated || u.slug)
+      .filter((u) => u.willBeActive)
       .map((u) => `/product/${u.slug ?? u.id}`);
 
     if (updates.length > 0) {
@@ -180,6 +186,8 @@ export async function enrichSingleProductById(productId: string) {
     where: { id: row.id },
     data: {
       name: enriched.name,
+      nameEn: enriched.nameEn,
+      category: enriched.category,
       shortDescription: enriched.shortDescription,
       description: enriched.description,
       seoTitle: enriched.seoTitle,
@@ -226,6 +234,7 @@ export async function runContentGenerationJob(trigger = 'manual') {
 
     const indexNow =
       allUrls.length > 0 ? await submitUrlsToIndexNow(allUrls) : { submitted: 0, accepted: true };
+    const webSub = allUrls.length > 0 ? await pingWebSubHub('/blog/rss.xml') : { accepted: true };
 
     return {
       itemsScanned: existingSync.scanned + guides.categoriesChecked,
@@ -237,6 +246,7 @@ export async function runContentGenerationJob(trigger = 'manual') {
         skippedQualityGate: guides.skippedQualityGate,
         legacyRedirectsSynced: redirects.createdOrUpdated,
         indexNow,
+        webSub,
       },
     };
   });
@@ -260,13 +270,21 @@ export async function runIndexNowPushJob(trigger = 'manual') {
     const [products, articles] = await Promise.all([
       prisma.product.findMany({
         where: { isActive: true },
-        select: { id: true, slug: true },
+        select: { id: true, slug: true, brand: true },
       }),
       prisma.article.findMany({
         where: { isActive: true },
         select: { slug: true },
       }),
     ]);
+
+    const discoveredBrandSlugs = new Set<string>(STORE_BRANDS.map((b) => b.id));
+    for (const p of products) {
+      if (!p.brand) continue;
+      const known = findStoreBrand(p.brand);
+      if (known) discoveredBrandSlugs.add(known.id);
+      else if (/^[a-z0-9-]+$/i.test(p.brand.trim())) discoveredBrandSlugs.add(p.brand.trim().toLowerCase());
+    }
 
     const paths = [
       '/',
@@ -277,6 +295,9 @@ export async function runIndexNowPushJob(trigger = 'manual') {
       '/about',
       '/contact',
       '/faq',
+      '/llms.txt',
+      ...STORE_CATEGORIES.map((c) => `/category/${c.slug}`),
+      ...[...discoveredBrandSlugs].map((b) => `/brand/${b}`),
       ...articles.map((a) => `/blog/${a.slug}`),
       ...products.map((p) => `/product/${p.slug ?? p.id}`),
     ];
@@ -285,7 +306,10 @@ export async function runIndexNowPushJob(trigger = 'manual') {
       tags: ['products', 'categories', 'brands', 'articles'],
       paths: ['/', '/shop', '/blog', '/categories', '/brands', '/sitemap.xml'],
     });
-    const indexNow = await submitUrlsToIndexNow(paths);
+    const [indexNow, webSub] = await Promise.all([
+      submitUrlsToIndexNow(paths),
+      pingWebSubHub('/blog/rss.xml'),
+    ]);
 
     return {
       itemsScanned: paths.length,
@@ -294,6 +318,7 @@ export async function runIndexNowPushJob(trigger = 'manual') {
         urlCount: paths.length,
         revalidate,
         indexNow,
+        webSub,
       },
     };
   });
@@ -488,7 +513,9 @@ export async function getSeoHealthSummary(): Promise<SeoHealthSummary> {
         { label: 'فید محصولات ترب (Torob)', path: '/torob.xml', description: 'سینک خودکار قیمت و موجودی با سپیدار' },
         { label: 'فید محصولات ایمالز (Emalls)', path: '/emalls.xml', description: 'خروجی استاندارد XML برای موتور جستجوی خرید ایمالز' },
         { label: 'فید Google Merchant Center', path: '/merchant-feed.xml', description: 'فید استاندارد RSS 2.0 با namespace گوگل مرچنت (ریال)' },
-        { label: 'فید RSS مجله تکنو خان', path: '/blog/rss.xml', description: 'خروجی استاندارد خبرخوان مقالات و راهنماهای خرید' },
+        { label: 'فید RSS مجله تکنو خان', path: '/blog/rss.xml', description: 'خروجی استاندارد خبرخوان مقالات با پشتیبانی آنی WebSub' },
+        { label: 'نمایه‌ساز هوش مصنوعی (llms.txt)', path: '/llms.txt', description: 'فهرست ساختاریافته برندها، دسته‌ها و راهنماها برای ChatGPT، Perplexity و Gemini' },
+        { label: 'کاتالوگ کامل هوش مصنوعی (llms-full.txt)', path: '/llms-full.txt', description: 'خروجی کامل کالاهای فعال و مقالات برای موتورهای جستجوی هوش مصنوعی (GEO)' },
       ],
     },
     recentRuns: formattedRuns,

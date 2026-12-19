@@ -109,8 +109,25 @@ export class SepidarClient {
     return query;
   }
 
+  private async getWithRetry(path: string, page: number, maxAttempts = 3) {
+    let lastError: unknown;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        return await this.http.get(path, { params: this.query(page) });
+      } catch (err) {
+        lastError = err;
+        const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+        const retryable = !status || status >= 500 || status === 429;
+        if (!retryable || attempt === maxAttempts) break;
+        const delayMs = 1500 * Math.pow(2, attempt - 1);
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
+    throw lastError;
+  }
+
   private async fetchPage(path: string, page: number): Promise<SepidarItem[]> {
-    const response = await this.http.get(path, { params: this.query(page) });
+    const response = await this.getWithRetry(path, page);
     const raw: unknown = response.data;
     const list: unknown[] = Array.isArray(raw)
       ? raw

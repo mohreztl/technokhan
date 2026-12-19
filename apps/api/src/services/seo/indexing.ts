@@ -17,6 +17,58 @@ export interface IndexNowResult {
   error?: string;
 }
 
+export interface WebSubPingResult {
+  accepted: boolean;
+  status?: number;
+  skippedReason?: string;
+  error?: string;
+}
+
+/**
+ * Notifies Google's W3C WebSub / PubSubHubbub hub (`pubsubhubbub.appspot.com`)
+ * whenever new magazine guides or articles are published on `/blog/rss.xml`.
+ */
+export async function pingWebSubHub(feedPath = '/blog/rss.xml'): Promise<WebSubPingResult> {
+  const siteUrl = config.seo.siteUrl;
+  let host = '';
+  try {
+    host = new URL(siteUrl).hostname;
+  } catch {
+    return { accepted: false, skippedReason: 'Invalid SITE_URL' };
+  }
+
+  if (!config.isProduction || host === 'localhost' || host === '127.0.0.1') {
+    return {
+      accepted: false,
+      skippedReason: `Skipped external WebSub ping in non-production host (${host})`,
+    };
+  }
+
+  const feedUrl = `${siteUrl}${feedPath.startsWith('/') ? feedPath : `/${feedPath}`}`;
+  try {
+    const body = new URLSearchParams({
+      'hub.mode': 'publish',
+      'hub.url': feedUrl,
+    });
+    const response = await fetch('https://pubsubhubbub.appspot.com/', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: body.toString(),
+      signal: AbortSignal.timeout(8_000),
+    });
+    const accepted = response.status >= 200 && response.status < 300;
+    if (!accepted) {
+      return { accepted: false, status: response.status, error: `HTTP ${response.status}` };
+    }
+    logger.info({ feedUrl, status: response.status }, 'WebSub RSS hub notified');
+    return { accepted: true, status: response.status };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    logger.warn({ err: message, feedUrl }, 'WebSub RSS hub ping failed');
+    return { accepted: false, error: message };
+  }
+}
+
 /**
  * Triggers Next.js On-Demand ISR cache invalidation (`/api/revalidate`) on the web container.
  */

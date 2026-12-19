@@ -10,10 +10,15 @@ import { breadcrumbJsonLd, JsonLd } from '@/lib/seo';
 const PLACEHOLDER = '/images/placeholder-product.webp';
 
 export const metadata: Metadata = {
-  title: 'دسته‌بندی محصولات',
-  description: 'مشاهده همه دسته‌بندی‌های گجت و لوازم جانبی دیجیتال؛ از کابل و شارژر و هدفون تا قاب، هولدر و ساعت هوشمند.',
+  title: 'دسته‌بندی لوازم جانبی موبایل، شارژر و گجت هوشمند',
+  description:
+    'مرور ۲۰ دسته‌بندی تخصصی لوازم جانبی موبایل و گجت دیجیتال در تکنو خان؛ از آداپتور فست‌شارژ، کابل شارژ و پاوربانک تا ایرپاد، ساعت هوشمند، هولدر و فلش مموری با قیمت روز.',
   alternates: { canonical: '/categories' },
-  openGraph: { title: 'دسته‌بندی محصولات تکنو خان', description: 'گجت موردنظر را از دسته‌بندی مشخص و محصولات منتخب پیدا کنید.', url: '/categories' },
+  openGraph: {
+    title: 'دسته‌بندی محصولات و لوازم جانبی دیجیتال | تکنو خان',
+    description: 'انتخاب سریع گجت و اکسسوری موردنظر از دسته‌بندی‌های تخصصی با فیلتر برند، قیمت و مشخصات فنی.',
+    url: '/categories',
+  },
 };
 
 export default async function CategoriesPage() {

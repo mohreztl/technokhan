@@ -51,17 +51,25 @@ describe('store taxonomy', () => {
 
   it('detects brands from product names in either language', () => {
     assert.equal(detectBrandId('شارژر فست پکدار10 وات سامسونگ (سریAAA)'), 'samsung');
-    assert.equal(detectBrandId('کابل تایپ سی LDNIO مدل LC121'), 'ldnio');
+    assert.equal(detectBrandId('کابل تایپ سی الدینیو مدل LC121'), 'ldnio');
+    assert.equal(detectBrandId('چند راهی برق ال دینیو مدل SC5415'), 'ldnio');
     assert.equal(detectBrandId('هدفون بلوتوثی ايردام Earldom'), 'earldom');
     assert.equal(detectBrandId('cable', 'Mcdodo USB-C 100W'), 'mcdodo');
+    assert.equal(detectBrandId('کابل کنفی HDMI دو متری MACDODO مدل CA7180'), 'mcdodo');
     assert.equal(detectBrandId('هولدر مگنتی ماشین'), null);
-    // "xo" must not match inside unrelated latin words
+    // "xo" must not match inside unrelated latin words or "سوپر ایکس او جی"
     assert.equal(detectBrandId('box organizer pro'), null);
+    assert.equal(detectBrandId('گلس سوپر ایکس او جی SUPER X GLASS (OG)'), 'og');
     assert.equal(detectBrandId('هندزفری XO مدل BE1'), 'xo');
     assert.equal(detectBrandId('فلش 32 گیگ سندیسک SANDISK ULTRA FLAIR USB 3.0'), 'sandisk');
     assert.equal(detectBrandId('کابل دوسر تایپ سی فست شارژ 65 وات گرند مدل GK-82 برند GRAND'), 'grand');
     assert.equal(detectBrandId('فندکی شارژر آلیسون 48وات برند ALLISON'), 'allison');
     assert.equal(detectBrandId('ایرپاد پرروان مدل 3211'), 'proone');
+    assert.equal(detectBrandId('ایرپاد بلوتوث ارجینال TRANYO مدل M22'), 'tranyoo');
+    assert.equal(detectBrandId('کابل تایپ سی BIVA مدل 07T'), 'biva');
+    assert.equal(detectBrandId('شارژر 120 وات MI'), 'xiaomi');
+    assert.equal(detectBrandId('هدست سلبریت مدل A31'), 'celebrat');
+    assert.equal(detectBrandId('کابل آیفون FOXCON تمام مس'), 'foxconn');
   });
 
   it('finds brands by id and assigns a real logo file to every brand', () => {
