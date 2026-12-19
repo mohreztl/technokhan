@@ -11,18 +11,29 @@ import { PRODUCT_MEDIA } from '@/content/media-assets';
 import { useUIStore } from '@/lib/store/ui-store';
 import { useSearchState } from '@/lib/hooks/use-search';
 import { productsApi } from '@/lib/api/endpoints';
+import { handleImageError } from '@/lib/image-fallback';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
-const popular = ['شارژر گن', 'هدفون', 'پاوربانک', 'کابل کنفی', 'کیبورد'];
+const popular = [
+  'شارژر ۴۵ وات سامسونگ',
+  'آداپتور ۲۰ وات آیفون',
+  'کابل دوسر تایپ‌سی',
+  'شارژر فندکی',
+  'قاب مگ‌سیف',
+  'ایرپاد',
+  'مبدل OTG',
+];
 
 export function SearchModal() {
   const open = useUIStore((state) => state.searchOpen);
   const setOpen = useUIStore((state) => state.setSearchOpen);
   const [query, setQuery] = React.useState('');
   const [debouncedQuery, setDebouncedQuery] = React.useState('');
+  const [highlightedIndex, setHighlightedIndex] = React.useState(-1);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { recentSearches, addRecentSearch, clearRecentSearches } = useSearchState();
@@ -30,7 +41,10 @@ export function SearchModal() {
   const shopHref = `/shop?search=${encodeURIComponent(trimmedQuery)}`;
 
   React.useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 250);
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(query.trim());
+      setHighlightedIndex(-1);
+    }, 220);
     return () => window.clearTimeout(timer);
   }, [query]);
 
@@ -65,6 +79,7 @@ export function SearchModal() {
   const close = () => {
     setOpen(false);
     setQuery('');
+    setHighlightedIndex(-1);
     restoreSearchFocus();
   };
 
@@ -85,12 +100,33 @@ export function SearchModal() {
     window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
   };
 
+  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      return;
+    }
+    if (results.length === 0) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setHighlightedIndex((prev) => (prev + 1) % results.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setHighlightedIndex((prev) => (prev <= 0 ? results.length - 1 : prev - 1));
+    } else if (event.key === 'Enter' && highlightedIndex >= 0 && results[highlightedIndex]) {
+      event.preventDefault();
+      const target = results[highlightedIndex]!;
+      navigate(`/product/${encodeURIComponent(target.slug ?? target.id)}`);
+    }
+  };
+
   return (
-    <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) { setQuery(''); restoreSearchFocus(); } }}>
+    <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) { setQuery(''); setHighlightedIndex(-1); restoreSearchFocus(); } }}>
       <DialogContent className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden rounded-none border-0 p-0 open:flex open:flex-col sm:m-auto sm:h-auto sm:max-h-[85dvh] sm:w-[calc(100%-2rem)] sm:max-w-2xl sm:rounded-2xl sm:border sm:p-0">
         <DialogHeader className="mb-0 border-b border-border px-4 py-4 pe-16 pt-safe sm:px-6 sm:pt-4">
-          <DialogTitle className="text-xl">جستجوی گجت</DialogTitle>
-          <DialogDescription className="text-xs sm:text-sm">نام محصول، کد کالا، برند یا مشخصه فنی را بنویسید.</DialogDescription>
+          <DialogTitle className="text-xl">جستجوی سریع در تکنو خان</DialogTitle>
+          <DialogDescription className="text-xs sm:text-sm">نام محصول، کد کالا (SKU)، برند یا توان (مثل ۴۵ وات) را بنویسید.</DialogDescription>
         </DialogHeader>
 
         <search aria-label="جستجوی محصولات" className="border-b border-border/60 px-4 py-4 sm:px-6">
@@ -116,14 +152,8 @@ export function SearchModal() {
                 name="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    close();
-                  }
-                }}
-                placeholder="مثلاً شارژر ۱۰۰ وات"
+                onKeyDown={handleInputKeyDown}
+                placeholder="مثلاً شارژر ۴۵ وات سامسونگ، کابل تایپ‌سی یا کد کالا..."
                 startIcon={<Search />}
                 label={<span className="sr-only">عبارت جستجو</span>}
                 enterKeyHint="search"
@@ -179,23 +209,38 @@ export function SearchModal() {
                     {toPersianDigits(totalResults)} نتیجه برای «{debouncedQuery}»{totalResults > results.length ? `؛ ${toPersianDigits(results.length)} مورد نخست` : ''}
                   </p>
                   <ul className="space-y-1">
-                    {results.map((product) => {
+                    {results.map((product, index) => {
                       const media = PRODUCT_MEDIA[product.id as keyof typeof PRODUCT_MEDIA];
                       const productHref = `/product/${encodeURIComponent(product.slug ?? product.id)}`;
+                      const isActive = index === highlightedIndex;
                       return (
                         <li key={product.id}>
                           <Link
                             href={productHref}
                             onClick={(event) => go(event, productHref)}
-                            className="flex min-h-20 items-center gap-3 rounded-xl p-2 transition-colors hover:bg-muted focus-visible:bg-muted"
+                            onMouseEnter={() => setHighlightedIndex(index)}
+                            className={cn(
+                              'flex min-h-20 items-center gap-3 rounded-xl p-2 transition-colors hover:bg-muted focus-visible:bg-muted',
+                              isActive && 'bg-muted ring-1 ring-secondary/40'
+                            )}
                           >
                             <span className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-[#e3e6e2]">
-                              <Image src={product.images[0] ?? media?.src ?? '/images/placeholder-product.webp'} alt="" fill sizes="64px" className="object-cover" />
+                              <Image
+                                src={product.images[0] ?? media?.src ?? '/images/placeholder-product.webp'}
+                                alt=""
+                                fill
+                                sizes="64px"
+                                onError={handleImageError}
+                                className="object-cover"
+                              />
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-sm font-bold">{product.name}</span>
                               <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
-                                <span>{formatToman(effectivePrice(product))}</span>
+                                <span className="font-bold text-foreground">{formatToman(effectivePrice(product))}</span>
+                                <Badge variant={product.stock > 0 ? 'stock' : 'muted'} size="sm">
+                                  {product.stock > 0 ? 'موجود' : 'ناموجود'}
+                                </Badge>
                                 {product.sku && <span className="font-mono text-[11px]" dir="ltr">#{product.sku}</span>}
                               </span>
                             </span>
@@ -206,17 +251,18 @@ export function SearchModal() {
                     })}
                   </ul>
                   <Link href={shopHref} onClick={(event) => go(event, shopHref)} className="mb-4 mt-4 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground">
-                    مشاهده همه نتایج <ArrowLeft className="size-4" aria-hidden="true" />
+                    مشاهده همه نتایج ({toPersianDigits(totalResults)}) <ArrowLeft className="size-4" aria-hidden="true" />
                   </Link>
                 </>
               ) : (
                 <div className="py-10 text-center">
                   <PackageSearch className="mx-auto mb-3 size-8 text-muted-foreground" aria-hidden="true" />
                   <p className="text-sm font-semibold">نتیجه‌ای پیدا نشد</p>
-                  <p className="mt-2 text-xs leading-6 text-muted-foreground">عبارت کوتاه‌تری امتحان کنید یا از پیشنهادهای زیر شروع کنید.</p>
+                  <p className="mt-2 text-xs leading-6 text-muted-foreground">عبارت کوتاه‌تری امتحان کنید یا یکی از جستجوهای پرطرفدار را انتخاب کنید.</p>
                   <div className="mt-5 flex flex-wrap justify-center gap-2">
                     <Button type="button" variant="outline" size="sm" onClick={() => chooseTerm('شارژر')}>شارژر</Button>
-                    <Button type="button" variant="outline" size="sm" onClick={() => chooseTerm('Anker')}>Anker</Button>
+                    <Button type="button" variant="outline" size="sm" onClick={() => chooseTerm('سامسونگ')}>سامسونگ</Button>
+                    <Button type="button" variant="outline" size="sm" onClick={() => chooseTerm('الدینیو')}>الدینیو</Button>
                     <Button type="button" variant="ghost" size="sm" onClick={() => chooseTerm('')}>پاک کردن عبارت</Button>
                   </div>
                 </div>
@@ -231,14 +277,14 @@ export function SearchModal() {
                     <button type="button" className="min-h-11 rounded-lg px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground" onClick={clearRecentSearches}>پاک کردن همه</button>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {recentSearches.map((term) => <button key={term} type="button" onClick={() => chooseTerm(term)} className="min-h-11 rounded-full border border-border px-4 text-sm hover:bg-muted">{term}</button>)}
+                    {recentSearches.map((term) => <button key={term} type="button" onClick={() => chooseTerm(term)} className="min-h-10 rounded-full border border-border px-4 text-xs font-semibold hover:border-secondary/60 hover:bg-muted sm:text-sm">{term}</button>)}
                   </div>
                 </section>
               )}
               <section aria-labelledby="popular-searches-title">
-                <h3 id="popular-searches-title" className="mb-3 text-xs font-semibold text-muted-foreground">جستجوهای پیشنهادی</h3>
+                <h3 id="popular-searches-title" className="mb-3 text-xs font-semibold text-muted-foreground">جستجوهای پرطرفدار</h3>
                 <div className="flex flex-wrap gap-2">
-                  {popular.map((term) => <button key={term} type="button" onClick={() => chooseTerm(term)} className="min-h-11 rounded-full border border-border px-4 text-sm hover:bg-muted">{term}</button>)}
+                  {popular.map((term) => <button key={term} type="button" onClick={() => chooseTerm(term)} className="min-h-10 rounded-full border border-border px-4 text-xs font-semibold hover:border-secondary/60 hover:bg-muted sm:text-sm">{term}</button>)}
                 </div>
               </section>
             </div>

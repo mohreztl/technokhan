@@ -12,6 +12,7 @@ import {
   ShoppingBag,
   Ticket,
   Trash2,
+  Truck,
   X,
 } from 'lucide-react';
 import {
@@ -31,6 +32,7 @@ import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { BottomSheet, useFocusTrap } from '@/components/ui/bottom-sheet';
 import { showToast } from '@/components/ui/toaster';
+import { handleImageError } from '@/lib/image-fallback';
 import { springSheet } from '@/lib/animation-variants';
 
 /* ------------------------------------------------------------------ */
@@ -74,6 +76,8 @@ function CartLine({
   const hasDiscount = unit < product.price;
   const maxQty = product.stock > 0 ? product.stock : 99;
 
+  const productHref = `/product/${encodeURIComponent(product.slug ?? product.id)}`;
+
   return (
     <motion.li
       layout
@@ -84,7 +88,7 @@ function CartLine({
       className="flex gap-3 rounded-2xl border border-border/40 bg-card/60 p-3"
     >
       <Link
-        href={`/product/${product.id}`}
+        href={productHref}
         className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-muted"
         aria-label={product.name}
       >
@@ -94,6 +98,7 @@ function CartLine({
             alt={product.name}
             fill
             sizes="80px"
+            onError={handleImageError}
             className="object-cover"
           />
         ) : (
@@ -107,7 +112,9 @@ function CartLine({
         <div className="flex items-start justify-between gap-2">
           <div>
             <h4 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">
-              {product.name}
+              <Link href={productHref} className="hover:text-secondary">
+                {product.name}
+              </Link>
             </h4>
             {item.selection && <p className="mt-1 text-[11px] text-muted-foreground">{[item.selection.colorName, item.selection.warrantyTitle].filter(Boolean).join(' · ')}</p>}
           </div>
@@ -263,42 +270,70 @@ function CouponField() {
 function Totals() {
   const { totals } = useCart();
   const row = 'flex items-center justify-between text-sm';
+  const remaining = Math.max(0, SHIPPING.freeThreshold - totals.subtotal);
+  const progress = Math.min(100, Math.round((totals.subtotal / SHIPPING.freeThreshold) * 100));
+
   return (
-    <dl className="space-y-1.5">
-      <div className={row}>
-        <dt className="text-muted-foreground">جمع کالاها</dt>
-        <dd className="tabular-nums">{formatToman(totals.listTotal)}</dd>
-      </div>
-      {totals.productDiscount > 0 && (
-        <div className={row}>
-          <dt className="text-muted-foreground">تخفیف محصولات</dt>
-          <dd className="text-success tabular-nums">{formatToman(totals.productDiscount)}-</dd>
+    <div className="space-y-3">
+      <div className="rounded-xl border border-border/60 bg-background/60 p-3">
+        <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+          <span className={cn('flex items-center gap-1.5 font-semibold', remaining === 0 ? 'text-success' : 'text-foreground')}>
+            <Truck className="size-3.5 shrink-0 text-secondary" aria-hidden="true" />
+            {remaining > 0 ? `${formatToman(remaining)} تا ارسال رایگان` : 'ارسال رایگان برای سفارش شما فعال شد!'}
+          </span>
+          <span className="text-[11px] font-bold text-muted-foreground tabular-nums">
+            {toPersianDigits(progress)}٪
+          </span>
         </div>
-      )}
-      {totals.couponDiscount > 0 && (
-        <div className={row}>
-          <dt className="text-muted-foreground">کد تخفیف</dt>
-          <dd className="text-success tabular-nums">{formatToman(totals.couponDiscount)}-</dd>
+        <div
+          className="h-1.5 overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          aria-label="پیشرفت تا ارسال رایگان"
+          aria-valuenow={progress}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div
+            className={cn(
+              'h-full rounded-full transition-[width] duration-300',
+              remaining === 0 ? 'bg-success' : 'bg-secondary'
+            )}
+            style={{ width: `${progress}%` }}
+          />
         </div>
-      )}
-      <div className={row}>
-        <dt className="text-muted-foreground">هزینه ارسال</dt>
-        <dd className={cn('tabular-nums', totals.shipping === 0 && 'font-semibold text-success')}>
-          {totals.shipping === 0 ? 'رایگان' : formatToman(totals.shipping)}
-        </dd>
       </div>
-      {totals.shipping > 0 && (
-        <p className="text-[11px] text-muted-foreground">
-          با خرید بالای {formatToman(SHIPPING.freeThreshold)} ارسال رایگان می‌شود
-        </p>
-      )}
-      <div className="flex items-center justify-between border-t border-border/40 pt-2">
-        <dt className="font-bold text-foreground">مبلغ قابل پرداخت</dt>
-        <dd className="text-lg font-black text-primary dark:text-secondary tabular-nums">
-          {formatToman(totals.total)}
-        </dd>
-      </div>
-    </dl>
+
+      <dl className="space-y-1.5">
+        <div className={row}>
+          <dt className="text-muted-foreground">جمع کالاها</dt>
+          <dd className="tabular-nums">{formatToman(totals.listTotal)}</dd>
+        </div>
+        {totals.productDiscount > 0 && (
+          <div className={row}>
+            <dt className="text-muted-foreground">تخفیف محصولات</dt>
+            <dd className="text-success tabular-nums">{formatToman(totals.productDiscount)}-</dd>
+          </div>
+        )}
+        {totals.couponDiscount > 0 && (
+          <div className={row}>
+            <dt className="text-muted-foreground">کد تخفیف</dt>
+            <dd className="text-success tabular-nums">{formatToman(totals.couponDiscount)}-</dd>
+          </div>
+        )}
+        <div className={row}>
+          <dt className="text-muted-foreground">هزینه ارسال</dt>
+          <dd className={cn('tabular-nums', totals.shipping === 0 && 'font-semibold text-success')}>
+            {totals.shipping === 0 ? 'رایگان' : formatToman(totals.shipping)}
+          </dd>
+        </div>
+        <div className="flex items-center justify-between border-t border-border/40 pt-2">
+          <dt className="font-bold text-foreground">مبلغ قابل پرداخت</dt>
+          <dd className="text-lg font-black text-primary dark:text-secondary tabular-nums">
+            {formatToman(totals.total)}
+          </dd>
+        </div>
+      </dl>
+    </div>
   );
 }
 

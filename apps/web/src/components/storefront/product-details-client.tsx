@@ -3,18 +3,21 @@
 import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, BookOpen, Check, ChevronLeft, GitCompareArrows, Headphones, Heart, Minus, PackageCheck, Plus, RotateCcw, ShieldCheck, ShoppingBag, Sparkles, Truck } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, ChevronLeft, Copy, GitCompareArrows, Headphones, Heart, MessageCircleQuestion, Minus, PackageCheck, Plus, RotateCcw, ShieldCheck, ShoppingBag, Sparkles, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import { PRODUCTS, categoryForRawName, effectivePrice, findStoreBrand, findStoreCategory, toPersianDigits, type Article, type Product } from '@technokhan/shared';
 import { useCart } from '@/lib/store/cart-store';
 import { useWishlist } from '@/lib/store/wishlist-store';
 import { useCompare } from '@/lib/store/compare-store';
 import { recentProducts, useRecentlyViewed } from '@/lib/store/recently-viewed-store';
+import { useUIStore } from '@/lib/store/ui-store';
 import { getRelatedCategoriesForSlug } from '@/lib/seo-linking';
 import { cn } from '@/lib/utils';
 import { ProductGallery } from './product-gallery';
 import { ProductGrid } from './product-grid';
 import { SectionHeader } from './section-header';
+import { ReviewSection } from '@/components/catalog/review-section';
+import { ShareButton } from '@/components/catalog/share-button';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PriceTag } from '@/components/ui/price-tag';
@@ -38,12 +41,32 @@ export function ProductDetailsClient({
   const [colorId, setColorId] = React.useState(product.colors?.[0]?.id);
   const [warrantyId, setWarrantyId] = React.useState(product.warranties?.[0]?.id);
   const [quantity, setQuantity] = React.useState(1);
+  const [skuCopied, setSkuCopied] = React.useState(false);
   const { addItem, openCart } = useCart();
   const wishlist = useWishlist();
   const compare = useCompare();
-  const { ids: recentIds, add: addRecent } = useRecentlyViewed();
-  const recentlyViewed = recentProducts(recentIds, product.id, PRODUCTS);
-  React.useEffect(() => { addRecent(product.id); }, [product.id, addRecent]);
+  const setSupportOpen = useUIStore((state) => state.setSupportOpen);
+  const { ids: recentIds, items: recentSnapshots, addProduct } = useRecentlyViewed();
+  const recentlyViewed = React.useMemo(() => {
+    const live = recentSnapshots.filter((item) => item.id !== product.id);
+    if (live.length > 0) return live.slice(0, 4);
+    return recentProducts(recentIds, product.id, PRODUCTS).slice(0, 4);
+  }, [recentSnapshots, recentIds, product.id]);
+  React.useEffect(() => {
+    addProduct(product);
+  }, [product, addProduct]);
+
+  const copySku = async () => {
+    if (!product.sku || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(product.sku);
+      setSkuCopied(true);
+      toast.success('کد کالا کپی شد', { description: product.sku });
+      window.setTimeout(() => setSkuCopied(false), 1800);
+    } catch {
+      /* ignore clipboard error */
+    }
+  };
   const color = product.colors?.find((item) => item.id === colorId);
   const warranty = product.warranties?.find((item) => item.id === warrantyId);
   const unitPrice = effectivePrice(product) + (warranty?.priceDelta ?? 0);
@@ -82,10 +105,20 @@ export function ProductDetailsClient({
             <Badge variant={product.stock > 0 ? 'stock' : 'muted'}>{product.stock > 0 ? `موجود؛ ${toPersianDigits(product.stock)} عدد` : 'ناموجود'}</Badge>
             <Badge variant="shipping"><Truck className="size-3.5" aria-hidden="true" /> ارسال سریع</Badge>
             {product.sku && (
-              <Badge variant="outline" className="gap-1.5">
+              <button
+                type="button"
+                onClick={() => void copySku()}
+                title="کپی کد کالا"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-secondary/60 hover:text-foreground"
+              >
                 <span>کد کالا:</span>
                 <span className="font-mono font-bold text-foreground tabular-nums" dir="ltr">{product.sku}</span>
-              </Badge>
+                {skuCopied ? (
+                  <Check className="size-3.5 text-success" aria-hidden="true" />
+                ) : (
+                  <Copy className="size-3.5" aria-hidden="true" />
+                )}
+              </button>
             )}
           </div>
           {product.brand && (
@@ -133,11 +166,47 @@ export function ProductDetailsClient({
 
           {product.warranties && <fieldset className="mt-5"><legend className="mb-3 text-sm font-bold">گارانتی</legend><div className="grid gap-2">{product.warranties.map((item) => <label key={item.id} className={cn('flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm', warrantyId === item.id ? 'border-secondary bg-secondary/10' : 'border-border')}><input type="radio" name="warranty" value={item.id} checked={warrantyId === item.id} onChange={() => setWarrantyId(item.id)} /><span className="flex-1">{item.title}</span>{item.priceDelta > 0 && <span className="text-xs text-muted-foreground tabular-nums">+ {toPersianDigits(item.priceDelta)} تومان</span>}</label>)}</div></fieldset>}
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <div className="flex items-center rounded-xl border border-border" role="group" aria-label="تعداد"><Button variant="ghost" size="icon" aria-label="کاهش تعداد" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))}><Minus className="size-4" aria-hidden="true" /></Button><span className="w-10 text-center font-bold tabular-nums">{toPersianDigits(quantity)}</span><Button variant="ghost" size="icon" aria-label="افزایش تعداد" disabled={quantity >= product.stock} onClick={() => setQuantity((value) => Math.min(product.stock, value + 1))}><Plus className="size-4" aria-hidden="true" /></Button></div>
-            <Button size="lg" className="flex-1" disabled={product.stock === 0} onClick={add}><ShoppingBag className="size-5" aria-hidden="true" />{product.stock === 0 ? 'ناموجود' : 'افزودن به سبد خرید'}</Button>
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
+            {product.stock > 0 ? (
+              <>
+                <div className="flex items-center rounded-xl border border-border" role="group" aria-label="تعداد"><Button variant="ghost" size="icon" aria-label="کاهش تعداد" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))}><Minus className="size-4" aria-hidden="true" /></Button><span className="w-10 text-center font-bold tabular-nums">{toPersianDigits(quantity)}</span><Button variant="ghost" size="icon" aria-label="افزایش تعداد" disabled={quantity >= product.stock} onClick={() => setQuantity((value) => Math.min(product.stock, value + 1))}><Plus className="size-4" aria-hidden="true" /></Button></div>
+                <Button size="lg" className="flex-1" onClick={add}><ShoppingBag className="size-5" aria-hidden="true" />افزودن به سبد خرید</Button>
+              </>
+            ) : (
+              <>
+                {inStockAlternatives.length > 0 && (
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    className="flex-1"
+                    onClick={() =>
+                      document
+                        .getElementById('instock-alternatives-heading')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    }
+                  >
+                    <Sparkles className="size-4" aria-hidden="true" />
+                    مشاهده جایگزین‌های موجود
+                  </Button>
+                )}
+                <Button
+                  size="lg"
+                  variant={inStockAlternatives.length > 0 ? 'outline' : 'secondary'}
+                  className={inStockAlternatives.length > 0 ? '' : 'flex-1'}
+                  onClick={() => setSupportOpen(true)}
+                >
+                  <MessageCircleQuestion className="size-4" aria-hidden="true" />
+                  استعلام موجودی
+                </Button>
+              </>
+            )}
             <Button size="icon" variant="outline" aria-label="افزودن به علاقه‌مندی‌ها" aria-pressed={wishlist.has(product.id)} onClick={() => wishlist.toggle(product.id)}><Heart className={cn('size-5', wishlist.has(product.id) && 'fill-accent text-accent')} aria-hidden="true" /></Button>
-            <Button size="icon" variant="outline" aria-label="افزودن به مقایسه" aria-pressed={compare.has(product.id)} onClick={() => compare.toggle(product.id)}><GitCompareArrows className="size-5" aria-hidden="true" /></Button>
+            <Button size="icon" variant="outline" aria-label="افزودن به مقایسه" aria-pressed={compare.has(product.id)} onClick={() => compare.toggle(product.id)}><GitCompareArrows className={cn('size-5', compare.has(product.id) && 'text-secondary')} aria-hidden="true" /></Button>
+            <ShareButton
+              payload={{ title: product.name, text: product.shortDescription ?? product.name }}
+              size="md"
+              className="size-11 rounded-xl"
+            />
           </div>
         </section>
       </div>
@@ -174,7 +243,15 @@ export function ProductDetailsClient({
           <TabsList label="اطلاعات محصول"><TabsTrigger value="specs">مشخصات فنی</TabsTrigger><TabsTrigger value="review">نقد و بررسی</TabsTrigger><TabsTrigger value="reviews">نظرات خریداران</TabsTrigger></TabsList>
           <TabsContent value="specs"><div className="overflow-x-auto rounded-2xl border border-border"><table className="w-full text-sm"><caption className="p-4 text-start font-bold">جدول مشخصات {product.name}</caption><tbody>{specs.map((specification) => <tr key={specification.label} className="border-t border-border"><th scope="row" className="w-40 bg-muted/50 p-4 text-start font-semibold">{specification.label}</th><td className="p-4 text-muted-foreground">{specification.value}</td></tr>)}</tbody></table></div></TabsContent>
           <TabsContent value="review"><div className="rounded-2xl border border-border bg-card p-6"><h2 className="text-xl font-black">بررسی تخصصی و توضیحات محصول</h2><p className="mt-4 whitespace-pre-line text-sm leading-8 text-muted-foreground">{product.description}</p><ul className="mt-5 grid gap-3 sm:grid-cols-2">{product.features?.map((feature) => <li key={feature} className="flex items-start gap-2 text-sm"><Check className="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />{feature}</li>)}</ul></div></TabsContent>
-          <TabsContent value="reviews"><div className="grid gap-4 md:grid-cols-2">{product.reviews?.map((review) => <article key={review.id} className="rounded-2xl border border-border bg-card p-5"><div className="flex items-center justify-between gap-3"><h2 className="font-bold">{review.userName}</h2><RatingStars value={review.rating} showValue={false} size="sm" /></div><p className="mt-3 text-sm leading-7 text-muted-foreground">{review.comment}</p><p className="mt-3 text-xs text-muted-foreground">{toPersianDigits(review.helpfulCount ?? 0)} نفر این نظر را مفید دانستند</p></article>)}</div></TabsContent>
+          <TabsContent value="reviews">
+            <ReviewSection
+              kind="product"
+              targetId={product.id}
+              reviews={product.reviews ?? []}
+              rating={product.rating}
+              reviewCount={product.reviewCount}
+            />
+          </TabsContent>
         </Tabs>
       </section>
 

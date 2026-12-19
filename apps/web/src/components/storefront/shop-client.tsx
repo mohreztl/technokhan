@@ -279,11 +279,25 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
         <div className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3">
             <Button variant="outline" className="lg:hidden" onClick={() => { setFiltersRendered(true); setFiltersOpen(true); }}><Filter className="size-4" aria-hidden="true" /> فیلترها {activeCount > 0 && <Badge variant="secondary" size="sm">{toPersianDigits(activeCount)}</Badge>}</Button>
-            <p className="hidden items-center gap-2 text-xs text-muted-foreground sm:flex"><ShieldCheck className="size-4 text-secondary" aria-hidden="true" />همه محصولات با ضمانت اصالت</p>
+            <button
+              type="button"
+              aria-pressed={Boolean(query.inStock)}
+              onClick={() => update({ inStock: query.inStock ? undefined : true })}
+              className={cn(
+                'inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors',
+                query.inStock
+                  ? 'border-secondary bg-secondary text-secondary-foreground'
+                  : 'border-border bg-background text-foreground hover:border-secondary/60'
+              )}
+            >
+              <Check className={cn('size-3.5', query.inStock ? 'opacity-100' : 'opacity-40')} aria-hidden="true" />
+              فقط کالاهای موجود
+            </button>
+            <p className="hidden items-center gap-2 text-xs text-muted-foreground xl:flex"><ShieldCheck className="size-4 text-secondary" aria-hidden="true" />همه محصولات با ضمانت اصالت</p>
             <Select aria-label="مرتب‌سازی محصولات" value={query.sortBy === 'price' ? query.sortOrder === 'asc' ? 'priceAsc' : 'priceDesc' : query.sortBy} onChange={(event) => {
               const value = event.target.value;
               update(value === 'priceAsc' || value === 'priceDesc' ? { sortBy: 'price', sortOrder: value === 'priceAsc' ? 'asc' : 'desc' } : { sortBy: value as ProductListQuery['sortBy'], sortOrder: 'desc' });
-            }} containerClassName="ms-auto w-44" options={[{ value: 'popular', label: 'پرفروش‌ترین' }, { value: 'newest', label: 'جدیدترین' }, { value: 'rating', label: 'بالاترین امتیاز' }, { value: 'discount', label: 'بیشترین تخفیف' }, { value: 'priceAsc', label: 'ارزان‌ترین' }, { value: 'priceDesc', label: 'گران‌ترین' }]} />
+            }} containerClassName="ms-auto w-40 sm:w-44" options={[{ value: 'popular', label: 'پرفروش‌ترین' }, { value: 'newest', label: 'جدیدترین' }, { value: 'rating', label: 'بالاترین امتیاز' }, { value: 'discount', label: 'بیشترین تخفیف' }, { value: 'priceAsc', label: 'ارزان‌ترین' }, { value: 'priceDesc', label: 'گران‌ترین' }]} />
             <div className="flex rounded-xl border border-border p-1" role="group" aria-label="چیدمان محصولات">
               <Button size="icon-sm" variant={layout === 'grid' ? 'primary' : 'ghost'} aria-label="نمایش شبکه‌ای" aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')}><Grid2X2 className="size-4" aria-hidden="true" /></Button>
               <Button size="icon-sm" variant={layout === 'list' ? 'primary' : 'ghost'} aria-label="نمایش فهرستی" aria-pressed={layout === 'list'} onClick={() => setLayout('list')}><List className="size-4" aria-hidden="true" /></Button>
@@ -299,9 +313,29 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
           )}
           {result.pagination && result.pagination.totalPages > 1 && (
             <nav className="mt-8 flex items-center justify-center gap-2" aria-label="صفحه‌بندی محصولات">
-              <Button variant="outline" disabled={!result.pagination.hasPrev} onClick={() => update({ page: (query.page ?? 1) - 1 })}>قبلی</Button>
-              <span className="px-4 text-sm tabular-nums">صفحه {toPersianDigits(result.pagination.page)} از {toPersianDigits(result.pagination.totalPages)}</span>
-              <Button variant="outline" disabled={!result.pagination.hasNext} onClick={() => update({ page: (query.page ?? 1) + 1 })}>بعدی</Button>
+              <Button
+                variant="outline"
+                disabled={!result.pagination.hasPrev}
+                onClick={() => {
+                  update({ page: (query.page ?? 1) - 1 });
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                قبلی
+              </Button>
+              <span className="px-4 text-sm font-semibold tabular-nums">
+                صفحه {toPersianDigits(result.pagination.page)} از {toPersianDigits(result.pagination.totalPages)}
+              </span>
+              <Button
+                variant="outline"
+                disabled={!result.pagination.hasNext}
+                onClick={() => {
+                  update({ page: (query.page ?? 1) + 1 });
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                بعدی
+              </Button>
             </nav>
           )}
         </div>

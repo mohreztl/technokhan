@@ -37,8 +37,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { showToast } from '@/components/ui/toaster';
 import { ProductCard } from '@/components/storefront/product-card';
 import { useRequireAuth } from '@/lib/hooks/use-require-auth';
-import { useValidateCoupon } from '@/lib/hooks';
+import { useProducts, useValidateCoupon } from '@/lib/hooks';
 import { useReducedMotion } from '@/lib/hooks/use-reduced-motion';
+import { handleImageError } from '@/lib/image-fallback';
 import { cartItemKey, useCart, useCartStore, type CartItem } from '@/lib/store/cart-store';
 import { useHydrated } from '@/lib/store/hydration';
 import { cn } from '@/lib/utils';
@@ -97,7 +98,7 @@ function CartLine({
   const { product, quantity } = item;
   const unit = effectivePrice(product);
   const percent = discountPercent(product);
-  const href = `/product/${product.id}`;
+  const href = `/product/${encodeURIComponent(product.slug ?? product.id)}`;
   const max = Math.min(MAX_QTY, product.stock > 0 ? product.stock : MAX_QTY);
 
   return (
@@ -114,7 +115,7 @@ function CartLine({
         aria-label={product.name}
       >
         {product.images[0] && (
-          <Image src={product.images[0]} alt="" fill sizes="96px" className="object-cover" />
+          <Image src={product.images[0]} alt="" fill sizes="96px" onError={handleImageError} className="object-cover" />
         )}
         {percent > 0 && (
           <span className="absolute inset-s-1 top-1 rounded-md bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-destructive-foreground">
@@ -338,9 +339,9 @@ function EmptyCart({ featured }: { featured: Product[] }) {
         </p>
         <div className="mt-6 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
           <Button size="lg" asChild>
-            <Link href={ROUTES.PRODUCTS}>
+            <Link href="/shop?inStock=true">
               <ShoppingBag className="h-5 w-5" aria-hidden="true" />
-              مشاهدهٔ محصولات
+              مشاهدهٔ کالاهای موجود
             </Link>
           </Button>
           <Button size="lg" variant="outline" asChild>
@@ -400,7 +401,11 @@ export function CartPageClient() {
   const hydrated = useHydrated(useCartStore);
   const { items, totals, updateQuantity, removeItem, addItem } = useCart();
   const ensureAuth = useRequireAuth();
-  const featured = useMemo(() => getFeaturedProducts(4), []);
+  const liveRecommendations = useProducts({ inStock: true, limit: 4, sortBy: 'popular' });
+  const featured = useMemo(
+    () => (liveRecommendations.products.length > 0 ? liveRecommendations.products : getFeaturedProducts(4)),
+    [liveRecommendations.products]
+  );
 
   const handleRemove = (item: CartItem) => {
     removeItem(item.product.id, item.selection);
@@ -428,7 +433,7 @@ export function CartPageClient() {
             {toPersianDigits(String(totals.count))} کالا در سبد شما
           </p>
         </div>
-        <Link href={ROUTES.PRODUCTS} className="hidden items-center gap-1 text-sm text-secondary hover:underline sm:flex">
+        <Link href="/shop" className="hidden items-center gap-1 text-sm text-secondary hover:underline sm:flex">
           ادامهٔ خرید
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Link>
@@ -449,7 +454,7 @@ export function CartPageClient() {
             </AnimatePresence>
           </ul>
           <Button variant="ghost" className="mt-4 sm:hidden" asChild>
-            <Link href={ROUTES.PRODUCTS}>
+            <Link href="/shop">
               ادامهٔ خرید
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Link>

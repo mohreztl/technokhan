@@ -4,7 +4,7 @@ import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Truck, Zap } from 'lucide-react';
-import { CATEGORIES, toPersianDigits } from '@technokhan/shared';
+import { CATEGORIES, findStoreCategory, toPersianDigits } from '@technokhan/shared';
 import { HERO_SHELF_MEDIA } from '@/content/media-assets';
 import { useReducedMotion } from '@/lib/hooks/use-reduced-motion';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
@@ -38,6 +38,14 @@ export function HeroShowcase() {
   const scrollFrameRef = React.useRef<number | null>(null);
   const settleTimerRef = React.useRef<number | null>(null);
   const activeCategory = CATEGORIES[active] ?? CATEGORIES[0]!;
+  const resolveSlide = (cat: (typeof CATEGORIES)[number]) => {
+    const tax = findStoreCategory(cat.id);
+    return {
+      slug: tax?.slug ?? cat.id,
+      name: tax?.name ?? cat.name,
+    };
+  };
+  const activeSlide = resolveSlide(activeCategory);
 
   const updateActive = React.useCallback((index: number) => {
     activeRef.current = index;
@@ -188,19 +196,20 @@ export function HeroShowcase() {
               filter: distance > 0 ? `blur(${Math.min(2.4, distance * 0.85)}px)` : undefined,
             } as React.CSSProperties;
 
+            const slide = resolveSlide(category);
             return (
               <div
                 key={category.id}
                 data-shelf-index={index}
                 role="group"
                 aria-roledescription="slide"
-                aria-label={`${toPersianDigits(index + 1)} از ${toPersianDigits(CATEGORIES.length)}: ${category.name}`}
+                aria-label={`${toPersianDigits(index + 1)} از ${toPersianDigits(CATEGORIES.length)}: ${slide.name}`}
                 className={`${styles.item} ${offset === 0 ? styles.itemActive : ''}`}
                 style={itemStyle}
               >
                 <Link
-                  href={`/category/${category.id}`}
-                  aria-label={`مشاهده دسته ${category.name} با مشخصه ${CATEGORY_TAGS[category.id] ?? 'TECH'}`}
+                  href={`/category/${slide.slug}`}
+                  aria-label={`مشاهده دسته ${slide.name} با مشخصه ${CATEGORY_TAGS[category.id] ?? 'TECH'}`}
                   aria-current={offset === 0 ? 'true' : undefined}
                   className={styles.cardLink}
                 >
@@ -216,7 +225,7 @@ export function HeroShowcase() {
                       sizes="(max-width: 1023px) 72vw, 205px"
                     />
                     <span className={styles.tag} dir="ltr">{CATEGORY_TAGS[category.id] ?? 'TECH'}</span>
-                    <span className={styles.name}>{category.name}</span>
+                    <span className={styles.name}>{slide.name}</span>
                   </span>
                 </Link>
               </div>
@@ -234,26 +243,29 @@ export function HeroShowcase() {
 
       <div className={styles.actions}>
         <Button asChild size="lg">
-          <Link href={`/category/${activeCategory.id}`}>دیدن {activeCategory.name} <ArrowLeft className="size-4" aria-hidden="true" /></Link>
+          <Link href={`/category/${activeSlide.slug}`}>دیدن {activeSlide.name} <ArrowLeft className="size-4" aria-hidden="true" /></Link>
         </Button>
         <Button asChild size="lg" variant="glass" className="border-white/20 bg-white/10 text-white hover:bg-white/15">
-          <Link href="/shop">همه محصولات</Link>
+          <Link href="/shop?inStock=true">کالاهای آماده ارسال</Link>
         </Button>
       </div>
 
       <div className={styles.controlBar}>
         <div className={styles.controls} role="group" aria-label="انتخاب دسته روی قفسه">
-          {CATEGORIES.map((category, index) => (
-            <button
-              key={category.id}
-              type="button"
-              aria-pressed={index === active}
-              className={`${styles.control} ${index === active ? styles.controlActive : ''}`}
-              onClick={() => selectCategory(index)}
-            >
-              {category.name}
-            </button>
-          ))}
+          {CATEGORIES.map((category, index) => {
+            const slide = resolveSlide(category);
+            return (
+              <button
+                key={category.id}
+                type="button"
+                aria-pressed={index === active}
+                className={`${styles.control} ${index === active ? styles.controlActive : ''}`}
+                onClick={() => selectCategory(index)}
+              >
+                {slide.name}
+              </button>
+            );
+          })}
         </div>
         {!reducedMotion && !compact && (
           <button type="button" className={styles.playback} aria-label={paused ? 'ادامه حرکت خودکار اسلایدر' : 'توقف حرکت خودکار اسلایدر'} onClick={() => setPaused((value) => !value)}>

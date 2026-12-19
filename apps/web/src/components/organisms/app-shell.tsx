@@ -10,6 +10,7 @@ import { MobileTabBar } from '@/components/organisms/mobile-tab-bar';
 import { Toaster } from '@/components/ui/toaster';
 import { PwaStatusBanner } from '@/components/pwa/pwa-status-banner';
 import { SmartSupport } from '@/components/support/smart-support';
+import { ScrollToTop } from '@/components/ui/scroll-to-top';
 
 const SearchModal = dynamic(() => import('./search-modal').then((module) => module.SearchModal), {
   ssr: false,
@@ -52,6 +53,7 @@ export function AppShell() {
       <DeferredLoginSheet />
       <DeferredNotificationCenter />
       <SmartSupport />
+      <ScrollToTop />
       <PwaStatusBanner />
       <DeferredDemoBanner />
       <Toaster />

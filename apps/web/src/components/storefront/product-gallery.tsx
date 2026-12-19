@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Image from 'next/image';
-import { Expand } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Expand } from 'lucide-react';
 import { toPersianDigits, type Product, type ProductColor } from '@technokhan/shared';
 import { PRODUCT_MEDIA } from '@/content/media-assets';
 import { cn } from '@/lib/utils';
@@ -14,7 +14,7 @@ export interface ProductGalleryProps {
   color?: ProductColor;
 }
 
-/** Product image gallery with touch swipe, color-linked sources, scrollable thumbnails and zoom dialog. */
+/** Product image gallery with touch swipe, prev/next controls, scrollable thumbnails and interactive zoom lightbox. */
 export function ProductGallery({ product, color }: ProductGalleryProps) {
   const [selected, setSelected] = React.useState(0);
   const [zoom, setZoom] = React.useState(false);
@@ -26,6 +26,29 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
   }, [color?.image, media?.src, product.images]);
   const currentIndex = Math.min(selected, sources.length - 1);
   const current = sources[currentIndex]!;
+
+  const goNext = React.useCallback(() => {
+    setSelected((prev) => (prev + 1) % sources.length);
+  }, [sources.length]);
+
+  const goPrev = React.useCallback(() => {
+    setSelected((prev) => (prev - 1 + sources.length) % sources.length);
+  }, [sources.length]);
+
+  React.useEffect(() => {
+    if (!zoom || sources.length <= 1) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goNext();
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goPrev();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [zoom, sources.length, goNext, goPrev]);
 
   const onTouchStart = (e: React.TouchEvent) => {
     if (sources.length <= 1) return;
@@ -39,53 +62,75 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
     const deltaX = endX - touchStartX.current;
     touchStartX.current = null;
     if (Math.abs(deltaX) < 40) return;
-    // RTL: swipe right advances to next image, swipe left goes back (or wrap smoothly)
-    setSelected((prev) =>
-      deltaX > 0 ? (prev + 1) % sources.length : (prev - 1 + sources.length) % sources.length
-    );
+    if (deltaX > 0) goNext();
+    else goPrev();
   };
 
   return (
     <div>
-      <button
-        type="button"
-        onClick={() => setZoom(true)}
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-        className="group relative block aspect-square w-full overflow-hidden rounded-3xl border border-border bg-[#e3e6e2] text-start"
-        aria-label={`بزرگ‌نمایی تصویر ${product.name}`}
-      >
-        <Image
-          src={current}
-          alt={media?.alt ?? product.name}
-          fill
-          priority
-          loading="eager"
-          sizes="(max-width: 1024px) 100vw, 50vw"
-          onError={handleImageError}
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.025]"
-        />
-        {sources.length > 1 && (
-          <span className="absolute inset-s-4 bottom-4 rounded-full bg-black/65 px-2.5 py-1 text-xs font-bold text-white backdrop-blur tabular-nums lg:hidden">
-            {toPersianDigits(currentIndex + 1)} / {toPersianDigits(sources.length)}
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => setZoom(true)}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+          className="group relative block aspect-square w-full overflow-hidden rounded-3xl border border-border bg-[#e3e6e2] text-start"
+          aria-label={`بزرگ‌نمایی تصویر ${product.name}`}
+        >
+          <Image
+            src={current}
+            alt={media?.alt ?? product.name}
+            fill
+            priority
+            loading="eager"
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            onError={handleImageError}
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.025]"
+          />
+          {sources.length > 1 && (
+            <span className="absolute inset-s-4 bottom-4 rounded-full bg-black/65 px-3 py-1 text-xs font-bold text-white backdrop-blur tabular-nums">
+              {toPersianDigits(currentIndex + 1)} / {toPersianDigits(sources.length)}
+            </span>
+          )}
+          <span className="absolute inset-e-4 bottom-4 flex size-11 items-center justify-center rounded-xl border border-black/10 bg-white/80 text-[#111315] shadow-xs backdrop-blur transition-transform group-hover:scale-105">
+            <Expand className="size-5" aria-hidden="true" />
           </span>
+        </button>
+
+        {sources.length > 1 && (
+          <>
+            <button
+              type="button"
+              aria-label="تصویر قبلی"
+              onClick={goPrev}
+              className="absolute inset-s-3 top-1/2 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/85 text-[#111315] shadow-md backdrop-blur transition hover:scale-105 hover:bg-white sm:flex"
+            >
+              <ChevronRight className="size-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="تصویر بعدی"
+              onClick={goNext}
+              className="absolute inset-e-3 top-1/2 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/85 text-[#111315] shadow-md backdrop-blur transition hover:scale-105 hover:bg-white sm:flex"
+            >
+              <ChevronLeft className="size-5" aria-hidden="true" />
+            </button>
+          </>
         )}
-        <span className="absolute inset-e-4 bottom-4 flex size-11 items-center justify-center rounded-xl border border-black/10 bg-white/75 text-[#111315] backdrop-blur">
-          <Expand className="size-5" aria-hidden="true" />
-        </span>
-      </button>
+      </div>
+
       {sources.length > 1 && (
         <div className="hide-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="تصاویر محصول">
           {sources.map((src, index) => (
             <button
               key={`${src}-${index}`}
               type="button"
-              aria-label={`نمایش تصویر ${index + 1}`}
+              aria-label={`نمایش تصویر ${toPersianDigits(index + 1)}`}
               aria-pressed={currentIndex === index}
               onClick={() => setSelected(index)}
               className={cn(
-                'relative size-16 shrink-0 overflow-hidden rounded-xl border-2 bg-[#e3e6e2] sm:size-20',
-                currentIndex === index ? 'border-secondary' : 'border-transparent'
+                'relative size-16 shrink-0 overflow-hidden rounded-xl border-2 bg-[#e3e6e2] transition-opacity sm:size-20',
+                currentIndex === index ? 'border-secondary opacity-100' : 'border-transparent opacity-70 hover:opacity-100'
               )}
             >
               <Image src={src} alt="" fill sizes="80px" onError={handleImageError} className="object-cover" />
@@ -93,13 +138,65 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
           ))}
         </div>
       )}
+
       <Dialog open={zoom} onOpenChange={setZoom}>
-        <DialogContent className="max-w-4xl p-2">
-          <DialogTitle className="sr-only">تصویر بزرگ {product.name}</DialogTitle>
-          <DialogDescription className="sr-only">نمایش بزرگ و با کیفیت تصویر محصول برای بررسی جزئیات</DialogDescription>
-          <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#e3e6e2]">
-            <Image src={current} alt={media?.alt ?? product.name} fill sizes="90vw" onError={handleImageError} className="object-contain" />
+        <DialogContent className="max-w-4xl p-3 sm:p-4">
+          <DialogTitle className="pe-10 text-base font-bold">{product.name}</DialogTitle>
+          <DialogDescription className="sr-only">
+            نمایش بزرگ و با کیفیت تصویر محصول برای بررسی جزئیات
+          </DialogDescription>
+          <div className="relative mt-2 aspect-square max-h-[70dvh] w-full overflow-hidden rounded-2xl bg-[#e3e6e2]">
+            <Image
+              src={current}
+              alt={media?.alt ?? product.name}
+              fill
+              sizes="90vw"
+              onError={handleImageError}
+              className="object-contain"
+            />
+            {sources.length > 1 && (
+              <>
+                <span className="absolute inset-s-3 top-3 rounded-full bg-black/70 px-3 py-1 text-xs font-bold text-white backdrop-blur tabular-nums">
+                  {toPersianDigits(currentIndex + 1)} / {toPersianDigits(sources.length)}
+                </span>
+                <button
+                  type="button"
+                  aria-label="تصویر قبلی"
+                  onClick={goPrev}
+                  className="absolute inset-s-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/90 text-[#111315] shadow-md transition hover:bg-white"
+                >
+                  <ChevronRight className="size-5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="تصویر بعدی"
+                  onClick={goNext}
+                  className="absolute inset-e-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/90 text-[#111315] shadow-md transition hover:bg-white"
+                >
+                  <ChevronLeft className="size-5" aria-hidden="true" />
+                </button>
+              </>
+            )}
           </div>
+          {sources.length > 1 && (
+            <div className="hide-scrollbar mt-3 flex justify-center gap-2 overflow-x-auto pb-1">
+              {sources.map((src, index) => (
+                <button
+                  key={`zoom-${src}-${index}`}
+                  type="button"
+                  aria-label={`تصویر ${toPersianDigits(index + 1)}`}
+                  aria-pressed={currentIndex === index}
+                  onClick={() => setSelected(index)}
+                  className={cn(
+                    'relative size-14 shrink-0 overflow-hidden rounded-lg border-2 bg-[#e3e6e2]',
+                    currentIndex === index ? 'border-secondary' : 'border-transparent opacity-65 hover:opacity-100'
+                  )}
+                >
+                  <Image src={src} alt="" fill sizes="56px" onError={handleImageError} className="object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

@@ -3,6 +3,7 @@
 import * as React from 'react';
 import dynamic from 'next/dynamic';
 import { Sparkles } from 'lucide-react';
+import { useUIStore } from '@/lib/store/ui-store';
 
 const loadDialog = () => import('./smart-support-dialog');
 
@@ -12,12 +13,17 @@ const SmartSupportDialog = dynamic(
 );
 
 export function SmartSupport() {
-  const [open, setOpen] = React.useState(false);
+  const open = useUIStore((state) => state.supportOpen);
+  const setOpen = useUIStore((state) => state.setSupportOpen);
   const [dialogRendered, setDialogRendered] = React.useState(false);
+
+  React.useEffect(() => {
+    if (open) setDialogRendered(true);
+  }, [open]);
 
   const toggle = () => {
     setDialogRendered(true);
-    setOpen((value) => !value);
+    setOpen(!open);
   };
 
   return (

@@ -1,6 +1,12 @@
 import type { Metadata } from 'next';
 import { HomePage } from '@/components/home/home-page';
-import { getArticles, getProducts, getStoreBrands, toCardProduct } from '@/lib/data/repository';
+import {
+  getArticles,
+  getProducts,
+  getStoreBrands,
+  getStoreCategories,
+  toCardProduct,
+} from '@/lib/data/repository';
 import { JsonLd, localBusinessJsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -18,19 +24,32 @@ export const metadata: Metadata = {
   },
 };
 
-/** Persian storefront landing page with server-loaded catalog, editorial content and LocalBusiness schema. */
+/** Persian storefront landing page with server-loaded live in-stock catalog, categories, editorial content and LocalBusiness schema. */
 export default async function Page() {
-  const [productResult, articles, brands] = await Promise.all([
-    getProducts({ limit: 12 }),
+  const [inStockResult, newestResult, articles, brands, categories] = await Promise.all([
+    getProducts({ inStock: true, limit: 32, sortBy: 'popular' }),
+    getProducts({ limit: 12, sortBy: 'newest' }),
     getArticles({ limit: 3 }),
     getStoreBrands(),
+    getStoreCategories(),
   ]);
+
+  const seen = new Set<string>();
+  const combined = [...inStockResult.data.items, ...newestResult.data.items].filter((p) => {
+    if (seen.has(p.id)) return false;
+    seen.add(p.id);
+    return true;
+  });
+
   return (
     <>
       <HomePage
-        products={productResult.data.items.map(toCardProduct)}
+        products={combined.map(toCardProduct)}
+        inStockProducts={inStockResult.data.items.map(toCardProduct)}
+        newestProducts={newestResult.data.items.map(toCardProduct)}
         articles={articles}
         brands={brands}
+        categories={categories}
       />
       <JsonLd data={localBusinessJsonLd()} />
     </>

@@ -17,4 +17,29 @@ describe('recently viewed history', () => {
     const result = recentlyViewed.recentProducts([PRODUCTS[1]!.id, PRODUCTS[0]!.id], PRODUCTS[1]!.id, PRODUCTS);
     assert.deepEqual(result, [PRODUCTS[0]!]);
   });
+
+  it('stores compact live product snapshots newest-first, deduplicates, and caps at eight', () => {
+    const first = PRODUCTS[0]!;
+    const second = PRODUCTS[1]!;
+    const step1 = recentlyViewed.recentItemsList([], first);
+    const step2 = recentlyViewed.recentItemsList(step1, second);
+    const step3 = recentlyViewed.recentItemsList(step2, first);
+
+    assert.deepEqual(
+      step3.map((item) => item.id),
+      [first.id, second.id]
+    );
+    assert.equal(step3[0]!.images.length <= 1, true);
+    assert.equal(step3[0]!.description, '');
+
+    const seeded = Array.from({ length: 8 }, (_, index) => ({
+      ...first,
+      id: `live-${index}`,
+      slug: `live-${index}`,
+    }));
+    const capped = recentlyViewed.recentItemsList(seeded, { ...first, id: 'live-new', slug: 'live-new' });
+    assert.equal(capped.length, recentlyViewed.RECENTLY_VIEWED_LIMIT);
+    assert.equal(capped[0]!.id, 'live-new');
+    assert.equal(capped[capped.length - 1]!.id, 'live-6');
+  });
 });

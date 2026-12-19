@@ -1,39 +1,268 @@
 'use client';
 
+import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { GitCompareArrows, Trash2, X } from 'lucide-react';
-import { effectivePrice, findProduct, formatToman, toPersianDigits } from '@technokhan/shared';
+import { useQueries } from '@tanstack/react-query';
+import { Check, GitCompareArrows, ShoppingBag, Trash2, X } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  effectivePrice,
+  findProduct,
+  formatToman,
+  toPersianDigits,
+  type Product,
+} from '@technokhan/shared';
+import { productsApi } from '@/lib/api/endpoints';
+import { useCartStore } from '@/lib/store/cart-store';
 import { useCompare, useCompareStore } from '@/lib/store/compare-store';
 import { useHydrated } from '@/lib/store/hydration';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { RatingStars } from '@/components/ui/rating-stars';
 import { Skeleton } from '@/components/ui/skeleton';
 import { handleImageError } from '@/lib/image-fallback';
+import { cn } from '@/lib/utils';
 
-/** Side-by-side comparison of up to four products with the union of technical specifications. */
+/** Side-by-side comparison of up to four live catalog products with spec diffing and direct Add-to-Cart. */
 export function CompareClient() {
   const compare = useCompare();
   const hydrated = useHydrated(useCompareStore);
-  const products = compare.ids.map(findProduct).filter((product) => product !== undefined);
-  const specificationLabels = [...new Set(products.flatMap((product) => product.specifications?.map((specification) => specification.label) ?? []))];
-  if (!hydrated) return <div className="container-custom py-10"><Skeleton className="h-12 w-64" /><Skeleton className="mt-6 h-[480px] rounded-2xl" /></div>;
-  if (products.length === 0) return (
-    <div className="container-custom py-10"><div className="flex min-h-[420px] flex-col items-center justify-center rounded-3xl border border-dashed border-border p-8 text-center"><GitCompareArrows className="size-12 text-muted-foreground" aria-hidden="true" /><h1 className="mt-5 text-2xl font-black">هنوز محصولی برای مقایسه انتخاب نشده</h1><p className="mt-3 max-w-md text-sm leading-7 text-muted-foreground">از کارت محصول یا صفحه جزئیات، تا ۴ گجت را کنار هم قرار دهید و مشخصات واقعی را بسنجید.</p><Button asChild className="mt-6"><Link href="/shop">انتخاب محصول</Link></Button></div></div>
+  const addItem = useCartStore((state) => state.addItem);
+  const openCart = useCartStore((state) => state.openCart);
+  const [onlyDifferences, setOnlyDifferences] = React.useState(false);
+
+  const queries = useQueries({
+    queries: compare.ids.map((id) => ({
+      queryKey: ['compare-product', id],
+      queryFn: async () => {
+        const bundled = findProduct(id);
+        if (bundled) return bundled;
+        const res = await productsApi.get(id);
+        if (!res.ok) return null;
+        return res.data;
+      },
+      enabled: hydrated,
+      staleTime: 60_000,
+    })),
+  });
+
+  const isLoading = !hydrated || queries.some((q) => q.isLoading);
+  const products = React.useMemo(
+    () => queries.map((q) => q.data).filter((p): p is Product => Boolean(p)),
+    [queries]
   );
+
+  const allSpecLabels = React.useMemo(
+    () => [
+      ...new Set(
+        products.flatMap((product) => product.specifications?.map((spec) => spec.label) ?? [])
+      ),
+    ],
+    [products]
+  );
+
+  const visibleSpecLabels = React.useMemo(() => {
+    if (!onlyDifferences || products.length < 2) return allSpecLabels;
+    return allSpecLabels.filter((label) => {
+      const values = products.map(
+        (p) => p.specifications?.find((s) => s.label === label)?.value ?? '—'
+      );
+      return new Set(values).size > 1;
+    });
+  }, [allSpecLabels, onlyDifferences, products]);
+
+  const lowestInStockPrice = React.useMemo(() => {
+    const prices = products.filter((p) => p.stock > 0).map((p) => effectivePrice(p));
+    return prices.length > 1 ? Math.min(...prices) : null;
+  }, [products]);
+
+  if (isLoading) {
+    return (
+      <div className="container-custom py-10" aria-busy="true">
+        <Skeleton className="h-12 w-64" />
+        <Skeleton className="mt-6 h-[480px] rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (products.length === 0) {
+    return (
+      <div className="container-custom py-10">
+        <div className="flex min-h-[420px] flex-col items-center justify-center rounded-3xl border border-dashed border-border p-8 text-center">
+          <GitCompareArrows className="size-12 text-secondary" aria-hidden="true" />
+          <h1 className="mt-5 text-2xl font-black">هنوز محصولی برای مقایسه انتخاب نشده</h1>
+          <p className="mt-3 max-w-md text-sm leading-7 text-muted-foreground">
+            از کارت هر محصول یا صفحه جزئیات، تا ۴ کالا را کنار هم قرار دهید تا قیمت، موجودی و جدول مشخصات فنی آن‌ها را دقیق مقایسه کنید.
+          </p>
+          <Button asChild className="mt-6">
+            <Link href="/shop?inStock=true">انتخاب محصول برای مقایسه</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="container-custom py-8 sm:py-10">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-3xl font-black">مقایسه گجت‌ها</h1><p className="mt-2 text-sm text-muted-foreground">{toPersianDigits(products.length)} محصول از حداکثر ۴ محصول</p></div><Button variant="ghost" onClick={compare.clear}><Trash2 className="size-4" aria-hidden="true" /> پاک کردن همه</Button></header>
-      <div className="overflow-x-auto rounded-2xl border border-border" tabIndex={0} role="region" aria-label="جدول مقایسه محصولات">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black">مقایسه تخصصی محصولات</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {toPersianDigits(products.length)} محصول از حداکثر ۴ محصول انتخاب شده است
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {products.length >= 2 && (
+            <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-1.5">
+              <span className="text-xs font-bold text-foreground">فقط تفاوت‌ها</span>
+              <Switch
+                checked={onlyDifferences}
+                onCheckedChange={setOnlyDifferences}
+                label="فقط تفاوت‌ها"
+              />
+            </div>
+          )}
+          <Button variant="ghost" onClick={compare.clear}>
+            <Trash2 className="size-4" aria-hidden="true" /> پاک کردن همه
+          </Button>
+        </div>
+      </header>
+
+      <div
+        className="overflow-x-auto rounded-2xl border border-border bg-card shadow-xs"
+        tabIndex={0}
+        role="region"
+        aria-label="جدول مقایسه محصولات"
+      >
         <table className="w-full min-w-[760px] border-collapse text-sm">
-          <caption className="sr-only">مقایسه قیمت و مشخصات فنی محصولات انتخاب‌شده</caption>
-          <thead><tr className="border-b border-border"><th scope="col" className="w-40 bg-muted/40 p-4 text-start">محصول</th>{products.map((product) => <th key={product.id} scope="col" className="min-w-52 bg-card p-4 align-top"><div className="relative"><Button variant="ghost" size="icon-sm" className="absolute -top-2 -end-2" aria-label={`حذف ${product.name}`} onClick={() => compare.remove(product.id)}><X className="size-4" aria-hidden="true" /></Button><Link href={`/product/${product.id}`} className="relative mx-auto block size-28 overflow-hidden rounded-xl bg-[#e3e6e2]"><Image src={product.images[0]!} alt="" fill sizes="112px" onError={handleImageError} className="object-cover" /></Link><h2 className="mt-3 text-sm font-bold leading-6"><Link href={`/product/${product.id}`}>{product.name}</Link></h2><Badge variant="outline" className="mt-2">{product.brand}</Badge></div></th>)}</tr></thead>
+          <caption className="sr-only">مقایسه قیمت، موجودی و مشخصات فنی محصولات انتخاب‌شده</caption>
+          <thead>
+            <tr className="border-b border-border">
+              <th scope="col" className="w-44 bg-muted/40 p-4 text-start align-middle font-bold">
+                محصول
+              </th>
+              {products.map((product) => {
+                const href = `/product/${encodeURIComponent(product.slug ?? product.id)}`;
+                const isBestPrice =
+                  lowestInStockPrice !== null &&
+                  product.stock > 0 &&
+                  effectivePrice(product) === lowestInStockPrice;
+                return (
+                  <th key={product.id} scope="col" className="min-w-56 bg-card p-4 align-top">
+                    <div className="relative flex flex-col items-center text-center">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="absolute -top-2 -end-2"
+                        aria-label={`حذف ${product.name}`}
+                        onClick={() => compare.remove(product.id)}
+                      >
+                        <X className="size-4" aria-hidden="true" />
+                      </Button>
+                      <Link
+                        href={href}
+                        className="relative block size-28 overflow-hidden rounded-2xl bg-[#e3e6e2] ring-1 ring-border/60"
+                      >
+                        <Image
+                          src={product.images[0] ?? '/images/placeholder-product.webp'}
+                          alt={product.name}
+                          fill
+                          sizes="112px"
+                          onError={handleImageError}
+                          className="object-cover"
+                        />
+                      </Link>
+                      <h2 className="mt-3 line-clamp-2 text-sm font-bold leading-6 text-foreground">
+                        <Link href={href} className="hover:text-secondary">
+                          {product.name}
+                        </Link>
+                      </h2>
+                      <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+                        {product.brand && <Badge variant="outline" size="sm">{product.brand}</Badge>}
+                        {isBestPrice && (
+                          <Badge variant="original" size="sm">
+                            <Check className="size-3" aria-hidden="true" /> خوش‌قیمت‌ترین
+                          </Badge>
+                        )}
+                      </div>
+                      <Button
+                        size="sm"
+                        className="mt-3 min-h-10 w-full"
+                        disabled={product.stock === 0}
+                        onClick={() => {
+                          addItem(product, 1);
+                          toast.success('به سبد خرید اضافه شد', { description: product.name });
+                          openCart();
+                        }}
+                      >
+                        <ShoppingBag className="size-4" aria-hidden="true" />
+                        {product.stock > 0 ? 'افزودن به سبد' : 'ناموجود'}
+                      </Button>
+                    </div>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
           <tbody>
-            <CompareRow label="قیمت">{products.map((product) => <td key={product.id} className="p-4 font-black tabular-nums">{formatToman(effectivePrice(product))}</td>)}</CompareRow>
-            <CompareRow label="امتیاز">{products.map((product) => <td key={product.id} className="p-4"><RatingStars value={product.rating ?? 0} showValue={false} size="sm" /></td>)}</CompareRow>
-            <CompareRow label="موجودی">{products.map((product) => <td key={product.id} className="p-4"><Badge variant={product.stock > 0 ? 'stock' : 'muted'}>{product.stock > 0 ? `${toPersianDigits(product.stock)} عدد` : 'ناموجود'}</Badge></td>)}</CompareRow>
-            {specificationLabels.map((label) => <CompareRow key={label} label={label}>{products.map((product) => <td key={product.id} className="p-4 leading-7 text-muted-foreground">{product.specifications?.find((specification) => specification.label === label)?.value ?? '—'}</td>)}</CompareRow>)}
+            <CompareRow label="قیمت روز">
+              {products.map((product) => {
+                const price = effectivePrice(product);
+                const isBest = lowestInStockPrice !== null && product.stock > 0 && price === lowestInStockPrice;
+                return (
+                  <td
+                    key={product.id}
+                    className={cn(
+                      'p-4 text-center font-black tabular-nums',
+                      isBest ? 'bg-secondary/10 text-secondary' : 'text-foreground'
+                    )}
+                  >
+                    {formatToman(price)}
+                  </td>
+                );
+              })}
+            </CompareRow>
+            <CompareRow label="وضعیت موجودی">
+              {products.map((product) => (
+                <td key={product.id} className="p-4 text-center">
+                  <Badge variant={product.stock > 0 ? 'stock' : 'muted'}>
+                    {product.stock > 0 ? `موجود (${toPersianDigits(product.stock)} عدد)` : 'ناموجود'}
+                  </Badge>
+                </td>
+              ))}
+            </CompareRow>
+            <CompareRow label="امتیاز کاربران">
+              {products.map((product) => (
+                <td key={product.id} className="p-4">
+                  <div className="flex justify-center">
+                    <RatingStars value={product.rating ?? 0} count={product.reviewCount} size="sm" showValue={false} />
+                  </div>
+                </td>
+              ))}
+            </CompareRow>
+            {visibleSpecLabels.map((label) => {
+              const vals = products.map(
+                (p) => p.specifications?.find((s) => s.label === label)?.value ?? '—'
+              );
+              const differs = products.length >= 2 && new Set(vals).size > 1;
+              return (
+                <CompareRow key={label} label={label} highlight={differs}>
+                  {products.map((product, idx) => (
+                    <td
+                      key={product.id}
+                      className={cn(
+                        'p-4 text-center leading-7',
+                        differs ? 'font-medium text-foreground' : 'text-muted-foreground'
+                      )}
+                    >
+                      {vals[idx]}
+                    </td>
+                  ))}
+                </CompareRow>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -41,6 +270,21 @@ export function CompareClient() {
   );
 }
 
-function CompareRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return <tr className="border-b border-border last:border-0"><th scope="row" className="w-40 bg-muted/40 p-4 text-start align-top font-semibold">{label}</th>{children}</tr>;
+function CompareRow({
+  label,
+  highlight,
+  children,
+}: {
+  label: string;
+  highlight?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <tr className={cn('border-b border-border last:border-0', highlight && 'bg-secondary/[0.03]')}>
+      <th scope="row" className="w-44 bg-muted/40 p-4 text-start align-top font-semibold">
+        {label}
+      </th>
+      {children}
+    </tr>
+  );
 }

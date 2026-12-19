@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Heart, ShoppingBag, ShoppingCart, Trash2 } from 'lucide-react';
-import { ROUTES, findProduct, toPersianDigits, type Product } from '@technokhan/shared';
+import { findProduct, toPersianDigits, type Product } from '@technokhan/shared';
 import { useProduct } from '@/lib/hooks/use-products';
 import { useCart } from '@/lib/store/cart-store';
 import { useWishlist, useWishlistStore } from '@/lib/store/wishlist-store';
@@ -113,7 +113,7 @@ export function WishlistPageClient() {
             روی قلب هر محصول بزنید تا این‌جا ذخیره شود و بعداً راحت به سبد اضافه‌اش کنید.
           </p>
           <Button asChild variant="primary" size="lg" className="mt-6 min-h-12 gap-2 px-8">
-            <Link href={ROUTES.PRODUCTS}>
+            <Link href="/shop">
               <ShoppingBag className="h-5 w-5" aria-hidden="true" />
               مشاهدهٔ فروشگاه
             </Link>

@@ -4,17 +4,51 @@ import type { Product } from '@technokhan/shared';
 import { ProductGrid } from '@/components/storefront/product-grid';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-export function HomeProductTabs({ products }: { products: Product[] }) {
-  const popular = [...products].sort((a, b) => (b.salesCount ?? 0) - (a.salesCount ?? 0)).slice(0, 4);
-  const newest = [...products].sort((a, b) => Date.parse(b.createdAt as string) - Date.parse(a.createdAt as string)).slice(0, 4);
-  const editors = products.filter((product) => product.editorChoice).slice(0, 4);
+export interface HomeProductTabsProps {
+  products: Product[];
+  inStockProducts?: Product[];
+  newestProducts?: Product[];
+}
+
+export function HomeProductTabs({ products, inStockProducts, newestProducts }: HomeProductTabsProps) {
+  const ready = (inStockProducts && inStockProducts.length > 0
+    ? inStockProducts
+    : products.filter((p) => p.stock > 0)
+  ).slice(0, 8);
+
+  const popular = [...products]
+    .sort((a, b) => (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0) || (b.salesCount ?? 0) - (a.salesCount ?? 0))
+    .slice(0, 8);
+
+  const newest = [...(newestProducts && newestProducts.length > 0 ? newestProducts : products)]
+    .sort((a, b) => Date.parse(String(b.createdAt ?? '')) - Date.parse(String(a.createdAt ?? '')))
+    .slice(0, 8);
+
+  const editorsRaw = products.filter((product) => product.editorChoice || product.featured);
+  const editors = (editorsRaw.length >= 4 ? editorsRaw : ready.length > 0 ? ready : popular).slice(0, 8);
 
   return (
-    <Tabs defaultValue="popular">
-      <TabsList label="ویترین محصولات منتخب"><TabsTrigger value="popular">پرفروش‌ترین‌ها</TabsTrigger><TabsTrigger value="newest">جدیدترین گجت‌ها</TabsTrigger><TabsTrigger value="editors">منتخب سردبیر</TabsTrigger></TabsList>
-      <TabsContent value="popular"><ProductGrid products={popular} /></TabsContent>
-      <TabsContent value="newest"><ProductGrid products={newest} /></TabsContent>
-      <TabsContent value="editors"><ProductGrid products={editors} /></TabsContent>
+    <Tabs defaultValue={ready.length > 0 ? 'instock' : 'popular'}>
+      <TabsList label="ویترین محصولات منتخب">
+        {ready.length > 0 && <TabsTrigger value="instock">آماده ارسال</TabsTrigger>}
+        <TabsTrigger value="popular">پرفروش‌ترین‌ها</TabsTrigger>
+        <TabsTrigger value="newest">جدیدترین‌ها</TabsTrigger>
+        <TabsTrigger value="editors">منتخب تکنو خان</TabsTrigger>
+      </TabsList>
+      {ready.length > 0 && (
+        <TabsContent value="instock">
+          <ProductGrid products={ready} />
+        </TabsContent>
+      )}
+      <TabsContent value="popular">
+        <ProductGrid products={popular} />
+      </TabsContent>
+      <TabsContent value="newest">
+        <ProductGrid products={newest} />
+      </TabsContent>
+      <TabsContent value="editors">
+        <ProductGrid products={editors} />
+      </TabsContent>
     </Tabs>
   );
 }

@@ -5,7 +5,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, Heart, Minus, Package, Plus, Shield, ShoppingCart, Star, Truck } from 'lucide-react';
 import {
-  ROUTES,
   discountPercent,
   effectivePrice,
   formatToman,
@@ -269,7 +268,7 @@ export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps
           </ul>
 
           <Link
-            href={`${ROUTES.PRODUCTS}/${product.id}`}
+            href={`/product/${encodeURIComponent(product.slug ?? product.id)}`}
             onClick={onClose}
             className="flex min-h-[44px] items-center justify-center gap-2 text-sm font-medium text-primary hover:underline dark:text-secondary"
           >
