@@ -75,6 +75,14 @@ const nextConfig = {
       { source: '/blog/refund_returns', destination: '/terms', permanent: true },
       { source: '/blog/e1', destination: '/category/phone-cases', permanent: true },
       { source: '/blog/e3', destination: '/category/headphones', permanent: true },
+      // Normalized legacy product slugs (percent-encoded & underscore -> clean hyphenated Latin slugs)
+      { source: '/product/soreme-ultra-u_c2p-100w-usb-c-cable-1-2m', destination: '/product/soreme-ultra-u-c2p-100w-usb-c-cable-1-2m', permanent: true },
+      { source: '/product/ultrasor-type-c-double-ended-tpe-cable-model-u_c11p', destination: '/product/ultrasor-type-c-double-ended-tpe-cable-model-u-c11p', permanent: true },
+      { source: '/product/ldnio-wireless-charger-holder-model-mw21_1-2', destination: '/product/ldnio-wireless-charger-holder-model-mw21-1-2', permanent: true },
+      { source: '/product/hemp-cable-27w-1-2m-type-c-to-iphone-c-i-ultra-sur-ultra-sur-model-u_c2l', destination: '/product/hemp-cable-27w-1-2m-type-c-to-iphone-ultra-sur-u-c2l', permanent: true },
+      { source: '/product/%D8%B3%D8%A7%D8%B9%D8%AA-%D9%87%D9%88%D8%B4%D9%85%D9%86%D8%AF-proone-%D9%85%D8%AF%D9%84-pws08', destination: '/product/proone-pws08-smartwatch', permanent: true },
+      { source: '/product/%D8%B3%D8%A7%D8%B9%D8%AA-%D9%87%D9%88%D8%B4%D9%85%D9%86%D8%AF-proone-%D9%85%D8%AF%D9%84-pws12', destination: '/product/proone-pws12-smartwatch', permanent: true },
+      { source: '/product/%D8%A7%D8%B3%D9%BE%DB%8C%DA%A9%D8%B1-sound-bar-%D8%A8%D8%B1%D9%86%D8%AF-kimiso-%D9%85%D8%AF%D9%84-kms-140', destination: '/product/kimiso-kms-140-soundbar-speaker', permanent: true },
     ];
   },
   async rewrites() {
