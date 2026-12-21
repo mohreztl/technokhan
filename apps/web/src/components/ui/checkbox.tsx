@@ -61,7 +61,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             <span
               aria-hidden="true"
               className={cn(
-                'absolute inset-0 rounded-md border-2 border-input bg-background transition-all duration-200',
+                'absolute inset-0 rounded-md border-2 border-input bg-background transition-colors duration-200',
                 'peer-checked:border-primary peer-checked:bg-primary dark:peer-checked:border-secondary dark:peer-checked:bg-secondary',
                 'peer-focus-visible:ring-2 peer-focus-visible:ring-secondary/50 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background',
                 error && 'border-destructive'
@@ -77,7 +77,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
               strokeLinejoin="round"
               className={cn(
                 'pointer-events-none absolute inset-0 h-full w-full p-[3px] text-primary-foreground dark:text-secondary-foreground',
-                '[stroke-dasharray:24] [stroke-dashoffset:24] transition-[stroke-dashoffset] duration-300 ease-out peer-checked:[stroke-dashoffset:0]'
+                'scale-75 opacity-0 transition-[opacity,transform] duration-150 ease-out peer-checked:scale-100 peer-checked:opacity-100'
               )}
             >
               <path d="M5 12.5l4.5 4.5L19 7.5" />

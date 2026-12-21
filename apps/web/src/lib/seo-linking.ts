@@ -74,8 +74,8 @@ export const TOP_SEO_BRAND_IDS = [
   'philips',
 ] as const;
 
-/** Clamps a meta description on a clean word boundary without mid-word truncation. */
-export function clampMetaDescription(text: string, maxChars = 156): string {
+/** Clamps a meta description on a clean word boundary without mid-word truncation (fits <920px Persian SERP). */
+export function clampMetaDescription(text: string, maxChars = 136): string {
   const cleaned = text.replace(/\s+/g, ' ').trim();
   if (cleaned.length <= maxChars) return cleaned;
   const sliced = cleaned.slice(0, maxChars - 1);
@@ -84,8 +84,8 @@ export function clampMetaDescription(text: string, maxChars = 156): string {
   return `${base.replace(/[،؛.,\-–—\s]+$/u, '')}…`;
 }
 
-/** Clamps an SEO page title (excluding the layout ` | تکنو خان` suffix) to avoid SERP ellipsis. */
-export function clampMetaTitle(text: string, maxChars = 58): string {
+/** Clamps an SEO page title (excluding the layout ` | تکنو خان` suffix) to stay under 58 chars / 580px. */
+export function clampMetaTitle(text: string, maxChars = 46): string {
   const cleaned = text.replace(/\s+/g, ' ').replace(/\s*\|\s*تکنو\s*خان\s*$/u, '').trim();
   if (cleaned.length <= maxChars) return cleaned;
   const sliced = cleaned.slice(0, maxChars - 1);

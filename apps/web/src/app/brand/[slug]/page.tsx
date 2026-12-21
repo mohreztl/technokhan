@@ -44,12 +44,13 @@ export async function generateMetadata({ params, searchParams }: BrandPageProps)
   if (!brand) {
     const name = decodeURIComponent(slug);
     const { data } = await getProducts({ brands: [name], limit: 1 });
-    if (!data.pagination?.total) return { title: 'برند پیدا نشد', robots: { index: false, follow: false } };
+    if (!data.pagination?.total) return { title: 'برند پیدا نشد' };
     const description = clampMetaDescription(
-      `خرید محصولات ${name} اورجینال از تکنو خان با ضمانت اصالت کالا، قیمت روز و ارسال سریع.`
+      `خرید محصولات ${name} اورجینال از تکنو خان با ضمانت اصالت کالا، قیمت روز و ارسال سریع.`,
+      136
     );
     return {
-      title: clampMetaTitle(`خرید محصولات ${name} | قیمت و لیست کالاها`),
+      title: clampMetaTitle(`خرید محصولات ${name} | لیست قیمت روز`, 46),
       description,
       alternates: { canonical: `/brand/${encodeURIComponent(name.toLowerCase())}` },
       robots,
@@ -57,9 +58,10 @@ export async function generateMetadata({ params, searchParams }: BrandPageProps)
     };
   }
   const description = clampMetaDescription(
-    `لیست قیمت روز و خرید محصولات ${brand.nameFa} (${brand.name}) اورجینال در تکنو خان؛ مقایسه مشخصات فنی، ضمانت سلامت کالا و ارسال سریع به سراسر ایران.`
+    `لیست قیمت روز و خرید محصولات ${brand.nameFa} (${brand.name}) اورجینال با تضمین سلامت کالا و ارسال سریع از تکنو خان.`,
+    136
   );
-  const title = clampMetaTitle(`خرید محصولات ${brand.nameFa} (${brand.name}) | لیست قیمت روز`);
+  const title = clampMetaTitle(`خرید محصولات ${brand.nameFa} (${brand.name}) | قیمت روز`, 46);
   return {
     title,
     description,

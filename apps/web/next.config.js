@@ -59,6 +59,22 @@ const nextConfig = {
       { source: '/feed/:path*', destination: '/blog/rss.xml', permanent: true },
       { source: '/comments/feed', destination: '/blog/rss.xml', permanent: true },
       { source: '/wp-sitemap.xml', destination: '/sitemap.xml', permanent: true },
+      // Legacy migrated WordPress pages under /blog/* -> canonical Next.js routes
+      { source: '/blog/home', destination: '/', permanent: true },
+      { source: '/blog/shop', destination: '/shop', permanent: true },
+      { source: '/blog/cart', destination: '/cart', permanent: true },
+      { source: '/blog/checkout', destination: '/checkout', permanent: true },
+      { source: '/blog/my-account', destination: '/profile', permanent: true },
+      { source: '/blog/contact-us', destination: '/contact', permanent: true },
+      { source: '/blog/about-us', destination: '/about', permanent: true },
+      { source: '/blog/wishlist', destination: '/wishlist', permanent: true },
+      { source: '/blog/blog', destination: '/blog', permanent: true },
+      { source: '/blog/compare-products', destination: '/compare', permanent: true },
+      { source: '/blog/sample-page', destination: '/blog', permanent: true },
+      { source: '/blog/privacy-policy', destination: '/privacy', permanent: true },
+      { source: '/blog/refund_returns', destination: '/terms', permanent: true },
+      { source: '/blog/e1', destination: '/category/phone-cases', permanent: true },
+      { source: '/blog/e3', destination: '/category/headphones', permanent: true },
     ];
   },
   async rewrites() {
@@ -70,8 +86,9 @@ const nextConfig = {
   images: {
     minimumCacheTTL: 2592000,
     formats: ['image/avif', 'image/webp'],
-    qualities: [60, 70, 75, 82, 90],
-    deviceSizes: [375, 640, 828, 1080, 1200, 1440, 1920],
+    qualities: [60, 75, 82],
+    deviceSizes: [640, 1080, 1440],
+    imageSizes: [64, 128, 256, 384],
     remotePatterns: apiHost
       ? [
           {

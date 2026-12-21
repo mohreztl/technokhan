@@ -96,6 +96,30 @@ export async function runProductEnrichmentJob(
 
     let activatedDrafts = 0;
     let draftsAwaitingImages = 0;
+    const usedActiveTitles = new Set<string>();
+
+    const makeUniqueSeoTitle = (baseTitle: string, row: (typeof rows)[number]): string => {
+      const normalized = baseTitle.trim();
+      if (!usedActiveTitles.has(normalized.toLowerCase())) {
+        usedActiveTitles.add(normalized.toLowerCase());
+        return normalized;
+      }
+      const slugMatch = (row.slug ?? '').match(/(?:model-)?([a-z0-9]{2,12})$/i);
+      const token =
+        row.sku && row.sku.length <= 10
+          ? `کد ${row.sku}`
+          : slugMatch?.[1]
+            ? `مدل ${slugMatch[1].toUpperCase()}`
+            : `کد ${row.id.slice(-4)}`;
+      const maxPrefix = Math.max(18, 45 - token.length - 3);
+      const prefix =
+        normalized.length > maxPrefix
+          ? normalized.slice(0, maxPrefix).replace(/\s+\S*$/, '').trim() || normalized.slice(0, maxPrefix).trim()
+          : normalized;
+      const candidate = `${prefix} (${token})`;
+      usedActiveTitles.add(candidate.toLowerCase());
+      return candidate;
+    };
 
     for (const row of rows) {
       const enriched = enrichProductRecord(row, {
@@ -103,25 +127,31 @@ export async function runProductEnrichmentJob(
         autoActivateReadyDrafts: true,
       });
 
+      const willBeActive = row.isActive || enriched.shouldActivate;
+      const uniqueSeoTitle = willBeActive
+        ? makeUniqueSeoTitle(enriched.seoTitle, row)
+        : enriched.seoTitle;
+      const titleChanged = uniqueSeoTitle !== (row.seoTitle ?? '');
+
       if (!row.isActive && row.stock > 0 && row.images.length === 0) {
         draftsAwaitingImages++;
       }
 
-      if (!enriched.changed && row.seoScore === enriched.seoScore) continue;
+      if (!enriched.changed && !titleChanged && row.seoScore === enriched.seoScore) continue;
 
       if (enriched.shouldActivate) activatedDrafts++;
 
       updates.push({
         id: row.id,
         slug: row.slug,
-        willBeActive: row.isActive || enriched.shouldActivate,
+        willBeActive,
         data: {
           name: enriched.name,
           nameEn: enriched.nameEn,
           category: enriched.category,
           shortDescription: enriched.shortDescription,
           description: enriched.description,
-          seoTitle: enriched.seoTitle,
+          seoTitle: uniqueSeoTitle,
           seoDescription: enriched.seoDescription,
           brand: enriched.brand,
           specifications: enriched.specifications as unknown as Prisma.InputJsonValue,

@@ -92,7 +92,7 @@ export function Navbar() {
                         {megaLoaded && (
                           <Image
                             src={category.image!}
-                            alt=""
+                            alt={`دسته‌بندی ${category.name}`}
                             fill
                             sizes="220px"
                             fetchPriority="low"

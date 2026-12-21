@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft, Award, BookOpen, ChevronDown, HelpCircle, Layers } from 'lucide-react';
 import { STORE_CATEGORIES, findStoreCategory, toPersianDigits } from '@technokhan/shared';
 import { ShopClient } from '@/components/storefront/shop-client';
+import { CategorySeoGuide } from '@/components/storefront/category-seo-guide';
 import {
   getProducts,
   getRelatedArticlesForTopic,
@@ -44,12 +45,13 @@ export async function generateMetadata({ params, searchParams }: CategoryPagePro
   if (!category) {
     const name = decodeURIComponent(slug);
     const { data } = await getProducts({ category: name, limit: 1 });
-    if (!data.pagination?.total) return { title: 'دسته‌بندی پیدا نشد', robots: { index: false, follow: false } };
+    if (!data.pagination?.total) return { title: 'دسته‌بندی پیدا نشد' };
     const description = clampMetaDescription(
-      `خرید ${name} اورجینال از تکنو خان با ضمانت اصالت کالا، قیمت روز، مقایسه مشخصات فنی و ارسال سریع.`
+      `خرید ${name} اورجینال از تکنو خان با ضمانت اصالت کالا، قیمت روز، مقایسه مشخصات فنی و ارسال سریع.`,
+      136
     );
     return {
-      title: clampMetaTitle(`خرید ${name} | قیمت و مشخصات`),
+      title: clampMetaTitle(`خرید ${name} | قیمت و مشخصات`, 46),
       description,
       alternates: { canonical: `/category/${encodeURIComponent(name)}` },
       robots,
@@ -57,9 +59,10 @@ export async function generateMetadata({ params, searchParams }: CategoryPagePro
     };
   }
   const description = clampMetaDescription(
-    `خرید ${category.name} با قیمت روز، ضمانت سلامت و ارسال سریع؛ ${category.description}`
+    `خرید ${category.name} با قیمت روز، ضمانت سلامت و ارسال سریع؛ ${category.description}`,
+    136
   );
-  const title = clampMetaTitle(`خرید ${category.name} | قیمت روز و مدل‌های اصلی`);
+  const title = clampMetaTitle(`خرید ${category.name} | قیمت روز و مدل‌های اصلی`, 46);
   return {
     title,
     description,
@@ -123,6 +126,8 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
         initialQuery={query}
         lockedCategory={lockedCategory}
       />
+
+      {isCanonicalUnfiltered && <CategorySeoGuide slug={canonicalSlug} />}
 
       {/* Multi-Hub Internal Linking: Active Brands in Category + Complementary Sibling Categories */}
       <section aria-labelledby="category-seo-hubs" className="container-custom pb-8">

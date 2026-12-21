@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   const staticPages: MetadataRoute.Sitemap = [
-    { url: base, lastModified: now, changeFrequency: 'daily', priority: 1 },
+    { url: `${base}/`, lastModified: now, changeFrequency: 'daily', priority: 1 },
     { url: `${base}/shop`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
     { url: `${base}/categories`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${base}/brands`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
@@ -49,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
 
   const productPages: MetadataRoute.Sitemap = productsResult.data
-    .filter((product) => product.isActive !== false)
+    .filter((product) => product.isActive !== false && !(product.slug ?? '').includes('%'))
     .map((product) => ({
       url: `${base}/product/${encodeURIComponent(product.slug ?? product.id)}`,
       lastModified: product.updatedAt ? new Date(product.updatedAt) : now,

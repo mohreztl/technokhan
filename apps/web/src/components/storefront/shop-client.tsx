@@ -232,7 +232,7 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
     <div className="pb-16">
       <header className="bg-[#111516] text-[#f3f5ee]">
         <div className="container-custom py-7 sm:py-10">
-          <nav className="mb-5 flex items-center gap-2 text-xs text-white/55" aria-label="مسیر صفحه">
+          <nav className="mb-5 flex items-center gap-2 text-xs text-white/80" aria-label="مسیر صفحه">
             <Link href="/" className="hover:text-white">خانه</Link><ChevronLeft className="size-3" aria-hidden="true" />
             {!lockedCategory && !lockedBrand ? (
               <span>فروشگاه</span>
@@ -257,8 +257,8 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
                 </div>
               )}
               <div className="max-w-3xl">
-                <h1 className="text-balance text-3xl font-black sm:text-5xl">{content?.headline ?? 'گجت درست را سریع‌تر پیدا کنید'}</h1>
-                <p className="mt-3 max-w-2xl text-sm leading-7 text-white/65 sm:text-base">{content?.description ?? 'فروشگاه تکنو خان؛ جستجو و مقایسه گجت‌های اورجینال بر اساس برند، بودجه، امتیاز و مشخصات واقعی.'}</p>
+                <h1 className="text-balance text-3xl font-black sm:text-5xl">{content?.headline ?? 'خرید لوازم جانبی موبایل و گجت اورجینال'}</h1>
+                <p className="mt-3 max-w-2xl text-sm leading-7 text-white/85 sm:text-base">{content?.description ?? 'فروشگاه تکنو خان؛ بررسی و مقایسه شارژر فست‌شارژ، کابل تایپ‌سی، هندزفری، پاوربانک و گجت‌های اورجینال بر اساس برند، بودجه و مشخصات واقعی.'}</p>
               </div>
             </div>
             <Badge variant="original" className="border-white/15 bg-white/10 px-4 py-2 text-white tabular-nums" aria-live="polite" aria-atomic="true">{toPersianDigits(result.total)} محصول</Badge>
@@ -304,6 +304,9 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
             </div>
           </div>
           <ActiveChips categories={categories} query={query} update={update} lockedCategory={lockedCategory} lockedBrand={lockedBrand} />
+          <h2 className="sr-only">
+            فهرست محصولات {lockedCategory?.name ?? lockedBrand?.nameFa ?? 'فروشگاه تکنو خان'}
+          </h2>
           {result.isLoading ? <ProductSkeletons /> : result.isError ? (
             <div className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-border p-8 text-center"><AlertCircle className="mb-4 size-8 text-destructive" aria-hidden="true" /><h2 className="text-xl font-black">دریافت محصولات ناموفق بود</h2><p className="mt-2 text-sm text-muted-foreground">اتصال را بررسی کنید و دوباره تلاش کنید؛ فیلترهای شما حفظ شده‌اند.</p><Button className="mt-5" variant="outline" onClick={() => result.refetch()}><RotateCcw className="size-4" aria-hidden="true" />تلاش دوباره</Button></div>
           ) : result.products.length === 0 ? (
@@ -404,8 +407,24 @@ function FilterPanel({ categories, brands, query, lockedCategory, lockedBrand, u
 
 /** Removable summary of the currently active filter state. */
 function ActiveChips({ categories, query, update, lockedCategory, lockedBrand }: Pick<FilterPanelProps, 'categories' | 'query' | 'update' | 'lockedCategory' | 'lockedBrand'>) {
+  const hasActive = Boolean(
+    (!lockedCategory && query.category) ||
+    query.search ||
+    (!lockedBrand && query.brands?.length) ||
+    query.minPrice !== undefined ||
+    query.maxPrice !== undefined ||
+    query.minRating !== undefined ||
+    query.minDiscount !== undefined ||
+    query.minReviews !== undefined ||
+    query.inStock ||
+    query.deals ||
+    query.featured ||
+    query.editorChoice ||
+    query.features?.length
+  );
+  if (!hasActive) return null;
   return (
-    <div className="mb-4 flex flex-wrap gap-2" aria-label="فیلترهای فعال">
+    <div className="mb-4 flex flex-wrap gap-2" role="region" aria-label="فیلترهای فعال">
       {!lockedCategory && query.category && <Chip label={categories.find((category) => category.id === query.category)?.name ?? query.category} onRemove={() => update({ category: undefined })} />}
       {query.search && <Chip label={`جستجو: ${query.search}`} onRemove={() => update({ search: undefined })} />}
       {!lockedBrand && query.brands?.map((brand) => <Chip key={brand} label={brand} onRemove={() => update({ brands: query.brands?.filter((item) => item !== brand) })} />)}
@@ -427,5 +446,5 @@ function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
 }
 
 function ProductSkeletons() {
-  return <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4" aria-label="در حال بارگذاری محصولات">{Array.from({ length: 8 }, (_, index) => <div key={index} className="rounded-2xl border border-border p-3"><Skeleton className="aspect-square w-full rounded-xl" /><Skeleton className="mt-4 h-4 w-2/3" /><Skeleton className="mt-3 h-4 w-1/3" /><Skeleton className="mt-4 h-10 w-full" /></div>)}</div>;
+  return <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4" role="status" aria-label="در حال بارگذاری محصولات">{Array.from({ length: 8 }, (_, index) => <div key={index} className="rounded-2xl border border-border p-3"><Skeleton className="aspect-square w-full rounded-xl" /><Skeleton className="mt-4 h-4 w-2/3" /><Skeleton className="mt-3 h-4 w-1/3" /><Skeleton className="mt-4 h-10 w-full" /></div>)}</div>;
 }

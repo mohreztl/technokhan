@@ -12,13 +12,12 @@ export function HeroMobile() {
     <section aria-label="معرفی تکنو خان" className="relative isolate flex min-h-[calc(100svh-4rem)] items-center justify-center overflow-hidden bg-[#090b0c] px-4 pb-24 pt-4 text-[#f3f5ee] sm:px-8 sm:pt-12">
       <Image
         src={media.src}
-        alt=""
+        alt="ویترین گجت‌ها و لوازم جانبی موبایل اورجینال تکنو خان"
         fill
         loading="eager"
         fetchPriority="high"
-        sizes="(max-width: 1023px) 100vw, 0px"
+        sizes="100vw"
         className="-z-20 object-cover object-[68%_center]"
-        aria-hidden="true"
       />
       <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-[#090b0c]/55 via-[#090b0c]/35 to-[#090b0c]/95" aria-hidden="true" />
 

@@ -25,13 +25,13 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const rawSlug = decodeURIComponent((await params).slug);
   const result = await getProduct(rawSlug);
-  if (!result) return { title: 'محصول پیدا نشد', robots: { index: false, follow: false } };
+  if (!result) return { title: 'محصول پیدا نشد' };
   const product = result.data;
   const canonicalPath = `/product/${product.slug ?? product.id}`;
-  const metaTitle = clampMetaTitle(product.seoTitle || `خرید ${product.name}`, 60);
+  const metaTitle = clampMetaTitle(product.seoTitle || `خرید ${product.name}`, 46);
   const metaDescription = clampMetaDescription(
     product.seoDescription ?? product.shortDescription ?? product.description,
-    156
+    136
   );
 
   return {

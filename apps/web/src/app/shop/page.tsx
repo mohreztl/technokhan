@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ShopClient } from '@/components/storefront/shop-client';
+import { CategorySeoGuide } from '@/components/storefront/category-seo-guide';
 import { getProducts, getStoreBrands, getStoreCategories, toCardProduct } from '@/lib/data/repository';
 import { parseShopQuery, type ShopSearchParams } from '@/lib/shop-query';
 import { JsonLd, breadcrumbJsonLd, getShopMetadata, productListJsonLd } from '@/lib/seo';
@@ -25,6 +26,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
         brands={brands}
         initialQuery={query}
       />
+      <CategorySeoGuide slug="shop" />
       <JsonLd data={[productListJsonLd(products.data.items, '/shop', 'محصولات فروشگاه تکنو خان'), breadcrumbJsonLd([{ name: 'خانه', href: '/' }, { name: 'فروشگاه', href: '/shop' }])]} />
     </>
   );

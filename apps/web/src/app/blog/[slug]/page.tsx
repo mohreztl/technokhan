@@ -47,11 +47,11 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
   const article = await getArticle(decodeURIComponent(slug));
-  if (!article) return { title: 'مقاله یافت نشد', robots: { index: false, follow: false } };
+  if (!article) return { title: 'مقاله یافت نشد' };
 
   const path = `${ROUTES.BLOG}/${article.slug}`;
-  const metaTitle = clampMetaTitle(article.seoTitle || article.title, 60);
-  const metaDesc = clampMetaDescription(article.seoDescription || article.excerpt, 156);
+  const metaTitle = clampMetaTitle(article.seoTitle || article.title, 46);
+  const metaDesc = clampMetaDescription(article.seoDescription || article.excerpt, 136);
 
   return {
     title: metaTitle,

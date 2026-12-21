@@ -11,5 +11,5 @@ const DesktopHero = dynamic(() => import('./hero-showcase-desktop').then((module
 
 export function HeroDesktopLoader() {
   const desktop = useMediaQuery('(min-width: 1024px)');
-  return <div className="hidden lg:block">{desktop ? <DesktopHero /> : <HeroMobile />}</div>;
+  return desktop ? <DesktopHero /> : <HeroMobile />;
 }

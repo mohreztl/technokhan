@@ -338,9 +338,14 @@ function buildBuyingGuideForCategory(
 
   const slug = `buying-guide-${category.slug}`;
   const title = `راهنمای خرید ${category.name}؛ نکات فنی انتخاب و مقایسه مدل‌ها`;
-  const seoTitle = `راهنمای خرید بهترین ${category.name} + بررسی قیمت و مشخصات`;
-  const excerpt = `راهنمای جامع خرید ${category.name} اورجینال؛ بررسی نکات فنی مهم پیش از خرید، مقایسه برندها، بازه قیمتی و معرفی مدل‌های منتخب در فروشگاه تکنو خان.`;
-  const seoDescription = excerpt.slice(0, 158);
+  const rawSeoTitle = `راهنمای خرید ${category.name} | قیمت و مقایسه`;
+  const seoTitle =
+    rawSeoTitle.length <= 45
+      ? rawSeoTitle
+      : `راهنمای خرید ${category.name}`.slice(0, 45).trim();
+  const excerpt = `راهنمای جامع خرید ${category.name} اورجینال؛ نکات فنی مهم، مقایسه برندها، بازه قیمت روز و معرفی مدل‌های منتخب در تکنو خان.`;
+  const seoDescription =
+    excerpt.length <= 135 ? excerpt : `${excerpt.slice(0, 132).replace(/\s+\S*$/, '').trim()}…`;
   const coverImage =
     DEFAULT_COVER_BY_SLUG[category.slug] ?? category.image ?? '/images/blog/minimal-desk.webp';
 

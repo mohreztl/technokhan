@@ -47,9 +47,9 @@ function ratingOf(entity: Pick<Product, 'rating' | 'reviewCount'>) {
 export function getShopMetadata(params: ShopSearchParams): Metadata {
   const index = shopQueryToSearchParams(parseShopQuery(params)) === '';
   return {
-    title: 'خرید لوازم جانبی موبایل، شارژر، کابل و گجت اورجینال',
+    title: 'خرید لوازم جانبی موبایل و گجت اورجینال',
     description:
-      'لیست قیمت روز و خرید آنلاین شارژر دیواری فست‌شارژ، کابل تایپ‌سی و لایتنینگ، ایرپاد، هدفون، پاوربانک و گجت هوشمند با فیلتر برند، مشخصات فنی و ارسال سریع در تکنو خان.',
+      'لیست قیمت روز و خرید شارژر فست‌شارژ، کابل تایپ‌سی، هندزفری بلوتوثی، پاوربانک و گجت اورجینال با فیلتر برند و ارسال سریع تکنو خان.',
     keywords: ['خرید لوازم جانبی موبایل', 'فروشگاه گجت هوشمند', 'خرید شارژر فست شارژ', 'کابل تایپ سی', 'پاوربانک', 'ایرپاد', 'تکنو خان'],
     alternates: { canonical: '/shop' },
     robots: {

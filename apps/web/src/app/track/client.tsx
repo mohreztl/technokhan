@@ -59,6 +59,7 @@ export function TrackPageClient({ initialCode = '' }: { initialCode?: string }) 
   return (
     <div className="container-page space-y-8 py-8 md:py-12">
       <SectionHeading
+        as="h1"
         eyebrow="پیگیری"
         title="سفارش یا نوبت خود را دنبال کنید"
         subtitle="کد پیگیری‌ای که پس از ثبت برایتان پیامک شد را همراه با شمارهٔ موبایل وارد کنید. نیازی به ورود به حساب کاربری نیست."
@@ -139,6 +140,38 @@ export function TrackPageClient({ initialCode = '' }: { initialCode?: string }) 
           </motion.div>
         )}
       </AnimatePresence>
+
+      <section
+        aria-labelledby="track-guide-heading"
+        className="mx-auto mt-10 max-w-3xl rounded-3xl border border-border bg-card p-6 sm:p-8"
+      >
+        <h2 id="track-guide-heading" className="text-lg font-black text-foreground sm:text-xl">
+          مراحل پردازش، بسته‌بندی و ارسال سفارش در تکنو خان
+        </h2>
+        <p className="mt-3 text-sm leading-8 text-muted-foreground">
+          بلافاصله پس از نهایی شدن خرید در فروشگاه اینترنتی تکنو خان، کد پیگیری اختصاصی (با پیشوند OR-) برای شماره موبایل ثبت‌شده پیامک می‌شود. شما در هر ساعت از شبانه‌روز می‌توانید بدون نیاز به ورود مجدد به حساب کاربری، وضعیت لحظه‌ای سفارش خود را از طریق فرم بالا استعلام بگیرید.
+        </p>
+        <div className="mt-5 grid gap-4 sm:grid-cols-3">
+          <div className="rounded-2xl border border-border/70 bg-background p-4">
+            <h3 className="text-sm font-bold text-foreground">۱. کنترل فنی و بسته‌بندی امن</h3>
+            <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
+              تمامی لوازم جانبی موبایل، شارژرها و گجت‌ها پیش از بسته‌بندی از نظر سلامت فیزیکی و اصالت بررسی و در بسته‌بندی ضربه‌گیر آماده می‌شوند.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-border/70 bg-background p-4">
+            <h3 className="text-sm font-bold text-foreground">۲. تحویل به پست یا پیک و کد رهگیری</h3>
+            <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
+              سفارش‌های تهران با پیک سریع و سفارش‌های سراسر ایران با پست پیشتاز یا تیپاکس ارسال می‌شوند و کد رهگیری مرسوله در همین صفحه ثبت می‌گردد.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-border/70 bg-background p-4">
+            <h3 className="text-sm font-bold text-foreground">۳. تضمین ۷ روزه بررسی پس از تحویل</h3>
+            <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
+              در صورت بروز هرگونه پرسش درباره زمان تحویل یا سلامت مرسوله، کافی است از طریق صفحه تماس با ما یا پشتیبانی آنلاین با شماره سفارش خود پیام دهید.
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

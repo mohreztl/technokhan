@@ -1,0 +1,40 @@
+# Google Search Console Disavow File for technokhan.com
+# Generated: 2026-12-21 from Mizfa Tools Backlink Audit (export: seo-reports/mizfa/exports/2026-12-21-backlinks.xlsx)
+# Reason: 33 of 34 referring domains are negative-SEO PBN / casino / spam redirect links carrying
+# keyword-stuffed spam anchors ("High Quality Dofollow Backlinks DA 50 PA 40 Premium PBN Network Service...").
+# Legitimate Iranian portfolio link EXCLUDED from disavow: dmhira.com (dmhira.com/portfolio/technokhan)
+# Upload instructions: https://search.google.com/search-console/disavow-links (select domain property technokhan.com)
+
+domain:archive-hu.com
+domain:bestnz-poker-casinoslot.com
+domain:betulcrime.com
+domain:betwinnermirror.com
+domain:bureatag.com
+domain:clifflisting.com
+domain:cvillico.com
+domain:dbike-us.com
+domain:dupurgeniefr.com
+domain:fashionclothingnews.com
+domain:film-japan.com
+domain:ggmap.us.com
+domain:homesforsaleoldgreenwichct.com
+domain:kernelpanicpodcast.com
+domain:lorentius.com
+domain:merrigoldfinance.com
+domain:onvaxs.com
+domain:otorented.com
+domain:quotesblom.com
+domain:rank-seo-now.shop
+domain:sahammurah.com
+domain:seopxl-organic-boost-lab.shop
+domain:seopxl-ranking-boost-lab.shop
+domain:seosmalltool.info
+domain:techbumppy.com
+domain:teaserspublichouse.com
+domain:thcradar.com
+domain:thedocmag.com
+domain:theforbestimes.com
+domain:topentreno.com
+domain:uncledspizza.com
+domain:websquemolan.com
+domain:wioutlet.com

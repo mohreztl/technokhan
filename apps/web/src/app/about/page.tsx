@@ -8,9 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { SectionHeader } from '@/components/storefront/section-header';
 
 export const metadata: Metadata = {
-  title: 'درباره ما؛ تخصص، تضمین اصالت و راهنمای انتخاب دقیق',
+  title: 'درباره تکنو خان؛ تخصص و تضمین اصالت',
   description:
-    'آشنایی با فروشگاه اینترنتی تکنو خان؛ مرجع تخصصی بررسی و خرید لوازم جانبی موبایل و گجت‌های هوشمند با مشخصات فنی شفاف، قیمت روز و ضمانت سلامت کالا.',
+    'آشنایی با فروشگاه اینترنتی تکنو خان؛ مرجع تخصصی خرید لوازم جانبی موبایل و گجت‌های هوشمند با مشخصات شفاف، قیمت روز و ضمانت سلامت.',
   alternates: { canonical: '/about' },
 };
 
@@ -35,7 +35,18 @@ export default function AboutPage() {
       <section className="mt-14"><SectionHeader title="سه اصل کاری ما" description="این اصول تصمیم می‌گیرند چه محصولی وارد تکنو خان شود و چه اطلاعاتی در اختیار شما قرار گیرد." /><div className="grid gap-5 md:grid-cols-3">{principles.map(({ icon: Icon, title, text }) => <article key={title} className="rounded-2xl border border-border bg-card p-6"><Icon className="size-6 text-secondary" aria-hidden="true" /><h2 className="mt-4 text-xl font-black">{title}</h2><p className="mt-3 text-sm leading-7 text-muted-foreground">{text}</p></article>)}</div></section>
       <section className="mt-14 rounded-3xl bg-foreground p-7 text-background sm:p-10">
         <h2 className="text-2xl font-black">تعهد ما به خرید شفاف</h2>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">{['قیمت و تخفیف واقعی بدون بازی با درصد', 'گارانتی و شرایط بازگشت پیش از پرداخت روشن', 'عکس و مشخصات متناسب با مدل دقیق محصول', 'پاسخ صادقانه وقتی محصولی مناسب شما نیست'].map((item) => <p key={item} className="flex items-start gap-2 text-sm leading-7 text-background/75"><Check className="mt-1 size-4 shrink-0 text-[#c8f45a]" aria-hidden="true" />{item}</p>)}</div>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">{['قیمت و تخفیف واقعی بدون بازی با درصد', 'گارانتی و شرایط بازگشت پیش از پرداخت روشن', 'عکس و مشخصات متناسب با مدل دقیق محصول', 'پاسخ صادقانه وقتی محصولی مناسب شما نیست'].map((item) => <p key={item} className="flex items-start gap-2 text-sm leading-7 text-background/80"><Check className="mt-1 size-4 shrink-0 text-[#c8f45a]" aria-hidden="true" />{item}</p>)}</div>
+      </section>
+      <section aria-labelledby="about-catalog-scope" className="mt-14 rounded-3xl border border-border bg-card p-7 sm:p-10">
+        <h2 id="about-catalog-scope" className="text-xl font-black text-foreground sm:text-2xl">
+          تنوع تخصصی در ۲۰ گروه کالایی و برندهای معتبر دیجیتال
+        </h2>
+        <p className="mt-4 text-sm leading-8 text-muted-foreground">
+          تکنو خان مجموعه کاملی از لوازم جانبی موبایل، لپ‌تاپ و گجت‌های کاربردی شامل آداپتور و شارژر دیواری فست‌شارژ (PD و GaN)، کابل‌های شارژ تایپ‌سی و لایتنینگ، پاوربانک‌های پرظرفیت و مگ‌سیف، هندزفری بلوتوثی و ایرپاد، ساعت هوشمند، هولدر و شارژر فندکی خودرو، اسپیکر بلوتوثی، فلش مموری و کارت حافظه، مبدل OTG و هاب USB را از برندهای معتبر جهانی مانند سامسونگ، اپل، شیائومی، الدینیو، مک‌دودو، ارلدام، سلبریت، هیسکا، سن‌دیسک و فیلیپس عرضه می‌کند.
+        </p>
+        <p className="mt-3 text-sm leading-8 text-muted-foreground">
+          تفاوت اصلی تجربه خرید در تکنو خان، اتصال مستقیم قیمت و موجودی فروشگاه به انبار واقعی و ارائه راهنماهای خرید بی‌طرفانه در مجله تخصصی تکنو است. هدف ما این است که هر کاربر پیش از پرداخت، دقیقاً بداند کدام توان شارژر، کدام ظرفیت پاوربانک یا کدام مدل هندزفری برای نیاز روزمره‌اش بهترین بازدهی و عمر باتری را دارد و سفارش خود را با بسته‌بندی مطمئن و کد رهگیری در کوتاه‌ترین زمان در سراسر ایران تحویل بگیرد.
+        </p>
       </section>
     </div>
   );

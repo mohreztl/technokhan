@@ -1489,33 +1489,34 @@ function truncateAtWord(text: string, maxLen: number): string {
 }
 
 /**
- * High-CTR Persian SERP `<title>` (layout appends ` | تکنو خان`, so target 32–58 chars).
+ * High-CTR Persian SERP `<title>` (layout appends ` | تکنو خان` = 11 chars, so target 24–45 chars => 35–56 chars total < 580px).
  */
 function buildSeoTitle(cleanName: string, extracted: ExtractedSpecs): string {
   let base = cleanName.startsWith('خرید ') ? cleanName : `خرید ${cleanName}`;
   if (
     extracted.brandNameFa &&
     !base.includes(extracted.brandNameFa) &&
-    (!extracted.brandName || !base.toLowerCase().includes(extracted.brandName.toLowerCase()))
+    (!extracted.brandName || !base.toLowerCase().includes(extracted.brandName.toLowerCase())) &&
+    base.length + extracted.brandNameFa.length + 1 <= 45
   ) {
     base += ` ${extracted.brandNameFa}`;
   }
 
-  if (base.length <= 36) {
-    return `${base} | قیمت روز و مشخصات`;
+  if (base.length <= 28) {
+    return `${base} | قیمت و مشخصات`;
   }
-  if (base.length <= 45) {
-    return `${base} + قیمت روز`;
+  if (base.length <= 34) {
+    return `${base} | قیمت روز`;
   }
-  if (base.length > 58) {
+  if (base.length > 45) {
     // Drop secondary parenthetical qualifiers first so brand + modelCode stay visible in SERP
     const compact = base.replace(/\s*\([^)]*\)/g, '').replace(/\s{2,}/g, ' ').trim();
-    if (compact.length >= 24) {
+    if (compact.length >= 20) {
       base = compact;
     }
   }
-  if (base.length > 58) {
-    base = truncateAtWord(base, 58);
+  if (base.length > 45) {
+    base = truncateAtWord(base, 45);
     if (base.includes('(') && !base.includes(')')) {
       base = base.replace(/\s*\([^)]*$/, '').trim();
     }
@@ -1525,7 +1526,7 @@ function buildSeoTitle(cleanName: string, extracted: ExtractedSpecs): string {
 }
 
 /**
- * High-CTR Persian meta description (105–156 chars) highlighting real product specs & value props.
+ * High-CTR Persian meta description (95–135 chars, comfortably under 920px desktop SERP width).
  */
 function buildMetaDescription(
   cleanName: string,
@@ -1540,17 +1541,17 @@ function buildMetaDescription(
     extracted.material,
   ].filter(Boolean);
 
-  const specPhrase = specBits.length > 0 ? ` با ${specBits.slice(0, 2).join(' و ')}` : ` در گروه ${categoryName}`;
+  const specPhrase = specBits.length > 0 ? ` با ${specBits.slice(0, 2).join(' و ')}` : ` در دسته ${categoryName}`;
 
-  let meta = `خرید ${cleanName}${specPhrase}؛ بررسی مشخصات فنی، قیمت روز، ضمانت سلامت کالا و ارسال سریع به سراسر ایران از تکنو خان.`;
-  if (meta.length > 156) {
-    meta = `خرید ${cleanName} با قیمت روز، تضمین سلامت و اصالت کالا، مشخصات فنی دقیق و ارسال سریع از فروشگاه تکنو خان.`;
+  let meta = `خرید ${cleanName}${specPhrase}؛ قیمت روز، مشخصات فنی، ضمانت سلامت و ارسال سریع تکنو خان.`;
+  if (meta.length > 135) {
+    meta = `خرید ${cleanName} با قیمت روز، ضمانت سلامت، مشخصات فنی و ارسال سریع از تکنو خان.`;
   }
-  if (meta.length > 156) {
-    meta = `خرید ${cleanName} با قیمت روز، ضمانت سلامت فیزیکی و ارسال سریع از تکنو خان.`;
+  if (meta.length > 135) {
+    meta = `خرید ${cleanName} با قیمت روز، ضمانت اصالت و ارسال سریع تکنو خان.`;
   }
-  if (meta.length > 158) {
-    meta = `${truncateAtWord(meta, 155)}…`;
+  if (meta.length > 136) {
+    meta = `${truncateAtWord(meta, 133)}…`;
   }
   return meta;
 }
@@ -1689,11 +1690,11 @@ export function scoreProductSeo(input: {
   if (input.slug && input.slug.length >= 2) score += 10;
   else issues.push('اسلاگ اختصاصی تنظیم نشده است');
 
-  if (input.seoTitle && input.seoTitle.length >= 18 && input.seoTitle.length <= 75) score += 15;
+  if (input.seoTitle && input.seoTitle.length >= 16 && input.seoTitle.length <= 58) score += 15;
   else issues.push('عنوان سئو (SEO Title) استاندارد نیست');
 
-  if (input.seoDescription && input.seoDescription.length >= 85 && input.seoDescription.length <= 170) score += 15;
-  else issues.push('متا دیسکریپشن خارج از بازه بهینه ۸۵ تا ۱۶۰ کاراکتر است');
+  if (input.seoDescription && input.seoDescription.length >= 75 && input.seoDescription.length <= 156) score += 15;
+  else issues.push('متا دیسکریپشن خارج از بازه بهینه ۷۵ تا ۱۵۶ کاراکتر است');
 
   if (!isSepidarPlaceholderDescription(input.description) && stripHtmlToText(input.description).length >= 140) {
     score += 20;

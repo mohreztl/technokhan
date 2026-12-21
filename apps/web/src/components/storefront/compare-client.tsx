@@ -81,8 +81,14 @@ export function CompareClient() {
   if (isLoading) {
     return (
       <div className="container-custom py-10" aria-busy="true">
-        <Skeleton className="h-12 w-64" />
-        <Skeleton className="mt-6 h-[480px] rounded-2xl" />
+        <header className="mb-6">
+          <h1 className="text-3xl font-black">مقایسه تخصصی محصولات تکنو خان</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            در حال بارگذاری لیست مقایسه قیمت، موجودی و مشخصات فنی گجت‌های انتخاب‌شده…
+          </p>
+        </header>
+        <Skeleton className="h-[420px] rounded-2xl" />
+        <CompareGuide />
       </div>
     );
   }
@@ -90,16 +96,17 @@ export function CompareClient() {
   if (products.length === 0) {
     return (
       <div className="container-custom py-10">
-        <div className="flex min-h-[420px] flex-col items-center justify-center rounded-3xl border border-dashed border-border p-8 text-center">
+        <div className="flex min-h-[380px] flex-col items-center justify-center rounded-3xl border border-dashed border-border p-8 text-center">
           <GitCompareArrows className="size-12 text-secondary" aria-hidden="true" />
-          <h1 className="mt-5 text-2xl font-black">هنوز محصولی برای مقایسه انتخاب نشده</h1>
+          <h1 className="mt-5 text-2xl font-black sm:text-3xl">مقایسه تخصصی محصولات تکنو خان</h1>
           <p className="mt-3 max-w-md text-sm leading-7 text-muted-foreground">
-            از کارت هر محصول یا صفحه جزئیات، تا ۴ کالا را کنار هم قرار دهید تا قیمت، موجودی و جدول مشخصات فنی آن‌ها را دقیق مقایسه کنید.
+            هنوز محصولی انتخاب نکرده‌اید. از کارت هر محصول یا صفحه جزئیات، تا ۴ کالا را کنار هم قرار دهید تا قیمت روز، موجودی و جدول مشخصات فنی آن‌ها را دقیق مقایسه کنید.
           </p>
           <Button asChild className="mt-6">
             <Link href="/shop?inStock=true">انتخاب محصول برای مقایسه</Link>
           </Button>
         </div>
+        <CompareGuide />
       </div>
     );
   }
@@ -266,7 +273,41 @@ export function CompareClient() {
           </tbody>
         </table>
       </div>
+      <CompareGuide />
     </div>
+  );
+}
+
+function CompareGuide() {
+  return (
+    <section aria-labelledby="compare-guide-title" className="mt-10 rounded-3xl border border-border bg-card p-6 sm:p-8">
+      <h2 id="compare-guide-title" className="text-lg font-black text-foreground sm:text-xl">
+        راهنمای مقایسه فنی لوازم جانبی و گجت در تکنو خان
+      </h2>
+      <p className="mt-3 text-sm leading-8 text-muted-foreground">
+        ابزار مقایسه تکنو خان به شما امکان می‌دهد تا چهار مدل مختلف از شارژر فست‌شارژ، کابل تایپ‌سی، پاوربانک، هندزفری بلوتوثی، ساعت هوشمند یا هولدر خودرو را هم‌زمان در یک جدول شفاف بررسی کنید. با فعال کردن گزینه «فقط تفاوت‌ها»، ردیف‌های یکسان پنهان می‌شوند تا دقیقاً روی تفاوت توان خروجی، پروتکل‌های شارژ سریع، نوع رابط، ظرفیت باتری و قیمت روز تمرکز کنید.
+      </p>
+      <div className="mt-5 grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-border/70 bg-background p-4">
+          <h3 className="text-sm font-bold text-foreground">تشخیص بهترین ارزش خرید</h3>
+          <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
+            بین کالاهای موجود، خوش‌قیمت‌ترین گزینه به‌صورت خودکار نشانه‌گذاری می‌شود تا انتخاب اقتصادی و مطمئن‌تری داشته باشید.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-border/70 bg-background p-4">
+          <h3 className="text-sm font-bold text-foreground">مقایسه مشخصات واقعی</h3>
+          <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
+            توان واقعی (وات)، شدت جریان (آمپر)، طول کابل، جنس روکش، استاندارد PD/QC و گارانتی هر مدل کنار هم نمایش داده می‌شود.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-border/70 bg-background p-4">
+          <h3 className="text-sm font-bold text-foreground">افزودن مستقیم به سبد خرید</h3>
+          <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
+            پس از جمع‌بندی نهایی، بدون نیاز به بازگشت به صفحات قبلی، مدل برگزیده را مستقیم از همین جدول به سبد خرید اضافه کنید.
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
 

@@ -8,9 +8,9 @@ import { getStoreBrands } from '@/lib/data/repository';
 import { breadcrumbJsonLd, JsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'برندهای معتبر لوازم جانبی موبایل و گجت اورجینال',
+  title: 'برندهای معتبر لوازم جانبی و گجت اورجینال',
   description:
-    'مشاهده لیست برندهای معتبر لوازم جانبی و گجت در تکنو خان؛ خرید مستقیم محصولات سامسونگ، اپل، شیائومی، الدینیو، مک‌دودو، هیسکا، ارلدام و سلبریت با تضمین اصالت و قیمت روز.',
+    'مشاهده و خرید محصولات برندهای معتبر سامسونگ، اپل، شیائومی، الدینیو، مک‌دودو، ارلدام، سلبریت و هیسکا با تضمین اصالت و قیمت روز.',
   alternates: { canonical: '/brands' },
   openGraph: {
     title: 'برندهای رسمی گجت و لوازم جانبی | تکنو خان',
@@ -96,6 +96,17 @@ export default async function BrandsPage() {
         <div><h2 className="font-black">هنوز برند مشخصی در ذهن ندارید؟</h2><p className="mt-1 text-sm text-muted-foreground">از نوع گجت شروع کنید و سپس برندها را مقایسه کنید.</p></div>
         <Link href="/categories" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-foreground px-5 text-sm font-bold text-background">مشاهده دسته‌بندی‌ها <ArrowLeft className="size-4" aria-hidden="true" /></Link>
       </div>
+      <section aria-labelledby="brands-buying-guide" className="mt-8 rounded-3xl border border-border bg-card p-6 sm:p-8">
+        <h2 id="brands-buying-guide" className="text-lg font-black text-foreground">
+          راهنمای انتخاب برند مناسب در خرید لوازم جانبی موبایل و گجت
+        </h2>
+        <p className="mt-3 text-sm leading-8 text-muted-foreground">
+          انتخاب برند معتبر در خرید شارژر فست‌شارژ، کابل انتقال دیتا، پاوربانک و تجهیزات صوتی مستقیماً بر سلامت باتری گوشی و طول عمر قطعه اثر می‌گذارد. در فروشگاه تکنو خان برندها بر اساس کیفیت ساخت، پایداری مدارهای محافظتی و ارزش خرید دسته‌بندی شده‌اند تا برای هر سطح بودجه‌ای انتخاب مطمئن در دسترس باشد: از برندهای اصلی سازنده گوشی مانند سامسونگ، اپل و شیائومی تا برندهای تخصصی لوازم جانبی نظیر الدینیو (LDNIO)، مک‌دودو (Mcdodo)، ارلدام (Earldom)، هیسکا (Hiska)، سلبریت (Celebrat)، اولتراسور (UltraSur)، پرووان (ProOne)، سن‌دیسک و فیلیپس.
+        </p>
+        <p className="mt-3 text-sm leading-8 text-muted-foreground">
+          با کلیک روی صفحه هر برند می‌توانید تمامی کالاهای موجود آن سازنده را بر اساس دسته‌بندی، قیمت روز و مشخصات فنی فیلتر کرده و مدل‌های مشابه را در جدول مقایسه تکنو خان در کنار یکدیگر ارزیابی کنید.
+        </p>
+      </section>
       <JsonLd data={breadcrumbJsonLd([{ name: 'خانه', href: '/' }, { name: 'برندها', href: '/brands' }])} />
     </div>
   );

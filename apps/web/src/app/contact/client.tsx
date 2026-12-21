@@ -55,6 +55,17 @@ export function ContactForm() {
         <Button type="submit" size="lg" className="mt-6 w-full" loading={isSubmitting} loadingText="در حال ثبت پیام…">ثبت تیکت</Button>
         {status && <p role="status" className="mt-4 rounded-xl bg-muted p-3 text-sm leading-7 text-foreground">{status}</p>}
       </form>
+      <section aria-labelledby="contact-support-guide" className="rounded-3xl border border-border bg-card p-6 sm:p-8 lg:col-span-2">
+        <h2 id="contact-support-guide" className="text-lg font-black text-foreground">
+          راهنمای دریافت پاسخ سریع‌تر از پشتیبانی تکنو خان
+        </h2>
+        <p className="mt-3 text-sm leading-8 text-muted-foreground">
+          تیم پشتیبانی و مشاوره تخصصی تکنو خان همه‌روزه از شنبه تا پنجشنبه پاسخ‌گوی پرسش‌های شما درباره انتخاب لوازم جانبی سازگار با گوشی‌های سامسونگ، آیفون و شیائومی، استعلام موجودی لحظه‌ای، شرایط ارسال تهران و شهرستان و پیگیری وضعیت سفارش‌ها است. اگر برای انتخاب شارژر فست‌شارژ (۲۰، ۲۵، ۴۵ یا ۶۵ وات)، کابل تایپ‌سی مناسب، پاوربانک یا هندزفری بلوتوثی نیاز به راهنمایی دارید، در متن پیام مدل دقیق دستگاه و بازه بودجه خود را بنویسید تا مناسب‌ترین گزینه‌های موجود را همراه با دلیل فنی به شما معرفی کنیم.
+        </p>
+        <p className="mt-3 text-sm leading-8 text-muted-foreground">
+          برای پیگیری سفارش‌های ثبت‌شده نیز درج کد پیگیری سفارش (شروع‌شده با OR-) باعث تسریع در بررسی وضعیت بسته‌بندی و کد رهگیری پستی می‌شود. همچنین در صورت هرگونه سوال درباره ضمانت سلامت فیزیکی یا مهلت ۷ روزه بررسی فنی کالا، کارشناسان خدمات پس از فروش تکنو خان تا حل کامل موضوع همراه شما خواهند بود.
+        </p>
+      </section>
     </div>
   );
 }
