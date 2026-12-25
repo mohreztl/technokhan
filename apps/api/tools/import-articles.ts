@@ -37,6 +37,16 @@ function stripHtml(html: string | undefined): string {
   return (html ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+function normalizeWpCategory(cat: WpCategory | undefined): string {
+  if (!cat) return 'دانش فنی';
+  const slug = cat.slug.trim().toLowerCase();
+  const name = stripHtml(cat.name);
+  if (slug === 'blog' || /guide|راهنما/.test(`${slug} ${name}`)) return 'راهنمای خرید';
+  if (/maintenance|care|how-to|نگهداری/.test(`${slug} ${name}`)) return 'نگهداری';
+  if (/[\u0600-\u06FF]/.test(name)) return name;
+  return 'دانش فنی';
+}
+
 async function run() {
   const posts = readExport<WpPost>('posts.json');
   const categories = readExport<WpCategory>('post-categories.json');
@@ -51,7 +61,7 @@ async function run() {
       title: stripHtml(post.title?.rendered) || `پست ${post.id}`,
       excerpt: stripHtml(post.excerpt?.rendered) || null,
       content: post.content?.rendered ?? '',
-      category: categoryId ? (categoryById.get(categoryId)?.slug ?? 'general') : 'general',
+      category: categoryId ? normalizeWpCategory(categoryById.get(categoryId)) : 'دانش فنی',
       coverImage: post._embedded?.['wp:featuredmedia']?.[0]?.source_url ?? null,
       tags: [] as string[],
       author: post._embedded?.author?.[0]?.name ?? null,

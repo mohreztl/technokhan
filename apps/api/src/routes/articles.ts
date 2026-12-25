@@ -23,6 +23,30 @@ const articleParamsSchema = z.object({ slug: z.string().trim().min(1).max(160) }
 
 const FALLBACK_CATEGORY: ArticleCategory = 'دانش فنی';
 
+const LEGACY_CATEGORY_MAP: Record<string, ArticleCategory> = {
+  blog: 'راهنمای خرید',
+  'buying-guide': 'راهنمای خرید',
+  'buying-guides': 'راهنمای خرید',
+  guide: 'راهنمای خرید',
+  guides: 'راهنمای خرید',
+  maintenance: 'نگهداری',
+  care: 'نگهداری',
+  'how-to': 'نگهداری',
+  general: 'دانش فنی',
+  tech: 'دانش فنی',
+  technology: 'دانش فنی',
+  news: 'دانش فنی',
+  article: 'دانش فنی',
+  articles: 'دانش فنی',
+  uncategorized: 'دانش فنی',
+};
+
+function normalizeArticleCategory(raw: string | null | undefined): ArticleCategory {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return FALLBACK_CATEGORY;
+  return LEGACY_CATEGORY_MAP[trimmed.toLowerCase()] ?? (trimmed as ArticleCategory);
+}
+
 function parseFaqJson(raw: unknown): FaqItem[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const items = raw
@@ -53,7 +77,7 @@ function serializeArticle(row: DbArticle, includeBody = true): Article {
     slug: row.slug,
     title: cleanTitle,
     excerpt: cleanExcerpt,
-    category: (row.category as ArticleCategory) || FALLBACK_CATEGORY,
+    category: normalizeArticleCategory(row.category),
     cover: row.coverImage && row.coverImage.trim() ? row.coverImage : DEFAULT_ARTICLE_COVER,
     publishedAt: row.publishedAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

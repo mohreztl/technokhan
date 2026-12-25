@@ -197,9 +197,31 @@ const PERCENT_CAP_ERROR = {
 
 export const couponSchema = couponFields.refine(withinPercentCap, PERCENT_CAP_ERROR);
 
+// zod 4 still evaluates `.default(...)` on omitted keys after `.partial()`, which
+// silently wipes existing DB fields on partial PUT updates. Unwrap defaults
+// before marking each field optional so omitted keys stay absent.
+type StripDefault<T extends z.ZodType> = T extends z.ZodDefault<infer Inner> ? Inner : T;
+type PartialWithoutDefaults<S extends Record<string, z.ZodType>> = {
+  [K in keyof S]: z.ZodOptional<StripDefault<S[K]>>;
+};
+
+function partialWithoutDefaults<S extends Record<string, z.ZodType>>(
+  schema: z.ZodObject<S>
+): z.ZodObject<PartialWithoutDefaults<S>> {
+  const next: Record<string, z.ZodType> = {};
+  for (const [key, field] of Object.entries(schema.shape)) {
+    const unwrapped = field instanceof z.ZodDefault ? (field.removeDefault() as z.ZodType) : field;
+    next[key] = unwrapped.optional();
+  }
+  return z.object(next as PartialWithoutDefaults<S>);
+}
+
 // zod 4 refuses `.partial()` on a refined object, so the update schema starts
 // from the bare fields and re-applies the rule.
-export const couponUpdateSchema = couponFields.partial().refine(withinPercentCap, PERCENT_CAP_ERROR);
+export const couponUpdateSchema = partialWithoutDefaults(couponFields).refine(
+  withinPercentCap,
+  PERCENT_CAP_ERROR
+);
 
 export const siteSettingsSchema = z.object({
   closedWeekdays: z.array(z.number().int().min(0).max(6)).max(7).default([]),
@@ -260,6 +282,8 @@ export const adminProductSchema = z.object({
   tags: z.array(z.string().trim().min(1)).default([]),
 });
 
+export const adminProductUpdateSchema = partialWithoutDefaults(adminProductSchema);
+
 export const idParamSchema = z.object({ id: z.string().min(1, 'شناسه نامعتبر است') });
 
 export const articleSlug = z
@@ -316,7 +340,7 @@ export const seoRedirectSchema = z.object({
 
 export type SeoRedirectInput = z.infer<typeof seoRedirectSchema>;
 
-export const adminArticleUpdateSchema = adminArticleSchema.partial();
+export const adminArticleUpdateSchema = partialWithoutDefaults(adminArticleSchema);
 
 export const adminArticleQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

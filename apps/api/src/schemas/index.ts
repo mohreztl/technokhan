@@ -33,6 +33,7 @@ export {
   trackSchema,
   reviewSchema,
   adminProductSchema,
+  adminProductUpdateSchema,
   adminArticleSchema,
   adminArticleUpdateSchema,
   adminArticleQuerySchema,
@@ -52,8 +53,6 @@ export type {
   AdminProductInput,
   AdminArticleInput,
 } from '@technokhan/shared';
-
-import { adminProductSchema } from '@technokhan/shared';
 
 // ---------------------------------------------------------------------------
 // Query-string helpers
@@ -155,8 +154,6 @@ export const paymentVerifySchema = z
 // ---------------------------------------------------------------------------
 // Admin
 // ---------------------------------------------------------------------------
-
-export const adminProductUpdateSchema = adminProductSchema.partial();
 
 export const adminProductQuerySchema = pageQuery(20).extend({
   search: z.string().trim().min(1).max(100).optional(),
