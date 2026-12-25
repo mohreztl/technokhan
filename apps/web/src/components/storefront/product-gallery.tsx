@@ -120,7 +120,7 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
       </div>
 
       {sources.length > 1 && (
-        <div className="hide-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="تصاویر محصول">
+        <div className="hide-scrollbar mt-3 flex gap-2 overflow-x-auto overflow-y-hidden py-1 touch-pan-x overscroll-x-contain" role="group" aria-label="تصاویر محصول">
           {sources.map((src, index) => (
             <button
               key={`${src}-${index}`}
@@ -179,7 +179,7 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
             )}
           </div>
           {sources.length > 1 && (
-            <div className="hide-scrollbar mt-3 flex justify-center gap-2 overflow-x-auto pb-1">
+            <div className="hide-scrollbar mt-3 flex justify-center gap-2 overflow-x-auto overflow-y-hidden py-1 touch-pan-x overscroll-x-contain">
               {sources.map((src, index) => (
                 <button
                   key={`zoom-${src}-${index}`}

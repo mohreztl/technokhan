@@ -76,7 +76,7 @@ export function BentoCategories({ liveCategories }: BentoCategoriesProps) {
       </div>
 
       {/* Quick horizontal rail for the other 14 live categories */}
-      <div className="hide-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
+      <div className="hide-scrollbar -mx-4 flex gap-2 overflow-x-auto overflow-y-hidden px-4 py-1.5 touch-pan-x overscroll-x-contain sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {secondary.map((category) => {
           const count = countBySlug.get(category.slug) ?? 0;
           return (

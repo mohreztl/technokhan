@@ -138,7 +138,7 @@ export function CompareClient() {
       </header>
 
       <div
-        className="overflow-x-auto rounded-2xl border border-border bg-card shadow-xs"
+        className="overflow-x-auto overflow-y-hidden rounded-2xl border border-border bg-card shadow-xs touch-pan-x overscroll-x-contain"
         tabIndex={0}
         role="region"
         aria-label="جدول مقایسه محصولات"

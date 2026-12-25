@@ -47,9 +47,9 @@ export function DemoBanner({ className }: { className?: string }) {
           className={cn(
             'fixed z-45 inset-s-3 inset-e-3 lg:inset-s-4 lg:inset-e-auto lg:max-w-md',
             aboveTabBar
-              ? 'bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] lg:bottom-4'
+              ? 'top-[calc(4.5rem+env(safe-area-inset-top))] lg:top-auto lg:bottom-4'
               : 'bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:bottom-4',
-            'rounded-2xl border border-secondary/40 bg-background/85 shadow-luxury backdrop-blur-xl',
+            'rounded-2xl border border-secondary/40 bg-background/90 shadow-luxury backdrop-blur-xl',
             'px-3.5 py-2.5 text-foreground',
             className
           )}

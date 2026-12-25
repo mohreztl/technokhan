@@ -57,7 +57,7 @@ export function TrackPageClient({ initialCode = '' }: { initialCode?: string }) 
   const error = shown.status === 'invalid' || shown.status === 'missing' ? shown.message : null;
 
   return (
-    <div className="container-page space-y-8 py-8 md:py-12">
+    <div className="container-custom space-y-8 py-8 md:py-12">
       <SectionHeading
         as="h1"
         eyebrow="پیگیری"

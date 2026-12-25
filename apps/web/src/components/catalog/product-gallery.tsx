@@ -131,7 +131,7 @@ export function ProductGallery({ images, alt, mainImageRef, priority, className 
       </div>
 
       {multiple && (
-        <div className="hide-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="انتخاب تصویر">
+        <div className="hide-scrollbar -mx-4 flex gap-2 overflow-x-auto overflow-y-hidden px-4 py-1 touch-pan-x overscroll-x-contain sm:mx-0 sm:px-0" role="tablist" aria-label="انتخاب تصویر">
           {list.map((src, i) => (
             <button
               key={src + i}

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, BookOpen, Check, ChevronLeft, Copy, GitCompareArrows, Headphones, Heart, MessageCircleQuestion, Minus, PackageCheck, Plus, RotateCcw, ShieldCheck, ShoppingBag, Sparkles, Truck } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, Copy, GitCompareArrows, Headphones, Heart, MessageCircleQuestion, Minus, PackageCheck, Plus, RotateCcw, ShieldCheck, ShoppingBag, Sparkles, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import { PRODUCTS, categoryForRawName, effectivePrice, findStoreBrand, findStoreCategory, toPersianDigits, type Article, type Product } from '@technokhan/shared';
 import { useCart } from '@/lib/store/cart-store';
@@ -20,6 +20,7 @@ import { ReviewSection } from '@/components/catalog/review-section';
 import { ShareButton } from '@/components/catalog/share-button';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { PriceTag } from '@/components/ui/price-tag';
 import { RatingStars } from '@/components/ui/rating-stars';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -95,8 +96,17 @@ export function ProductDetailsClient({
   }, [product.sku, product.specifications]);
 
   return (
-    <div className="container-custom pb-28 pt-5 sm:py-8 lg:pb-8">
-      <nav className="mb-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground" aria-label="مسیر صفحه"><Link href="/" className="hover:text-foreground">خانه</Link><ChevronLeft className="size-3" aria-hidden="true" /><Link href="/shop" className="hover:text-foreground">فروشگاه</Link><ChevronLeft className="size-3" aria-hidden="true" /><Link href={`/category/${categorySlug}`} className="hover:text-foreground">{categoryName}</Link>{knownBrand && (<><ChevronLeft className="size-3" aria-hidden="true" /><Link href={`/brand/${knownBrand.id}`} className="hover:text-foreground">{knownBrand.nameFa}</Link></>)}<ChevronLeft className="size-3" aria-hidden="true" /><span className="line-clamp-1">{product.name}</span></nav>
+    <div className="container-custom pb-12 pt-5 sm:py-8 lg:pb-8">
+      <Breadcrumb
+        className="mb-5"
+        items={[
+          { label: 'خانه', href: '/' },
+          { label: 'فروشگاه', href: '/shop' },
+          { label: categoryName, href: `/category/${categorySlug}` },
+          ...(knownBrand ? [{ label: knownBrand.nameFa, href: `/brand/${knownBrand.id}` }] : []),
+          { label: product.name },
+        ]}
+      />
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
         <ProductGallery product={product} color={color} />
         <section aria-labelledby="product-title">
@@ -109,7 +119,7 @@ export function ProductDetailsClient({
                 type="button"
                 onClick={() => void copySku()}
                 title="کپی کد کالا"
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-secondary/60 hover:text-foreground"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-secondary/60 hover:text-foreground"
               >
                 <span>کد کالا:</span>
                 <span className="font-mono font-bold text-foreground tabular-nums" dir="ltr">{product.sku}</span>
@@ -241,7 +251,7 @@ export function ProductDetailsClient({
       <section className="mt-12">
         <Tabs defaultValue="specs">
           <TabsList label="اطلاعات محصول"><TabsTrigger value="specs">مشخصات فنی</TabsTrigger><TabsTrigger value="review">نقد و بررسی</TabsTrigger><TabsTrigger value="reviews">نظرات خریداران</TabsTrigger></TabsList>
-          <TabsContent value="specs"><div className="overflow-x-auto rounded-2xl border border-border"><table className="w-full text-sm"><caption className="p-4 text-start font-bold">جدول مشخصات {product.name}</caption><tbody>{specs.map((specification) => <tr key={specification.label} className="border-t border-border"><th scope="row" className="w-40 bg-muted/50 p-4 text-start font-semibold">{specification.label}</th><td className="p-4 text-muted-foreground">{specification.value}</td></tr>)}</tbody></table></div></TabsContent>
+          <TabsContent value="specs"><div className="overflow-x-auto overflow-y-hidden rounded-2xl border border-border touch-pan-x overscroll-x-contain"><table className="w-full text-sm"><caption className="p-4 text-start font-bold">جدول مشخصات {product.name}</caption><tbody>{specs.map((specification) => <tr key={specification.label} className="border-t border-border"><th scope="row" className="w-40 bg-muted/50 p-4 text-start font-semibold">{specification.label}</th><td className="p-4 text-muted-foreground">{specification.value}</td></tr>)}</tbody></table></div></TabsContent>
           <TabsContent value="review"><div className="rounded-2xl border border-border bg-card p-6"><h2 className="text-xl font-black">بررسی تخصصی و توضیحات محصول</h2><p className="mt-4 whitespace-pre-line text-sm leading-8 text-muted-foreground">{product.description}</p><ul className="mt-5 grid gap-3 sm:grid-cols-2">{product.features?.map((feature) => <li key={feature} className="flex items-start gap-2 text-sm"><Check className="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />{feature}</li>)}</ul></div></TabsContent>
           <TabsContent value="reviews">
             <ReviewSection
@@ -325,10 +335,16 @@ export function ProductDetailsClient({
         </div>
       </section>
 
-      <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex items-center gap-2.5 rounded-2xl border border-border/80 bg-background/95 p-3 shadow-panel backdrop-blur-xl lg:hidden">
-        <PriceTag price={unitPrice * quantity} originalPrice={originalPrice ? originalPrice * quantity : undefined} size="sm" showDiscount={false} className="min-w-0 flex-1" />
+      <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex items-center gap-2 rounded-2xl border border-border/80 bg-background/95 px-3 py-2.5 shadow-panel backdrop-blur-xl lg:hidden">
+        <PriceTag
+          price={unitPrice * quantity}
+          originalPrice={originalPrice ? originalPrice * quantity : undefined}
+          size="sm"
+          showDiscount={false}
+          className="min-w-0 flex-1 flex-col items-start gap-y-0 whitespace-nowrap [&_span]:text-sm [&_del]:text-[11px]"
+        />
         <Button size="icon" variant="outline" className="shrink-0" aria-label="افزودن به علاقه‌مندی‌ها" aria-pressed={wishlist.has(product.id)} onClick={() => wishlist.toggle(product.id)}><Heart className={cn('size-5', wishlist.has(product.id) && 'fill-accent text-accent')} aria-hidden="true" /></Button>
-        <Button className="min-h-12 shrink-0 px-5" disabled={product.stock === 0} onClick={add}><ShoppingBag className="size-4" aria-hidden="true" />{product.stock === 0 ? 'ناموجود' : 'افزودن به سبد'}</Button>
+        <Button className="min-h-11 shrink-0 px-4 text-sm" disabled={product.stock === 0} onClick={add}><ShoppingBag className="size-4" aria-hidden="true" />{product.stock === 0 ? 'ناموجود' : 'افزودن به سبد'}</Button>
       </div>
     </div>
   );

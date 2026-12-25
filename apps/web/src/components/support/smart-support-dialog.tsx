@@ -67,7 +67,7 @@ export function SmartSupportDialog({ open, onOpenChange }: SmartSupportDialogPro
     <dialog
       ref={dialogRef}
       aria-labelledby="smart-support-title"
-      className="fixed bottom-40 left-3 z-50 m-0 max-h-[min(760px,80dvh)] w-[calc(100%-1.5rem)] max-w-[390px] flex-col overflow-hidden rounded-3xl border border-border bg-popover p-0 text-popover-foreground shadow-panel [&:not([open])]:hidden open:flex sm:left-6 lg:bottom-24"
+      className="fixed bottom-[calc(9.5rem+env(safe-area-inset-bottom))] left-3 z-50 m-0 max-h-[min(760px,72dvh)] w-[calc(100%-1.5rem)] max-w-[390px] flex-col overflow-hidden rounded-3xl border border-border bg-popover p-0 text-popover-foreground shadow-panel [&:not([open])]:hidden open:flex sm:left-6 lg:bottom-24 lg:max-h-[min(760px,80dvh)]"
       onClose={() => onOpenChange(false)}
       onKeyDown={(event) => {
         if (event.key === 'Escape') onOpenChange(false);
@@ -98,7 +98,7 @@ export function SmartSupportDialog({ open, onOpenChange }: SmartSupportDialogPro
             ))}
           </div>
           <div className="border-t border-border p-3">
-            <div className="hide-scrollbar mb-2 flex gap-2 overflow-x-auto" aria-label="پرسش‌های پیشنهادی">
+            <div className="hide-scrollbar mb-2 flex gap-2 overflow-x-auto overflow-y-hidden py-0.5 touch-pan-x overscroll-x-contain" aria-label="پرسش‌های پیشنهادی">
               {QUICK_PROMPTS.map((prompt) => <button key={prompt} type="button" onClick={() => send(prompt)} className="min-h-11 shrink-0 cursor-pointer rounded-full border border-border px-3 text-xs hover:border-secondary">{prompt}</button>)}
             </div>
             <form onSubmit={(event) => { event.preventDefault(); send(input); }} className="flex items-end gap-2">

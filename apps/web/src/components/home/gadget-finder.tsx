@@ -63,14 +63,14 @@ export function GadgetFinder({ products }: { products: Product[] }) {
   }, [budget, products, selected.slugs]);
 
   return (
-    <div className="rounded-3xl border border-border bg-foreground p-5 text-background sm:p-8">
+    <div className="rounded-3xl border border-white/10 bg-[#111516] p-5 text-[#f3f5ee] shadow-luxury sm:p-8">
       <div className="grid gap-8 lg:grid-cols-[320px_1fr] lg:items-start">
         <div>
           <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-[#c8f45a]/15 text-[#c8f45a]">
             <WandSparkles className="size-6" aria-hidden="true" />
           </span>
           <h2 className="mt-4 text-2xl font-black">راهنمای هوشمند انتخاب گجت</h2>
-          <p className="mt-3 text-sm leading-7 text-background/70">
+          <p className="mt-3 text-sm leading-7 text-white/75">
             کاربری و سقف بودجه‌تان را مشخص کنید تا بهترین گزینه‌های موجود و آماده ارسال از انبار واقعی تکنو خان پیشنهاد شود.
           </p>
           <div className="mt-6 grid grid-cols-2 gap-2" role="group" aria-label="نوع کاربری یا دستگاه">
@@ -84,7 +84,7 @@ export function GadgetFinder({ products }: { products: Product[] }) {
                   'flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold transition-colors sm:text-sm',
                   device === id
                     ? 'border-[#c8f45a] bg-[#c8f45a] text-[#111315]'
-                    : 'border-background/20 text-background/80 hover:border-background/40 hover:bg-background/5'
+                    : 'border-white/15 text-white/85 hover:border-white/35 hover:bg-white/10'
                 )}
               >
                 <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -93,10 +93,11 @@ export function GadgetFinder({ products }: { products: Product[] }) {
             ))}
           </div>
           <Select
-            label="سقف بودجه"
+            label={<span className="text-[#f3f5ee]">سقف بودجه</span>}
             value={String(budget)}
             onChange={(event) => setBudget(Number(event.target.value))}
-            className="mt-5 border-background/25 bg-background/10 text-background"
+            containerClassName="mt-5"
+            className="border-white/20 bg-[#1b2123] text-[#f3f5ee] focus:border-[#c8f45a] [&>option]:bg-[#151a1b] [&>option]:text-[#f3f5ee]"
             options={[
               { value: '500000', label: 'تا ۵۰۰ هزار تومان' },
               { value: '1000000', label: 'تا ۱ میلیون تومان' },
@@ -107,7 +108,7 @@ export function GadgetFinder({ products }: { products: Product[] }) {
           />
           <Link
             href={`${selected.fallbackHref}?inStock=true`}
-            className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#c8f45a] hover:underline"
+            className="mt-5 inline-flex min-h-10 items-center gap-1.5 text-xs font-bold text-[#c8f45a] hover:underline"
           >
             مشاهده همه کالاهای مرتبط در فروشگاه
             <ArrowLeft className="size-3.5" aria-hidden="true" />
@@ -121,16 +122,16 @@ export function GadgetFinder({ products }: { products: Product[] }) {
               className="grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3"
             />
           ) : (
-            <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-background/25 p-6 text-center">
+            <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-white/20 p-6 text-center">
               <p className="font-bold">در این سقف بودجه کالای موجودی یافت نشد</p>
-              <p className="mt-2 text-sm text-background/65">
+              <p className="mt-2 text-sm text-white/70">
                 سقف بودجه را افزایش دهید یا کاربری دیگری انتخاب کنید.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
                 <Button variant="secondary" onClick={() => setBudget(100_000_000)}>
                   نمایش همه قیمت‌ها
                 </Button>
-                <Button asChild variant="outline" className="border-background/25 text-background hover:bg-background/10">
+                <Button asChild variant="outline" className="border-white/25 text-white hover:bg-white/10">
                   <Link href="/shop?inStock=true">همه کالاهای موجود</Link>
                 </Button>
               </div>

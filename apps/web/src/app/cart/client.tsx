@@ -143,18 +143,18 @@ function CartLine({
           />
         </div>
 
-        <div className="mt-1 flex items-baseline gap-2">
-          <span className="text-sm font-bold">{formatToman(unit)}</span>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
+          <span className="whitespace-nowrap text-sm font-bold">{formatToman(unit)}</span>
           {percent > 0 && (
-            <span className="text-xs text-muted-foreground line-through">{formatToman(product.price)}</span>
+            <span className="whitespace-nowrap text-xs text-muted-foreground line-through">{formatToman(product.price)}</span>
           )}
         </div>
 
-        <div className="mt-2 flex items-center justify-between gap-2">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
           <QuantityStepper value={quantity} max={max} onChange={onQuantity} />
-          <div className="text-end">
+          <div className="shrink-0 text-end">
             <p className="text-[11px] text-muted-foreground">جمع</p>
-            <p className="text-sm font-black text-secondary">{formatToman(unit * quantity)}</p>
+            <p className="whitespace-nowrap text-sm font-black text-secondary tabular-nums">{formatToman(unit * quantity)}</p>
           </div>
         </div>
       </div>
@@ -425,7 +425,7 @@ export function CartPageClient() {
   if (items.length === 0) return <EmptyCart featured={featured} />;
 
   return (
-    <div className="container-custom pb-28 lg:pb-16">
+    <div className="container-custom pb-36 pt-5 sm:pt-8 lg:pb-16">
       <header className="mb-6 flex items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-black sm:text-3xl">سبد خرید</h1>
@@ -471,20 +471,20 @@ export function CartPageClient() {
         </aside>
       </div>
 
-      {/* mobile sticky total bar (above the tab bar) */}
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 lg:hidden">
-        <div className="glass-effect-strong border-t border-border/40 px-4 py-3">
+      {/* mobile sticky total bar (floating cleanly above the redesigned bottom dock) */}
+      <div className="fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md lg:hidden">
+        <div className="glass-effect-strong rounded-2xl border border-border/70 px-3.5 py-2.5 shadow-panel">
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-[11px] text-muted-foreground">مبلغ قابل پرداخت</p>
-              <p className="text-lg font-black leading-tight text-secondary">
+              <p className="truncate text-base font-black leading-tight text-secondary">
                 <RollingNumber value={totals.total} />
                 <span className="ms-1 text-xs font-medium text-foreground">تومان</span>
               </p>
             </div>
-            <Button size="lg" className="min-w-[160px]" onClick={goCheckout}>
+            <Button size="lg" className="min-h-11 shrink-0 px-4 text-sm sm:min-w-[160px]" onClick={goCheckout}>
               ادامه به تسویه‌حساب
-              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         </div>

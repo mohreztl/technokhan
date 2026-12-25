@@ -161,11 +161,11 @@ export default async function ArticlePage({ params }: { params: Params }) {
                   )}
                 </span>
               </span>
-              <span aria-hidden="true" className="h-8 w-px bg-border" />
+              <span aria-hidden="true" className="hidden h-8 w-px bg-border sm:inline-block" />
               <span className="text-muted-foreground">
                 <time dateTime={article.publishedAt}>{formatJalali(new Date(article.publishedAt))}</time>
               </span>
-              <span aria-hidden="true" className="h-8 w-px bg-border" />
+              <span aria-hidden="true" className="hidden h-8 w-px bg-border sm:inline-block" />
               <span className="inline-flex items-center gap-1 text-muted-foreground">
                 <Clock3 className="h-4 w-4" aria-hidden="true" />
                 {toPersianDigits(article.readingMinutes)} دقیقه مطالعه

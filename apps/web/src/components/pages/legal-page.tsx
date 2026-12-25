@@ -11,16 +11,16 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
   const Icon = doc.slug === 'privacy' ? ShieldCheck : FileText;
   return (
     <div className="container-custom py-8 lg:py-14">
-      <header className="relative overflow-hidden rounded-3xl border border-border bg-linear-to-br from-primary via-primary to-[#0B3560] p-6 text-white shadow-luxury sm:p-10">
-        <div className="pointer-events-none absolute -inset-e-16 -top-16 h-56 w-56 rounded-full bg-secondary/25 blur-3xl" aria-hidden />
+      <header className="relative overflow-hidden rounded-3xl border border-white/10 bg-linear-to-br from-[#111516] via-[#151c1d] to-[#0B3560] p-6 text-[#f3f5ee] shadow-luxury sm:p-10">
+        <div className="pointer-events-none absolute -inset-e-16 -top-16 h-56 w-56 rounded-full bg-[#c8f45a]/20 blur-3xl" aria-hidden />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
-          <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-secondary ring-1 ring-white/15">
+          <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-[#c8f45a] ring-1 ring-white/15">
             <Icon className="h-7 w-7" />
           </span>
           <div className="min-w-0">
             <h1 className="text-2xl font-black sm:text-4xl">{doc.title}</h1>
             <p className="mt-2 max-w-2xl text-sm leading-7 text-white/80 sm:text-base">{doc.description}</p>
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-secondary">
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-[#c8f45a]">
               <CalendarClock className="h-3.5 w-3.5" aria-hidden />
               آخرین به‌روزرسانی: {toPersianDigits(doc.updatedAt)}
             </p>
@@ -29,7 +29,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
       </header>
 
       {/* mobile: chip row */}
-      <nav aria-label="فهرست بخش‌ها" className="hide-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 lg:hidden">
+      <nav aria-label="فهرست بخش‌ها" className="hide-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto overflow-y-hidden px-4 py-1 touch-pan-x overscroll-x-contain lg:hidden">
         {doc.sections.map((s, i) => (
           <a
             key={sectionId(i)}

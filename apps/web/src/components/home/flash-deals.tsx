@@ -111,13 +111,13 @@ export function FlashDeals({ products }: { products: Product[] }) {
         )}
       </div>
 
-      <div className="hide-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
+      <div className="hide-scrollbar -mx-4 flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto overflow-y-hidden px-4 pb-4 pt-2 touch-pan-x overscroll-x-contain sm:mx-0 sm:px-0">
         {spotlight.map((product) => {
           const pct = Math.max(12, Math.min(100, Math.round((Math.min(product.stock, 100) / 100) * 100)));
           return (
-            <div key={product.id} className="w-[82vw] shrink-0 snap-start sm:w-[45%] lg:w-[31%] xl:w-[24%]">
-              <ProductCard product={product} />
-              <div className="mt-2 rounded-xl border border-border bg-card p-3">
+            <div key={product.id} className="flex w-[82vw] shrink-0 snap-start flex-col sm:w-[45%] lg:w-[31%] xl:w-[24%]">
+              <ProductCard product={product} className="h-auto flex-1" />
+              <div className="mt-2 shrink-0 rounded-xl border border-border bg-card p-3">
                 <div className="mb-2 flex justify-between text-[11px] text-muted-foreground">
                   <span>{product.stock <= 10 ? 'موجودی محدود در انبار' : 'موجودی آماده ارسال'}</span>
                   <span className="font-semibold text-foreground tabular-nums">

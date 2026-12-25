@@ -44,7 +44,7 @@ export function TabsList({ children, className, label }: { children: React.React
   };
 
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn('hide-scrollbar -mx-4 flex items-center gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0', className)}>
+    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn('hide-scrollbar -mx-4 flex items-center gap-1 overflow-x-auto overflow-y-hidden px-4 py-0.5 touch-pan-x overscroll-x-contain sm:mx-0 sm:px-0', className)}>
       <div className="inline-flex min-w-full items-center gap-1 rounded-xl border border-border/60 bg-muted p-1 text-muted-foreground sm:min-w-0">{children}</div>
     </div>
   );

@@ -232,14 +232,14 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
     <div className="pb-16">
       <header className="bg-[#111516] text-[#f3f5ee]">
         <div className="container-custom py-7 sm:py-10">
-          <nav className="mb-5 flex items-center gap-2 text-xs text-white/80" aria-label="مسیر صفحه">
-            <Link href="/" className="hover:text-white">خانه</Link><ChevronLeft className="size-3" aria-hidden="true" />
+          <nav className="hide-scrollbar mb-5 flex items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap text-xs text-white/80 touch-pan-x" aria-label="مسیر صفحه">
+            <Link href="/" className="inline-flex min-h-8 items-center hover:text-white">خانه</Link><ChevronLeft className="size-3 shrink-0" aria-hidden="true" />
             {!lockedCategory && !lockedBrand ? (
               <span>فروشگاه</span>
             ) : lockedBrand ? (
-              <><Link href="/brands" className="hover:text-white">برندها</Link><ChevronLeft className="size-3" aria-hidden="true" /><span>{lockedBrand.nameFa}</span></>
+              <><Link href="/brands" className="inline-flex min-h-8 items-center hover:text-white">برندها</Link><ChevronLeft className="size-3 shrink-0" aria-hidden="true" /><span>{lockedBrand.nameFa}</span></>
             ) : (
-              <><Link href="/shop" className="hover:text-white">فروشگاه</Link><ChevronLeft className="size-3" aria-hidden="true" /><span>{lockedCategory?.name}</span></>
+              <><Link href="/shop" className="inline-flex min-h-8 items-center hover:text-white">فروشگاه</Link><ChevronLeft className="size-3 shrink-0" aria-hidden="true" /><span>{lockedCategory?.name}</span></>
             )}
           </nav>
           <div className="flex flex-wrap items-end justify-between gap-5">
@@ -268,7 +268,7 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
       </header>
 
       <nav className="border-b border-border bg-card" aria-label="دسته‌بندی محصولات">
-        <div className="container-custom hide-scrollbar flex gap-2 overflow-x-auto py-3">
+        <div className="container-custom hide-scrollbar flex gap-2 overflow-x-auto overflow-y-hidden py-3 touch-pan-x overscroll-x-contain">
           <Link href="/shop" className={cn('flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold', !lockedCategory ? 'border-primary bg-primary text-primary-foreground' : 'border-border')}>همه</Link>
           {categories.map((category) => <Link key={category.id} href={`/category/${category.id}`} aria-current={lockedCategory?.id === category.id ? 'page' : undefined} className={cn('flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition-colors', lockedCategory?.id === category.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:border-secondary')}>{category.name}</Link>)}
         </div>
@@ -277,30 +277,32 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
       <div className="container-custom grid gap-7 py-7 lg:grid-cols-[270px_1fr] lg:py-10">
         <aside className="hidden lg:block"><div className="sticky top-28 max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-2xl border border-border bg-card p-5">{filterPanel}</div></aside>
         <div className="min-w-0">
-          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3">
+          <div className="mb-4 grid grid-cols-[auto_1fr] items-center gap-2 rounded-2xl border border-border bg-card p-3 sm:flex sm:flex-wrap">
             <Button variant="outline" className="lg:hidden" onClick={() => { setFiltersRendered(true); setFiltersOpen(true); }}><Filter className="size-4" aria-hidden="true" /> فیلترها {activeCount > 0 && <Badge variant="secondary" size="sm">{toPersianDigits(activeCount)}</Badge>}</Button>
             <button
               type="button"
               aria-pressed={Boolean(query.inStock)}
               onClick={() => update({ inStock: query.inStock ? undefined : true })}
               className={cn(
-                'inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors',
+                'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors sm:min-h-10',
                 query.inStock
                   ? 'border-secondary bg-secondary text-secondary-foreground'
                   : 'border-border bg-background text-foreground hover:border-secondary/60'
               )}
             >
-              <Check className={cn('size-3.5', query.inStock ? 'opacity-100' : 'opacity-40')} aria-hidden="true" />
-              فقط کالاهای موجود
+              <Check className={cn('size-3.5 shrink-0', query.inStock ? 'opacity-100' : 'opacity-40')} aria-hidden="true" />
+              <span className="truncate">فقط کالاهای موجود</span>
             </button>
             <p className="hidden items-center gap-2 text-xs text-muted-foreground xl:flex"><ShieldCheck className="size-4 text-secondary" aria-hidden="true" />همه محصولات با ضمانت اصالت</p>
-            <Select aria-label="مرتب‌سازی محصولات" value={query.sortBy === 'price' ? query.sortOrder === 'asc' ? 'priceAsc' : 'priceDesc' : query.sortBy} onChange={(event) => {
-              const value = event.target.value;
-              update(value === 'priceAsc' || value === 'priceDesc' ? { sortBy: 'price', sortOrder: value === 'priceAsc' ? 'asc' : 'desc' } : { sortBy: value as ProductListQuery['sortBy'], sortOrder: 'desc' });
-            }} containerClassName="ms-auto w-40 sm:w-44" options={[{ value: 'popular', label: 'پرفروش‌ترین' }, { value: 'newest', label: 'جدیدترین' }, { value: 'rating', label: 'بالاترین امتیاز' }, { value: 'discount', label: 'بیشترین تخفیف' }, { value: 'priceAsc', label: 'ارزان‌ترین' }, { value: 'priceDesc', label: 'گران‌ترین' }]} />
-            <div className="flex rounded-xl border border-border p-1" role="group" aria-label="چیدمان محصولات">
-              <Button size="icon-sm" variant={layout === 'grid' ? 'primary' : 'ghost'} aria-label="نمایش شبکه‌ای" aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')}><Grid2X2 className="size-4" aria-hidden="true" /></Button>
-              <Button size="icon-sm" variant={layout === 'list' ? 'primary' : 'ghost'} aria-label="نمایش فهرستی" aria-pressed={layout === 'list'} onClick={() => setLayout('list')}><List className="size-4" aria-hidden="true" /></Button>
+            <div className="col-span-2 flex items-center gap-2 sm:ms-auto sm:col-span-1">
+              <Select aria-label="مرتب‌سازی محصولات" value={query.sortBy === 'price' ? query.sortOrder === 'asc' ? 'priceAsc' : 'priceDesc' : query.sortBy} onChange={(event) => {
+                const value = event.target.value;
+                update(value === 'priceAsc' || value === 'priceDesc' ? { sortBy: 'price', sortOrder: value === 'priceAsc' ? 'asc' : 'desc' } : { sortBy: value as ProductListQuery['sortBy'], sortOrder: 'desc' });
+              }} containerClassName="min-w-0 flex-1 sm:w-44 sm:flex-none" options={[{ value: 'popular', label: 'پرفروش‌ترین' }, { value: 'newest', label: 'جدیدترین' }, { value: 'rating', label: 'بالاترین امتیاز' }, { value: 'discount', label: 'بیشترین تخفیف' }, { value: 'priceAsc', label: 'ارزان‌ترین' }, { value: 'priceDesc', label: 'گران‌ترین' }]} />
+              <div className="flex shrink-0 rounded-xl border border-border p-1" role="group" aria-label="چیدمان محصولات">
+                <Button size="icon-sm" variant={layout === 'grid' ? 'primary' : 'ghost'} aria-label="نمایش شبکه‌ای" aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')}><Grid2X2 className="size-4" aria-hidden="true" /></Button>
+                <Button size="icon-sm" variant={layout === 'list' ? 'primary' : 'ghost'} aria-label="نمایش فهرستی" aria-pressed={layout === 'list'} onClick={() => setLayout('list')}><List className="size-4" aria-hidden="true" /></Button>
+              </div>
             </div>
           </div>
           <ActiveChips categories={categories} query={query} update={update} lockedCategory={lockedCategory} lockedBrand={lockedBrand} />

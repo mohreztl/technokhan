@@ -190,9 +190,11 @@ export function PasswordForm({ onSuccess, className }: PasswordFormProps) {
 
       <p className="flex items-start gap-2 text-xs leading-6 text-muted-foreground">
         <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-secondary" aria-hidden />
-        {mode === 'login'
-          ? 'اگر حساب شما از فروشگاه قبلی منتقل شده، همان نام کاربری و رمز عبور وردپرس را وارد کنید.'
-          : 'با ثبت‌نام، قوانین و حریم خصوصی فروشگاه را می‌پذیرید.'}
+        <span>
+          {mode === 'login'
+            ? 'اگر حساب شما از فروشگاه قبلی منتقل شده، همان نام کاربری و رمز عبور وردپرس را وارد کنید.'
+            : 'با ثبت‌نام، قوانین و حریم خصوصی فروشگاه را می‌پذیرید.'}
+        </span>
       </p>
     </motion.form>
   );

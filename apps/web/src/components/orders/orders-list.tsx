@@ -47,7 +47,7 @@ export function OrdersList({ limit, showFilters = true, className }: OrdersListP
   return (
     <div className={cn('space-y-4', className)}>
       {showFilters && (
-        <div role="tablist" aria-label="فیلتر وضعیت" className="hide-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1">
+        <div role="tablist" aria-label="فیلتر وضعیت" className="hide-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto overflow-y-hidden px-4 py-1 touch-pan-x overscroll-x-contain">
           {FILTERS.map((f) => {
             const active = f.key === filter;
             return (

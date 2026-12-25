@@ -47,7 +47,7 @@ function LicenseBadges({ licenses }: { licenses: FooterLicenses }) {
 /** Storefront assurances, useful navigation and honest demo contact information. */
 export function Footer({ licenses = {} }: { licenses?: FooterLicenses }) {
   return (
-    <footer className="border-t border-border bg-background-secondary pb-24 lg:pb-0">
+    <footer className="border-t border-border bg-background-secondary pb-[calc(9.5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <div className="container-custom grid gap-6 border-b border-border py-8 sm:grid-cols-2 lg:grid-cols-4">
         {guarantees.map(({ icon: Icon, title, text }) => <div key={title} className="flex items-center gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card"><Icon className="size-5 text-secondary" aria-hidden="true" /></span><div><h2 className="text-sm font-bold">{title}</h2><p className="mt-1 text-xs text-muted-foreground">{text}</p></div></div>)}
       </div>

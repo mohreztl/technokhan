@@ -25,7 +25,7 @@ export function Breadcrumb({
   return (
     <nav
       aria-label="مسیر صفحه"
-      className={cn('hide-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0', className)}
+      className={cn('hide-scrollbar -mx-4 overflow-x-auto overflow-y-hidden px-4 touch-pan-x overscroll-x-contain sm:mx-0 sm:px-0', className)}
     >
       <ol className="flex min-h-11 items-center gap-1.5 whitespace-nowrap text-sm">
         {items.map((item, index) => {
@@ -35,7 +35,7 @@ export function Breadcrumb({
               {item.href && !isLast ? (
                 <Link
                   href={item.href}
-                  className="link-hover rounded px-0.5 py-1 text-muted-foreground transition-colors hover:text-foreground"
+                  className="link-hover inline-flex min-h-10 items-center rounded px-0.5 py-1 text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {item.label}
                 </Link>

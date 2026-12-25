@@ -27,7 +27,7 @@ export function MobileCartPill() {
         <motion.div
           key="cart-pill"
           className="pointer-events-none fixed inset-x-4 z-40 flex justify-center lg:hidden"
-          style={{ bottom: 'calc(4rem + env(safe-area-inset-bottom) + 0.75rem)' }}
+          style={{ bottom: 'calc(5.9rem + env(safe-area-inset-bottom))' }}
           initial={{ y: 96, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 96, opacity: 0 }}

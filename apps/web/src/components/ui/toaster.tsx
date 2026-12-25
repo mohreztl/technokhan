@@ -21,7 +21,7 @@ function go(href: string) {
 }
 
 export function Toaster() {
-  const { theme } = useTheme();
+  const { resolvedTheme } = useTheme();
   const router = useRouter();
 
   React.useEffect(() => {
@@ -33,7 +33,7 @@ export function Toaster() {
 
   return (
     <SonnerToaster
-      theme={theme as 'light' | 'dark' | 'system'}
+      theme={resolvedTheme === 'light' ? 'light' : 'dark'}
       position="top-center"
       dir="rtl"
       toastOptions={{

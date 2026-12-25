@@ -304,7 +304,7 @@ export function CategorySeoGuide({ slug }: { slug: string }) {
         </div>
 
         {guide.tableHeaders && guide.tableRows && guide.tableRows.length > 0 && (
-          <div className="mt-7 overflow-x-auto rounded-2xl border border-border">
+          <div className="mt-7 overflow-x-auto overflow-y-hidden rounded-2xl border border-border touch-pan-x overscroll-x-contain">
             <table className="w-full min-w-[560px] text-sm">
               {guide.tableTitle && (
                 <caption className="bg-muted/40 px-4 py-3 text-start text-sm font-black text-foreground">

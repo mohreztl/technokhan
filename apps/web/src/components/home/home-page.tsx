@@ -108,7 +108,7 @@ export function HomePage({
           href="/brands"
           linkLabel="همه برندها"
         />
-        <div className="hide-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 md:grid-cols-4 lg:grid-cols-7">
+        <div className="hide-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden px-4 pb-2 pt-1.5 touch-pan-x overscroll-x-contain sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 md:grid-cols-4 lg:grid-cols-7">
           {featuredBrands.map((brand) => {
             const known = findStoreBrand(brand.id) ?? findStoreBrand(brand.name);
             const canonicalId = known?.id ?? brand.id;
