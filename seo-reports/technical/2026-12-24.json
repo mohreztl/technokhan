@@ -1,0 +1,368 @@
+{
+  "auditedAt": "2026-12-24T06:30:26.558Z",
+  "tehranDate": "2026-12-24",
+  "siteUrl": "https://technokhan.com",
+  "score": 100,
+  "previousRunDate": "2026-12-21",
+  "deltas": {
+    "score": 0,
+    "sitemapUrls": 43,
+    "torobProducts": 39,
+    "sitemapTtfbMs": 47
+  },
+  "redirects": [
+    {
+      "name": "www -> apex 301",
+      "status": 301,
+      "location": "https://technokhan.com/shop",
+      "ok": true
+    },
+    {
+      "name": "Legacy WordPress root post -> /blog/<slug>",
+      "status": 308,
+      "location": "/blog/which-is-the-best-power-bank",
+      "ok": true
+    },
+    {
+      "name": "Legacy WooCommerce /product-category/* -> /category/*",
+      "status": 308,
+      "location": "/category/chargers",
+      "ok": true
+    },
+    {
+      "name": "Raw Sepidar Arabic category -> canonical Latin slug",
+      "status": 308,
+      "location": "/category/flash-memory",
+      "ok": true
+    }
+  ],
+  "robots": {
+    "status": 200,
+    "blocksQueryStrings": false,
+    "hasSitemapDirective": true
+  },
+  "indexNow": {
+    "status": 200,
+    "validKey": true
+  },
+  "geo": {
+    "llmsTxtStatus": 200,
+    "llmsTxtLive": true
+  },
+  "sitemaps": {
+    "sitemapXml": {
+      "status": 200,
+      "urls": 626,
+      "staticPages": 11,
+      "categories": 19,
+      "brands": 38,
+      "products": 525,
+      "posts": 33,
+      "percentEncodedCategories": 0,
+      "ttfbMs": 714
+    },
+    "sitemapIndex": {
+      "status": 200,
+      "sitemaps": 1,
+      "ttfbMs": 769
+    }
+  },
+  "feeds": {
+    "torob": {
+      "status": 200,
+      "totalProducts": 526,
+      "inStock": 33,
+      "outOfStock": 493,
+      "discounted": 0,
+      "uniqueBrands": 38,
+      "minPriceToman": 28750,
+      "medianPriceToman": 862500,
+      "maxPriceToman": 29800000,
+      "topBrands": [
+        {
+          "brand": "Samsung",
+          "count": 60
+        },
+        {
+          "brand": "LDNIO",
+          "count": 59
+        },
+        {
+          "brand": "Hiska",
+          "count": 49
+        },
+        {
+          "brand": "UltraSur",
+          "count": 35
+        },
+        {
+          "brand": "Celebrat",
+          "count": 33
+        },
+        {
+          "brand": "Earldom",
+          "count": 22
+        },
+        {
+          "brand": "Grand",
+          "count": 18
+        },
+        {
+          "brand": "Xiaomi",
+          "count": 17
+        },
+        {
+          "brand": "ProOne",
+          "count": 16
+        },
+        {
+          "brand": "Mcdodo",
+          "count": 15
+        },
+        {
+          "brand": "Buku",
+          "count": 9
+        },
+        {
+          "brand": "Philips",
+          "count": 9
+        }
+      ],
+      "ttfbMs": 602
+    },
+    "emalls": {
+      "status": 200,
+      "totalProducts": 526,
+      "ttfbMs": 646
+    },
+    "googleMerchant": {
+      "status": 200,
+      "itemsCount": 521,
+      "ttfbMs": 1607
+    },
+    "blogRss": {
+      "status": 200,
+      "itemsCount": 33,
+      "hasWebSubHub": true,
+      "ttfbMs": 1517
+    }
+  },
+  "pages": [
+    {
+      "label": "Homepage",
+      "url": "https://technokhan.com/",
+      "status": 200,
+      "ttfbMs": 614,
+      "hasH1": true,
+      "titleLength": 49,
+      "metaDescriptionLength": 134,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 0,
+      "internalLinks": {
+        "totalAnchors": 184,
+        "uniquePaths": 68,
+        "categoryLinks": 20,
+        "brandLinks": 16,
+        "productLinks": 13,
+        "blogLinks": 4
+      },
+      "jsonLdTypes": [
+        "Store",
+        "PostalAddress",
+        "GeoCoordinates",
+        "OpeningHoursSpecification",
+        "OnlineStore",
+        "Country",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction"
+      ],
+      "hasShippingDetails": false,
+      "hasShippingRate": false,
+      "hasDeliveryTime": false,
+      "hasReturnPolicy": false,
+      "hasAdditionalProperty": false
+    },
+    {
+      "label": "Sample Category",
+      "url": "https://technokhan.com/category/phone-cables",
+      "status": 200,
+      "ttfbMs": 950,
+      "hasH1": true,
+      "titleLength": 52,
+      "metaDescriptionLength": 131,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com/category/phone-cables",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 3,
+      "internalLinks": {
+        "totalAnchors": 147,
+        "uniquePaths": 67,
+        "categoryLinks": 20,
+        "brandLinks": 14,
+        "productLinks": 12,
+        "blogLinks": 6
+      },
+      "jsonLdTypes": [
+        "CollectionPage",
+        "ItemList",
+        "ListItem",
+        "BreadcrumbList",
+        "FAQPage",
+        "Question",
+        "Answer",
+        "OnlineStore",
+        "Country",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction"
+      ],
+      "hasShippingDetails": false,
+      "hasShippingRate": false,
+      "hasDeliveryTime": false,
+      "hasReturnPolicy": false,
+      "hasAdditionalProperty": false
+    },
+    {
+      "label": "Sample Brand",
+      "url": "https://technokhan.com/brand/samsung",
+      "status": 200,
+      "ttfbMs": 928,
+      "hasH1": true,
+      "titleLength": 52,
+      "metaDescriptionLength": 101,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com/brand/samsung",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 2,
+      "internalLinks": {
+        "totalAnchors": 148,
+        "uniquePaths": 65,
+        "categoryLinks": 20,
+        "brandLinks": 14,
+        "productLinks": 12,
+        "blogLinks": 4
+      },
+      "jsonLdTypes": [
+        "CollectionPage",
+        "Brand",
+        "ItemList",
+        "ListItem",
+        "BreadcrumbList",
+        "FAQPage",
+        "Question",
+        "Answer",
+        "OnlineStore",
+        "Country",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction"
+      ],
+      "hasShippingDetails": false,
+      "hasShippingRate": false,
+      "hasDeliveryTime": false,
+      "hasReturnPolicy": false,
+      "hasAdditionalProperty": false
+    },
+    {
+      "label": "Sample Product",
+      "url": "https://technokhan.com/product/12130004",
+      "status": 200,
+      "ttfbMs": 601,
+      "hasH1": true,
+      "titleLength": 51,
+      "metaDescriptionLength": 112,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com/product/12130004",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 0,
+      "internalLinks": {
+        "totalAnchors": 95,
+        "uniquePaths": 55,
+        "categoryLinks": 20,
+        "brandLinks": 15,
+        "productLinks": 2,
+        "blogLinks": 4
+      },
+      "jsonLdTypes": [
+        "Product",
+        "Brand",
+        "PropertyValue",
+        "Offer",
+        "OfferShippingDetails",
+        "MonetaryAmount",
+        "DefinedRegion",
+        "ShippingDeliveryTime",
+        "QuantitativeValue",
+        "MerchantReturnPolicy",
+        "BreadcrumbList",
+        "ListItem",
+        "OnlineStore",
+        "Country",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction"
+      ],
+      "hasShippingDetails": true,
+      "hasShippingRate": true,
+      "hasDeliveryTime": true,
+      "hasReturnPolicy": true,
+      "hasAdditionalProperty": true
+    },
+    {
+      "label": "Sample Blog Post",
+      "url": "https://technokhan.com/blog/buying-guide-gaming",
+      "status": 200,
+      "ttfbMs": 629,
+      "hasH1": true,
+      "titleLength": 50,
+      "metaDescriptionLength": 132,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com/blog/buying-guide-gaming",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 4,
+      "internalLinks": {
+        "totalAnchors": 101,
+        "uniquePaths": 56,
+        "categoryLinks": 20,
+        "brandLinks": 14,
+        "productLinks": 3,
+        "blogLinks": 4
+      },
+      "jsonLdTypes": [
+        "Article",
+        "Person",
+        "WebPage",
+        "BreadcrumbList",
+        "ListItem",
+        "FAQPage",
+        "Question",
+        "Answer",
+        "OnlineStore",
+        "Country",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction"
+      ],
+      "hasShippingDetails": false,
+      "hasShippingRate": false,
+      "hasDeliveryTime": false,
+      "hasReturnPolicy": false,
+      "hasAdditionalProperty": false
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

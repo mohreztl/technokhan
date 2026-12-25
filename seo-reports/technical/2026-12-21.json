@@ -1,5 +1,5 @@
 {
-  "auditedAt": "2026-12-21T04:09:27.063Z",
+  "auditedAt": "2026-12-21T06:31:01.858Z",
   "tehranDate": "2026-12-21",
   "siteUrl": "https://technokhan.com",
   "score": 100,
@@ -8,7 +8,7 @@
     "score": 0,
     "sitemapUrls": -9,
     "torobProducts": 0,
-    "sitemapTtfbMs": -202
+    "sitemapTtfbMs": -766
   },
   "redirects": [
     {
@@ -59,12 +59,12 @@
       "products": 486,
       "posts": 31,
       "percentEncodedCategories": 0,
-      "ttfbMs": 1231
+      "ttfbMs": 667
     },
     "sitemapIndex": {
       "status": 200,
       "sitemaps": 1,
-      "ttfbMs": 538
+      "ttfbMs": 827
     }
   },
   "feeds": {
@@ -128,23 +128,23 @@
           "count": 9
         }
       ],
-      "ttfbMs": 586
+      "ttfbMs": 602
     },
     "emalls": {
       "status": 200,
       "totalProducts": 487,
-      "ttfbMs": 547
+      "ttfbMs": 663
     },
     "googleMerchant": {
       "status": 200,
       "itemsCount": 487,
-      "ttfbMs": 598
+      "ttfbMs": 558
     },
     "blogRss": {
       "status": 200,
       "itemsCount": 31,
       "hasWebSubHub": true,
-      "ttfbMs": 1548
+      "ttfbMs": 601
     }
   },
   "pages": [
@@ -152,7 +152,7 @@
       "label": "Homepage",
       "url": "https://technokhan.com/",
       "status": 200,
-      "ttfbMs": 560,
+      "ttfbMs": 565,
       "hasH1": true,
       "titleLength": 49,
       "metaDescriptionLength": 134,
@@ -191,7 +191,7 @@
       "label": "Sample Category",
       "url": "https://technokhan.com/category/phone-cables",
       "status": 200,
-      "ttfbMs": 870,
+      "ttfbMs": 787,
       "hasH1": true,
       "titleLength": 52,
       "metaDescriptionLength": 131,
@@ -202,7 +202,7 @@
       "hasVazirmatn": true,
       "visibleFaqCount": 3,
       "internalLinks": {
-        "totalAnchors": 147,
+        "totalAnchors": 146,
         "uniquePaths": 66,
         "categoryLinks": 20,
         "brandLinks": 14,
@@ -233,7 +233,7 @@
       "label": "Sample Brand",
       "url": "https://technokhan.com/brand/ldnio",
       "status": 200,
-      "ttfbMs": 839,
+      "ttfbMs": 917,
       "hasH1": true,
       "titleLength": 50,
       "metaDescriptionLength": 99,
@@ -276,7 +276,7 @@
       "label": "Sample Product",
       "url": "https://technokhan.com/product/12130004",
       "status": 200,
-      "ttfbMs": 1074,
+      "ttfbMs": 757,
       "hasH1": true,
       "titleLength": 51,
       "metaDescriptionLength": 112,
@@ -323,7 +323,7 @@
       "label": "Sample Blog Post",
       "url": "https://technokhan.com/blog/buying-guide-hdmi-cables",
       "status": 200,
-      "ttfbMs": 1069,
+      "ttfbMs": 1183,
       "hasH1": true,
       "titleLength": 49,
       "metaDescriptionLength": 131,
