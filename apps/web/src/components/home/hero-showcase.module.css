@@ -245,15 +245,15 @@
 
 /* 3D Showcase Stage */
 .scene {
-  --card-size: clamp(265px, 24vw, 356px);
+  --card-size: clamp(275px, 24.5vw, 370px);
   --mx: 50%;
   --my: 48%;
   --glow-opacity: 0;
   position: relative;
   z-index: 4;
   min-width: 0;
-  min-height: clamp(410px, 50vh, 520px);
-  perspective: 1450px;
+  min-height: clamp(435px, 51vh, 540px);
+  perspective: 1600px;
 }
 
 /* Pointer-following subtle volumetric glow */
@@ -290,32 +290,37 @@
   pointer-events: none;
 }
 
-/* Architectural stage floor spotlight ring beneath the active hero card */
+/* Architectural 3D floor reflection pool beneath the active hero card */
 .stageRing {
   position: absolute;
-  bottom: 14px;
+  bottom: -24px;
   left: 50%;
   z-index: 1;
-  width: calc(var(--card-size) * 1.18);
-  height: 54px;
-  transform: translateX(-50%);
+  width: calc(var(--card-size) * 1.45);
+  height: 120px;
+  transform: translateX(-50%) rotateX(78deg);
+  transform-origin: center;
   border-radius: 999px;
-  border: 1px solid rgba(var(--hero-accent-rgb), 0.22);
-  background: radial-gradient(ellipse at center, rgba(var(--hero-accent-rgb), 0.18), transparent 70%);
-  box-shadow: 0 0 40px -6px rgba(var(--hero-accent-rgb), 0.28);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(var(--hero-accent-rgb), 0.32) 0%,
+    rgba(var(--hero-accent-rgb), 0.12) 42%,
+    transparent 72%
+  );
+  filter: blur(12px);
   pointer-events: none;
-  opacity: 0.78;
+  opacity: 0.82;
   animation: stageRingPulse 4.6s ease-in-out infinite;
 }
 
 @keyframes stageRingPulse {
   0%, 100% {
-    transform: translateX(-50%) scale(0.96);
+    transform: translateX(-50%) rotateX(78deg) scale(0.95);
     opacity: 0.65;
   }
   50% {
-    transform: translateX(-50%) scale(1.04);
-    opacity: 0.95;
+    transform: translateX(-50%) rotateX(78deg) scale(1.06);
+    opacity: 0.98;
   }
 }
 
@@ -323,6 +328,7 @@
   position: absolute;
   inset: 0;
   height: 100%;
+  pointer-events: none;
   transform: rotateX(var(--rx, 9deg)) rotateY(var(--ry, 0deg));
   transform-style: preserve-3d;
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -334,7 +340,8 @@
   left: 4%;
   height: 2px;
   overflow: hidden;
-  transform: translateZ(26px);
+  pointer-events: none;
+  transform: translateZ(48px);
   background: linear-gradient(
     90deg,
     transparent,
@@ -347,7 +354,7 @@
 }
 
 .railTop {
-  top: 24px;
+  top: 46px;
 }
 
 /* Traveling luminous energy pulse gliding along the top studio rail */
@@ -368,16 +375,17 @@
 }
 
 .railBottom {
-  bottom: 22px;
-  opacity: 0.28;
-  transform: translateZ(-110px) scaleX(0.96);
+  bottom: 24px;
+  opacity: 0.24;
+  transform: translateZ(2px) scaleX(0.96);
 }
 
 .support {
   position: absolute;
-  top: 24px;
-  bottom: 22px;
+  top: 46px;
+  bottom: 24px;
   width: 2px;
+  pointer-events: none;
   background: linear-gradient(180deg, rgba(243, 245, 238, 0.78), rgba(243, 245, 238, 0.06));
 }
 
@@ -398,9 +406,10 @@
   --ry: 0deg;
   --scale: 1;
   position: absolute;
-  top: 44px;
+  top: 72px;
   left: 50%;
   width: var(--card-size);
+  pointer-events: none;
   transform: translate(-50%, 0) translate3d(var(--x), var(--y), var(--z)) rotateY(var(--ry)) scale(var(--scale));
   transform-style: preserve-3d;
   transition:
@@ -412,6 +421,7 @@
 
 .cardFloat {
   position: relative;
+  pointer-events: none;
   transform-style: preserve-3d;
 }
 
@@ -421,15 +431,20 @@
 
 @keyframes heroCardFloat {
   0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -8px, 0); }
+  50% { transform: translate3d(0, -6px, 0); }
 }
 
 .cardLink {
   position: relative;
   display: block;
   border-radius: 24px;
+  pointer-events: auto;
   touch-action: manipulation;
   cursor: pointer;
+}
+
+.itemHidden .cardLink {
+  pointer-events: none;
 }
 
 .itemSide {
@@ -452,10 +467,11 @@
 
 .hanger {
   position: absolute;
-  top: -21px;
+  top: -26px;
   left: 50%;
   width: 2px;
-  height: 22px;
+  height: 27px;
+  pointer-events: none;
   transform: translateX(-50%);
   background: linear-gradient(180deg, rgba(243, 245, 238, 0.9), rgba(243, 245, 238, 0.25));
   transition: background 280ms ease, box-shadow 280ms ease;
@@ -747,7 +763,7 @@
   min-width: 0;
   overflow: hidden;
   color: #f3f5ee;
-  font-size: 0.86rem;
+  font-size: clamp(0.76rem, 0.95vw, 0.88rem);
   font-weight: 900;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -821,15 +837,16 @@
   animation: heroFadeUp 620ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
 }
 
-/* Control Bar + Synchronized Autoplay Progress */
+/* Control Bar + Synchronized Autoplay Progress (safe horizontal clearance for floating SmartSupport pill) */
 .controlBar {
   position: relative;
   z-index: 8;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  padding-inline: 2rem;
+  gap: 0.38rem;
+  padding-inline: clamp(1rem, 12vw, 12.5rem);
   animation: heroFadeUp 680ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
 }
 
@@ -837,12 +854,12 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  min-height: 40px;
-  padding: 0 0.8rem;
+  min-height: 38px;
+  padding: 0 0.72rem;
   border-radius: 999px;
   border: 1px solid rgba(243, 245, 238, 0.16);
   background: rgba(255, 255, 255, 0.05);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   backdrop-filter: blur(12px);
@@ -869,23 +886,23 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.45rem;
-  padding: 0.45rem 0.5rem 0.25rem;
+  gap: 0.35rem;
+  padding: 0.35rem 0.25rem 0.2rem;
 }
 
 .playback {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  min-width: 42px;
-  min-height: 40px;
+  gap: 0.3rem;
+  min-width: 40px;
+  min-height: 38px;
   border: 1px solid rgba(243, 245, 238, 0.2);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.04);
   color: rgba(243, 245, 238, 0.82);
-  padding: 0 0.8rem;
-  font-size: 0.72rem;
+  padding: 0 0.72rem;
+  font-size: 0.71rem;
   font-weight: 800;
   cursor: pointer;
   touch-action: manipulation;
@@ -900,13 +917,13 @@
 .control {
   position: relative;
   overflow: hidden;
-  min-height: 40px;
+  min-height: 38px;
   border: 1px solid rgba(243, 245, 238, 0.18);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.045);
   color: rgba(243, 245, 238, 0.78);
-  padding: 0 0.95rem;
-  font-size: 0.76rem;
+  padding: 0 0.78rem;
+  font-size: 0.72rem;
   font-weight: 800;
   cursor: pointer;
   touch-action: manipulation;
@@ -978,42 +995,46 @@
 @media (max-height: 780px) and (min-width: 1024px) {
   .hero {
     min-height: 640px;
-    grid-template-rows: auto minmax(335px, 1fr) auto auto auto;
+    grid-template-rows: auto minmax(345px, 1fr) auto auto auto;
   }
 
   .header {
-    padding-top: 0.75rem;
+    padding-top: 0.7rem;
   }
 
   .title {
-    margin-top: 0.35rem;
-    font-size: clamp(1.85rem, 3.2vw, 2.85rem);
+    margin-top: 0.3rem;
+    font-size: clamp(1.85rem, 3.2vw, 2.8rem);
   }
 
   .lead {
-    margin-top: 0.25rem;
-    font-size: 0.85rem;
+    margin-top: 0.2rem;
+    font-size: 0.84rem;
   }
 
   .scene {
-    min-height: 335px;
-    --card-size: clamp(235px, 34vh, 290px);
+    min-height: 345px;
+    --card-size: clamp(238px, 34vh, 290px);
   }
 
   .railTop {
-    top: 18px;
+    top: 30px;
+  }
+
+  .support {
+    top: 30px;
   }
 
   .item {
-    top: 36px;
+    top: 52px;
   }
 }
 
 /* Large desktop widescreen enhancement (1600px+ & tall screens) */
 @media (min-width: 1536px) and (min-height: 860px) {
   .scene {
-    --card-size: clamp(340px, 24vw, 390px);
-    min-height: 495px;
+    --card-size: clamp(350px, 25vw, 410px);
+    min-height: 530px;
   }
 }
 
@@ -1080,6 +1101,7 @@
     width: 100%;
     height: auto;
     gap: 0.75rem;
+    pointer-events: auto;
     overflow-x: auto;
     overflow-y: hidden;
     padding: 0.5rem calc((100% - var(--item-width)) / 2) 1rem;

@@ -316,13 +316,13 @@ export function HeroShowcase() {
             const meta = SLIDE_META[category.id] ?? SLIDE_META.chargers!;
 
             const spreadMult =
-              distance === 0 ? 0 : distance === 1 ? offset * 0.98 : distance === 2 ? offset * 0.9 : offset * 0.82;
-            const yOffset = distance === 0 ? 0 : distance === 1 ? 22 : distance === 2 ? 42 : 56;
-            const zOffset = distance === 0 ? 48 : distance === 1 ? -110 : distance === 2 ? -245 : -360;
+              distance === 0 ? 0 : distance === 1 ? offset * 1.0 : distance === 2 ? offset * 0.92 : offset * 0.82;
+            const yOffset = distance === 0 ? 0 : distance === 1 ? 22 : distance === 2 ? 40 : 56;
+            const zOffset = distance === 0 ? 140 : distance === 1 ? 45 : distance === 2 ? 6 : -80;
             const rotateYVal = distance === 0 ? 0 : distance === 1 ? offset * -17 : offset * -24;
-            const scaleVal = distance === 0 ? 1.07 : distance === 1 ? 0.8 : distance === 2 ? 0.64 : 0.52;
-            const opacityVal = distance === 0 ? 1 : distance === 1 ? 0.88 : distance === 2 ? 0.44 : 0;
-            const blurVal = distance === 0 ? 0 : distance === 1 ? 0.55 : 2;
+            const scaleVal = distance === 0 ? 0.99 : distance === 1 ? 0.78 : distance === 2 ? 0.62 : 0.5;
+            const opacityVal = distance === 0 ? 1 : distance === 1 ? 0.88 : distance === 2 ? 0.46 : 0;
+            const blurVal = distance === 0 ? 0 : distance === 1 ? 0.5 : 1.9;
 
             const itemStyle = {
               '--x-mult': spreadMult,
@@ -333,7 +333,6 @@ export function HeroShowcase() {
               zIndex: 25 - distance * 4,
               opacity: opacityVal,
               filter: blurVal > 0 ? `blur(${blurVal}px)` : undefined,
-              pointerEvents: distance > 2 ? 'none' : 'auto',
             } as React.CSSProperties;
 
             const slide = resolveSlide(category);
@@ -346,7 +345,7 @@ export function HeroShowcase() {
                 role="group"
                 aria-roledescription="slide"
                 aria-label={`${toPersianDigits(index + 1)} از ${toPersianDigits(CATEGORIES.length)}: ${slide.name}`}
-                className={`${styles.item} ${isActive ? styles.itemActive : styles.itemSide}`}
+                className={`${styles.item} ${isActive ? styles.itemActive : styles.itemSide} ${distance > 2 ? styles.itemHidden : ''}`}
                 style={itemStyle}
               >
                 <div className={styles.cardFloat}>
@@ -362,6 +361,7 @@ export function HeroShowcase() {
                     onClick={(event) => {
                       if (!compact && !isActive) {
                         event.preventDefault();
+                        event.stopPropagation();
                         selectCategory(index);
                       }
                     }}
