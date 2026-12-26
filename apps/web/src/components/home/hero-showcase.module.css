@@ -304,6 +304,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
+  padding-inline: 11.5rem;
 }
 
 .controls {
@@ -522,6 +523,7 @@
 
   .controlBar {
     justify-content: flex-start;
+    padding-inline: 0;
   }
 
   .controls {

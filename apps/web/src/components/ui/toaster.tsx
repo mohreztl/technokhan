@@ -35,19 +35,21 @@ export function Toaster() {
     <SonnerToaster
       theme={resolvedTheme === 'light' ? 'light' : 'dark'}
       position="top-center"
+      offset={{ top: '5.5rem' }}
+      mobileOffset={{ top: '4.75rem' }}
       dir="rtl"
       toastOptions={{
         duration: 4000,
         classNames: {
-          toast: 'group font-sans border-border bg-background text-foreground shadow-lg',
-          title: 'font-bold text-foreground',
+          toast: 'group font-sans border-border bg-card text-card-foreground shadow-panel',
+          title: 'font-bold text-card-foreground',
           description: 'text-muted-foreground text-sm',
           actionButton: 'bg-primary text-primary-foreground hover:bg-primary/90',
           cancelButton: 'bg-muted text-muted-foreground hover:bg-muted/80',
-          success: 'border-green-500/50 bg-green-500/10',
-          error: 'border-red-500/50 bg-red-500/10',
-          warning: 'border-yellow-500/50 bg-yellow-500/10',
-          info: 'border-blue-500/50 bg-blue-500/10',
+          success: 'border-success/50 bg-card',
+          error: 'border-destructive/50 bg-card',
+          warning: 'border-warning/50 bg-card',
+          info: 'border-info/50 bg-card',
         },
       }}
       icons={{

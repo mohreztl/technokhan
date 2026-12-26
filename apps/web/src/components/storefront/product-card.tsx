@@ -62,13 +62,23 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
         <div className="absolute inset-s-3 top-3 flex flex-col items-start gap-2">
           {percent > 0 && <Badge variant="deal">{toPersianDigits(percent)}٪ تخفیف</Badge>}
           {product.stock === 0 ? (
-            <Badge variant="muted">ناموجود</Badge>
+            <Badge
+              variant="muted"
+              className="border-white/15 bg-[#090b0c]/78 text-white/90 backdrop-blur-md"
+            >
+              ناموجود
+            </Badge>
           ) : product.stock <= 5 ? (
-            <Badge variant="warning">تنها {toPersianDigits(product.stock)} عدد</Badge>
+            <Badge
+              variant="warning"
+              className="border-amber-400/40 bg-[#090b0c]/85 text-amber-300 backdrop-blur-md"
+            >
+              تنها {toPersianDigits(product.stock)} عدد
+            </Badge>
           ) : (
             <Badge
               variant="stock"
-              className="border-emerald-500/30 bg-[#090b0c]/75 text-[#c8f45a] backdrop-blur-md"
+              className="border-[#c8f45a]/35 bg-[#090b0c]/82 text-[#c8f45a] backdrop-blur-md"
             >
               <span className="size-1.5 rounded-full bg-[#c8f45a]" aria-hidden="true" />
               آماده ارسال

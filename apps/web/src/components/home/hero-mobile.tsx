@@ -98,7 +98,7 @@ export function HeroMobile() {
         {/* 1-tap category quick-entry strip for instant mobile ad navigation */}
         <nav
           aria-label="دسترسی سریع دسته‌بندی‌ها"
-          className="hide-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0"
+          className="mt-6 flex flex-wrap items-center justify-center gap-2"
         >
           {QUICK_CATEGORIES.map((item) => (
             <Link

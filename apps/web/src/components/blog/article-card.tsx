@@ -14,7 +14,7 @@ export function ArticleCard({ article, priority = false, featured = false, class
     <article className={cn('group overflow-hidden rounded-2xl border border-border bg-card transition-[border-color,transform] duration-200 hover:-translate-y-1 hover:border-foreground/20', featured && 'border-secondary/45', className)}>
       <Link href={`/blog/${article.slug}`} className="relative block aspect-[3/2] overflow-hidden">
         <Image src={article.cover} alt={media?.alt ?? article.title} fill priority={priority} sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-        <Badge className="absolute inset-s-4 top-4" variant="original">{article.category}</Badge>
+        <Badge className="absolute inset-s-4 top-4 border-white/20 bg-[#090b0c]/80 text-[#c8f45a] backdrop-blur-md" variant="original">{article.category}</Badge>
       </Link>
       <div className="p-5">
         <div className="mb-3 flex items-center gap-3 text-[11px] text-muted-foreground"><span>{formatJalali(article.publishedAt)}</span><span className="inline-flex items-center gap-1"><Clock3 className="size-3.5" aria-hidden="true" /> {toPersianDigits(article.readingMinutes)} دقیقه مطالعه</span></div>

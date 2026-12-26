@@ -35,11 +35,11 @@ export function SmartSupport() {
 
   const bottomOffsetClass = tabHidden
     ? isDetail
-      ? 'bottom-[calc(6.25rem+env(safe-area-inset-bottom))] lg:bottom-6'
+      ? 'bottom-[calc(6.25rem_+_env(safe-area-inset-bottom))] lg:bottom-6'
       : 'bottom-[max(1rem,env(safe-area-inset-bottom))] lg:bottom-6'
     : hasCartStickyBar
-      ? 'bottom-[calc(11.5rem+env(safe-area-inset-bottom))] lg:bottom-6'
-      : 'bottom-[calc(6.6rem+env(safe-area-inset-bottom))] lg:bottom-6';
+      ? 'bottom-[calc(11.75rem_+_env(safe-area-inset-bottom))] lg:bottom-6'
+      : 'bottom-[calc(6.6rem_+_env(safe-area-inset-bottom))] lg:bottom-6';
 
   const toggle = () => {
     setDialogRendered(true);
