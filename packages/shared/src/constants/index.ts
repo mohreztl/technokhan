@@ -25,7 +25,7 @@ export const CONTACT = {
 export const SOCIAL_MEDIA = {
   instagram: 'https://instagram.com/technokhan',
   telegram: 'https://t.me/technokhan',
-  whatsapp: 'https://wa.me/technokhan',
+  whatsapp: '',
 };
 
 /** Browser-facing API host (without the /api/v1 prefix). */
@@ -34,7 +34,7 @@ export const API_PREFIX = '/api/v1';
 
 export const ROUTES = {
   HOME: '/',
-  PRODUCTS: '/products',
+  PRODUCTS: '/shop',
   CART: '/cart',
   CHECKOUT: '/checkout',
   PROFILE: '/profile',

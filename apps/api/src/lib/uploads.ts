@@ -10,7 +10,6 @@ const EXT_BY_MIME: Record<string, string> = {
   'image/webp': 'webp',
   'image/avif': 'avif',
   'image/gif': 'gif',
-  'image/svg+xml': 'svg',
 };
 
 const MIME_BY_EXT: Record<string, string> = Object.fromEntries(
@@ -18,6 +17,42 @@ const MIME_BY_EXT: Record<string, string> = Object.fromEntries(
 );
 
 export const IMAGE_MIME_TYPES = Object.keys(EXT_BY_MIME);
+
+/** Validates that a file's leading magic bytes actually match its claimed image MIME type. */
+export function matchesImageMagicBytes(buffer: Buffer, contentType: string): boolean {
+  if (buffer.length < 12) return false;
+  switch (contentType) {
+    case 'image/jpeg':
+      return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    case 'image/png':
+      return (
+        buffer[0] === 0x89 &&
+        buffer[1] === 0x50 &&
+        buffer[2] === 0x4e &&
+        buffer[3] === 0x47 &&
+        buffer[4] === 0x0d &&
+        buffer[5] === 0x0a &&
+        buffer[6] === 0x1a &&
+        buffer[7] === 0x0a
+      );
+    case 'image/gif': {
+      const sig = buffer.subarray(0, 6).toString('ascii');
+      return sig === 'GIF87a' || sig === 'GIF89a';
+    }
+    case 'image/webp':
+      return (
+        buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+        buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+      );
+    case 'image/avif': {
+      if (buffer.subarray(4, 8).toString('ascii') !== 'ftyp') return false;
+      const brand = buffer.subarray(8, 12).toString('ascii');
+      return brand === 'avif' || brand === 'avis' || brand === 'mif1';
+    }
+    default:
+      return false;
+  }
+}
 
 /**
  * Uploads live on the api_uploads volume and are served by this API under
@@ -57,6 +92,9 @@ export async function saveImage(input: {
 }): Promise<UploadedImage> {
   if (!EXT_BY_MIME[input.contentType]) {
     throw new ApiError(400, 'VALIDATION_ERROR', 'فرمت تصویر پشتیبانی نمی‌شود');
+  }
+  if (!matchesImageMagicBytes(input.buffer, input.contentType)) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'محتوای فایل با فرمت تصویر مطابقت ندارد');
   }
   const key = buildImageKey(input.filename, input.contentType);
   const dest = path.join(uploadDir(), key);

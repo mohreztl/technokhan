@@ -89,7 +89,7 @@ export interface WarrantyOption {
 
 export interface Review {
   id: string;
-  userId: string;
+  userId?: string;
   userName: string;
   rating: number; // 1-5
   comment: string;
@@ -488,6 +488,30 @@ export interface ProductListQuery {
   sortOrder?: 'asc' | 'desc';
 }
 
+export interface StockAlertItem {
+  id: string;
+  productId: string;
+  phoneNumber: string;
+  notifiedAt?: DateLike | null;
+  createdAt: DateLike;
+  product?: Pick<Product, 'id' | 'slug' | 'name' | 'images' | 'stock' | 'price'>;
+}
+
+export interface AdminStoreReadiness {
+  paymentConfigured: boolean;
+  paymentProvider: 'zarinpal' | 'zibal';
+  smsConfigured: boolean;
+  smsPatternConfigured: boolean;
+  sepidarConfigured: boolean;
+  enamadConfigured: boolean;
+  samandehiConfigured: boolean;
+  inStockProducts: number;
+  lowStockProducts: number;
+  outOfStockProducts: number;
+  pendingReviews: number;
+  pendingStockAlerts: number;
+}
+
 export interface AdminDashboardStats {
   users: number;
   orders: number;
@@ -496,6 +520,7 @@ export interface AdminDashboardStats {
   pendingOrders: number;
   unreadMessages: number;
   recentOrders: Order[];
+  readiness?: AdminStoreReadiness;
 }
 
 /** Magazine article row as managed from the admin panel (Prisma `Article`). */

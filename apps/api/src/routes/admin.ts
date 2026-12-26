@@ -34,7 +34,8 @@ import { getSettings, saveSettings } from '../lib/settings';
 import { invalidateArticleCache, invalidateCatalogCache } from '../lib/catalog-cache';
 import { IMAGE_MIME_TYPES, saveImage } from '../lib/uploads';
 import { sendStatusUpdate } from '../services/sms.service';
-import { config } from '../config';
+import { notifyRestockedProducts } from '../services/stock-alerts';
+import { config, hasPaymentCredentials, hasSepidarCredentials, hasSmsCredentials } from '../config';
 import { recordSlugChangeRedirect } from '../services/seo/redirect-guard';
 import { revalidateStorefront, submitUrlsToIndexNow } from '../services/seo/indexing';
 import { adminSeoRoutes } from './admin-seo';
@@ -100,7 +101,21 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
   // Dashboard
   // ------------------------------------------------------------------
   fastify.get('/dashboard', async (_request, reply) => {
-    const [users, orders, products, pendingOrders, unreadMessages, revenueAgg, recentOrders] = await Promise.all([
+    const [
+      users,
+      orders,
+      products,
+      pendingOrders,
+      unreadMessages,
+      revenueAgg,
+      recentOrders,
+      inStockProducts,
+      lowStockProducts,
+      outOfStockProducts,
+      pendingReviews,
+      pendingStockAlerts,
+      settings,
+    ] = await Promise.all([
       prisma.user.count(),
       prisma.order.count(),
       prisma.product.count(),
@@ -112,6 +127,12 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         orderBy: { createdAt: 'desc' },
         include: { ...orderInclude, user: { select: userSummarySelect } },
       }),
+      prisma.product.count({ where: { isActive: true, stock: { gt: 0 }, price: { gt: 0 } } }),
+      prisma.product.count({ where: { isActive: true, stock: { gt: 0, lte: 3 }, price: { gt: 0 } } }),
+      prisma.product.count({ where: { isActive: true, stock: 0 } }),
+      prisma.review.count({ where: { isApproved: false, productId: { not: null } } }),
+      prisma.stockAlert.count({ where: { notifiedAt: null } }),
+      getSettings(),
     ]);
 
     const stats: AdminDashboardStats = {
@@ -122,8 +143,51 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
       pendingOrders,
       unreadMessages,
       recentOrders: recentOrders as unknown as AdminDashboardStats['recentOrders'],
+      readiness: {
+        paymentConfigured: hasPaymentCredentials(),
+        paymentProvider: config.payment.provider,
+        smsConfigured: hasSmsCredentials(),
+        smsPatternConfigured:
+          config.sms.provider === 'kavenegar' || config.sms.mellipayamak.otpBodyId > 0,
+        sepidarConfigured: hasSepidarCredentials(),
+        enamadConfigured: Boolean(settings.enamadHtml),
+        samandehiConfigured: Boolean(settings.samandehiHtml),
+        inStockProducts,
+        lowStockProducts,
+        outOfStockProducts,
+        pendingReviews,
+        pendingStockAlerts,
+      },
     };
     return apiResponse.success(reply, stats);
+  });
+
+  // ------------------------------------------------------------------
+  // Stock Alerts (Back-in-stock subscriptions)
+  // ------------------------------------------------------------------
+  fastify.get('/stock-alerts', async (request, reply) => {
+    const q = parse(adminUserQuerySchema, request.query);
+    const where: Prisma.StockAlertWhereInput = q.search
+      ? {
+          OR: [
+            { phoneNumber: { contains: q.search } },
+            { product: { name: { contains: q.search, mode: 'insensitive' } } },
+          ],
+        }
+      : {};
+    const [items, total] = await Promise.all([
+      prisma.stockAlert.findMany({
+        where,
+        orderBy: [{ notifiedAt: 'asc' }, { createdAt: 'desc' }],
+        skip: (q.page - 1) * q.limit,
+        take: q.limit,
+        include: {
+          product: { select: { id: true, slug: true, name: true, images: true, stock: true, price: true } },
+        },
+      }),
+      prisma.stockAlert.count({ where }),
+    ]);
+    return apiResponse.paginated(reply, items, total, q.page, q.limit);
   });
 
   // ------------------------------------------------------------------
@@ -134,6 +198,9 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
     const where: Prisma.ProductWhereInput = {};
     if (q.category) where.category = q.category;
     if (q.isActive !== undefined) where.isActive = q.isActive;
+    if (q.stockStatus === 'in_stock') where.stock = { gt: 0 };
+    else if (q.stockStatus === 'low_stock') where.stock = { gt: 0, lte: 3 };
+    else if (q.stockStatus === 'out_of_stock') where.stock = 0;
     if (q.search) where.OR = searchFilter(q.search, ['id', 'name', 'nameEn', 'brand', 'sku']) as Prisma.ProductWhereInput[];
 
     const [items, total] = await Promise.all([
@@ -171,12 +238,15 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.put('/products/:id', async (request, reply) => {
     const { id } = parse(idParamSchema, request.params);
     const input = parse(adminProductUpdateSchema, request.body);
-    const prev = await prisma.product.findUnique({ where: { id }, select: { slug: true } });
+    const prev = await prisma.product.findUnique({ where: { id }, select: { slug: true, stock: true } });
     const product = await prisma.product.update({ where: { id }, data: productData(input) });
     if (prev?.slug && product.slug && prev.slug !== product.slug) {
       await recordSlugChangeRedirect('product', prev.slug, product.slug);
     }
     invalidateCatalogCache();
+    if (prev && prev.stock <= 0 && product.stock > 0 && product.isActive) {
+      void notifyRestockedProducts([product.id]);
+    }
     if (config.isProduction) {
       const pPath = `/product/${product.slug ?? product.id}`;
       void revalidateStorefront({
@@ -203,7 +273,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
     const file = await request.file().catch(() => undefined);
     if (!file) throw badRequest('فایلی ارسال نشده است');
     if (!IMAGE_MIME_TYPES.includes(file.mimetype)) {
-      throw badRequest('فقط تصویر با فرمت JPG، PNG، WebP، AVIF، GIF یا SVG مجاز است');
+      throw badRequest('فقط تصویر با فرمت JPG، PNG، WebP، AVIF یا GIF مجاز است');
     }
     const buffer = await file.toBuffer();
     if (buffer.length === 0) throw badRequest('فایل ارسال‌شده خالی است');
@@ -393,17 +463,40 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
     const { id } = parse(idParamSchema, request.params);
     const input = parse(updateOrderStatusSchema, request.body);
 
-    const existing = await prisma.order.findUnique({ where: { id }, include: { items: true, user: true } });
-    if (!existing) throw notFound('سفارش یافت نشد');
+    const { order, prevStatus, userPhone } = await prisma.$transaction(async (tx) => {
+      const existing = await tx.order.findUnique({ where: { id }, include: { items: true, user: true } });
+      if (!existing) throw notFound('سفارش یافت نشد');
 
-    const order = await prisma.$transaction(async (tx) => {
-      // cancelling a live order puts the stock back
+      const codDelivered = existing.paymentMethod === 'cod' && input.status === 'delivered';
+      // Optimistic status guard prevents concurrent cancels from double-restoring stock.
+      const transitioned = await tx.order.updateMany({
+        where: { id, status: existing.status },
+        data: {
+          status: input.status,
+          ...(input.shipmentCode !== undefined ? { shipmentCode: input.shipmentCode || null } : {}),
+          ...(codDelivered ? { paymentStatus: 'paid' } : {}),
+        },
+      });
+      if (transitioned.count !== 1) {
+        throw conflict('وضعیت این سفارش هم‌زمان تغییر کرده است؛ لطفاً صفحه را تازه‌سازی کنید');
+      }
+
+      // cancelling a live order puts the stock and coupon redemption back
       if (input.status === 'cancelled' && existing.status !== 'cancelled') {
         for (const item of existing.items) {
-          await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stock: { increment: item.quantity } },
+          });
+        }
+        if (existing.couponCode) {
+          await tx.coupon.updateMany({
+            where: { code: existing.couponCode, usedCount: { gt: 0 } },
+            data: { usedCount: { decrement: 1 } },
+          });
         }
       }
-      // re-activating a cancelled order takes it again
+      // re-activating a cancelled order reserves stock (and coupon usage) again
       if (input.status !== 'cancelled' && existing.status === 'cancelled') {
         for (const item of existing.items) {
           const res = await tx.product.updateMany({
@@ -412,24 +505,26 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
           });
           if (res.count !== 1) throw conflict('موجودی برخی محصولات برای فعال‌سازی مجدد سفارش کافی نیست');
         }
+        if (existing.couponCode) {
+          await tx.coupon.updateMany({
+            where: { code: existing.couponCode },
+            data: { usedCount: { increment: 1 } },
+          });
+        }
       }
-      const codDelivered = existing.paymentMethod === 'cod' && input.status === 'delivered';
-      return tx.order.update({
+
+      const fresh = await tx.order.findUniqueOrThrow({
         where: { id },
-        data: {
-          status: input.status,
-          ...(input.shipmentCode !== undefined ? { shipmentCode: input.shipmentCode || null } : {}),
-          ...(codDelivered ? { paymentStatus: 'paid' } : {}),
-        },
         include: { ...orderInclude, user: { select: userSummarySelect } },
       });
+      return { order: fresh, prevStatus: existing.status, userPhone: existing.user.phoneNumber };
     });
 
-    if ((input.status === 'cancelled') !== (existing.status === 'cancelled')) {
+    if ((input.status === 'cancelled') !== (prevStatus === 'cancelled')) {
       invalidateCatalogCache();
     }
-    if (existing.status !== input.status) {
-      void sendStatusUpdate(existing.user.phoneNumber, 'order', input.status);
+    if (prevStatus !== input.status) {
+      void sendStatusUpdate(userPhone, 'order', input.status);
     }
     return apiResponse.success(reply, order);
   });

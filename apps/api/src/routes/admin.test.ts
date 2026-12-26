@@ -60,18 +60,24 @@ describe('adminRoutes uploads & articles', () => {
     await app.close();
   });
 
-  function multipartBody(filename: string, contentType: string, data = 'x') {
+  function multipartBody(filename: string, contentType: string, data: string | Buffer = 'x') {
     const boundary = '----technokhan-test';
-    const payload = [
-      `--${boundary}`,
-      `Content-Disposition: form-data; name="file"; filename="${filename}"`,
-      `Content-Type: ${contentType}`,
-      '',
-      data,
-      `--${boundary}--`,
-      '',
-    ].join('\r\n');
-    return { payload, headers: { 'content-type': `multipart/form-data; boundary=${boundary}` } };
+    const header = Buffer.from(
+      [
+        `--${boundary}`,
+        `Content-Disposition: form-data; name="file"; filename="${filename}"`,
+        `Content-Type: ${contentType}`,
+        '',
+        '',
+      ].join('\r\n'),
+      'utf8'
+    );
+    const body = Buffer.isBuffer(data) ? data : Buffer.from(data, 'utf8');
+    const footer = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8');
+    return {
+      payload: Buffer.concat([header, body, footer]),
+      headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+    };
   }
 
   it('rejects an upload without a file', async () => {
@@ -84,8 +90,31 @@ describe('adminRoutes uploads & articles', () => {
     assert.equal(res.statusCode, 400);
   });
 
+  it('rejects SVG uploads to prevent stored XSS', async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>';
+    const res = await app.inject({
+      method: 'POST',
+      url: '/admin/uploads',
+      ...multipartBody('xss.svg', 'image/svg+xml', svg),
+    });
+    assert.equal(res.statusCode, 400);
+  });
+
+  it('rejects spoofed MIME uploads whose magic bytes do not match', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/admin/uploads',
+      ...multipartBody('fake.png', 'image/png', '<html>not a png</html>'),
+    });
+    assert.equal(res.statusCode, 400);
+  });
+
   it('stores an uploaded image and resolves it for serving', async () => {
-    const content = 'fake-png-bytes-for-roundtrip';
+    // Valid PNG magic header followed by sample payload bytes
+    const content = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.from('0000000dIHDRtechnokhan-png-roundtrip', 'utf8'),
+    ]);
     const res = await app.inject({
       method: 'POST',
       url: '/admin/uploads',
@@ -102,7 +131,7 @@ describe('adminRoutes uploads & articles', () => {
     const resolved = await resolveUpload(rel);
     assert.ok(resolved);
     assert.equal(resolved.contentType, 'image/png');
-    assert.equal(await readFile(resolved.absolutePath, 'utf8'), content);
+    assert.deepEqual(await readFile(resolved.absolutePath), content);
   });
 
   it('rejects path traversal when resolving uploads', async () => {

@@ -2,10 +2,9 @@ import { Prisma, PrismaClient } from '@prisma/client';
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-/** Public review shape (matches shared `Review`) */
+/** Public review shape (matches shared `Review`; omits internal userId) */
 export const reviewSelect = {
   id: true,
-  userId: true,
   userName: true,
   rating: true,
   comment: true,

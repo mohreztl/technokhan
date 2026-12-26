@@ -111,7 +111,8 @@ export const createOrderSchema = z.object({
         }).optional(),
       })
     )
-    .min(1, 'سبد خرید خالی است'),
+    .min(1, 'سبد خرید خالی است')
+    .max(50, 'حداکثر ۵۰ ردیف کالا در هر سفارش مجاز است'),
   shippingAddress: shippingAddressSchema,
   paymentMethod: paymentMethodSchema.default('zarinpal'),
   couponCode: couponCodeSchema.optional(),
@@ -152,7 +153,11 @@ export const trackSchema = z.object({
     .min(1, 'کد پیگیری را وارد کنید')
     .max(32)
     .transform((v) => normalizeTrackingCode(v))
-    .refine((v) => v !== '', 'کد پیگیری معتبر نیست (مثل OR-9726DQ یا BK-3F9A2C)'),
+    .refine((v) => v !== '', 'کد پیگیری معتبر نیست (مثل OR-9726DQ)'),
+  phoneNumber: phoneSchema,
+});
+
+export const stockAlertSchema = z.object({
   phoneNumber: phoneSchema,
 });
 
@@ -253,9 +258,12 @@ export const reviewSchema = z.object({
 // Admin catalog
 // ---------------------------------------------------------------------------
 
-const imagePath = z.string().min(1).refine((v) => /^(\/|https?:\/\/)/.test(v), {
-  message: 'مسیر تصویر نامعتبر است',
-});
+const imagePath = z
+  .string()
+  .min(1)
+  .refine((v) => (v.startsWith('/') && !v.startsWith('//')) || /^https?:\/\//.test(v), {
+    message: 'مسیر تصویر نامعتبر است',
+  });
 
 export const adminProductSchema = z.object({
   id: z.string().min(1).optional(),
@@ -328,9 +336,14 @@ export const seoRedirectSchema = z.object({
     .trim()
     .min(1, 'مسیر مقصد را وارد کنید')
     .max(300)
-    .refine((v) => v.startsWith('/') || /^https?:\/\//.test(v), {
-      message: 'مسیر مقصد باید با / یا https:// شروع شود',
-    }),
+    .refine(
+      (v) =>
+        (v.startsWith('/') && !v.startsWith('//')) ||
+        /^https:\/\/(www\.)?technokhan\.com(\/|$)/i.test(v),
+      {
+        message: 'مسیر مقصد باید مسیر داخلی (شروع با /) یا آدرس معتبر technokhan.com باشد',
+      }
+    ),
   statusCode: z.number().int().refine((v) => v === 301 || v === 302, {
     message: 'کد وضعیت باید ۳۰۱ یا ۳۰۲ باشد',
   }).default(301),
@@ -364,6 +377,7 @@ export type ShippingAddressInput = z.infer<typeof shippingAddressSchema>;
 export type CreateOrderSchemaInput = z.infer<typeof createOrderSchema>;
 export type ContactSchemaInput = z.infer<typeof contactSchema>;
 export type TrackInput = z.infer<typeof trackSchema>;
+export type StockAlertInput = z.infer<typeof stockAlertSchema>;
 export type CouponInput = z.infer<typeof couponSchema>;
 export type SiteSettingsInput = z.infer<typeof siteSettingsSchema>;
 export type AdminProductInput = z.infer<typeof adminProductSchema>;

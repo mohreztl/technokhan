@@ -24,9 +24,15 @@ export function decodeHtmlEntities(input: string): string {
       const lower = entity.toLowerCase();
       if (ENTITY_MAP[lower] !== undefined) return ENTITY_MAP[lower]!;
       const dec = /^&#(\d+);$/.exec(lower);
-      if (dec) return String.fromCodePoint(Number(dec[1]));
+      if (dec) {
+        const cp = Number(dec[1]);
+        return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : entity;
+      }
       const hex = /^&#x([0-9a-f]+);$/.exec(lower);
-      if (hex) return String.fromCodePoint(parseInt(hex[1]!, 16));
+      if (hex) {
+        const cp = parseInt(hex[1]!, 16);
+        return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : entity;
+      }
       return entity;
     });
 }

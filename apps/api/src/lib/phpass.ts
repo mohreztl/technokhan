@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 
 /**
  * Verifier for WordPress password hashes (phpass "portable" format, `$P$`/`$H$`).
@@ -46,7 +46,8 @@ function cryptPrivate(password: string, setting: string): string {
   if (!setting.startsWith('$P$') && !setting.startsWith('$H$')) return output;
 
   const countLog2 = ITOA64.indexOf(setting[3]!);
-  if (countLog2 < 7 || countLog2 > 30) return output;
+  // WordPress defaults to 8 (256 iterations); cap at 20 (1M) to prevent CPU DoS from malformed hashes.
+  if (countLog2 < 7 || countLog2 > 20) return output;
 
   const count = 1 << countLog2;
   const salt = setting.slice(4, 12);
@@ -64,6 +65,8 @@ function cryptPrivate(password: string, setting: string): string {
 export function verifyWpPassword(password: string, storedHash: string): boolean {
   if (!storedHash) return false;
   const computed = cryptPrivate(password, storedHash);
-  // phpass compares in constant time; lengths are fixed so === is acceptable here.
-  return computed.length === storedHash.length && computed === storedHash;
+  const a = Buffer.from(computed, 'utf8');
+  const b = Buffer.from(storedHash, 'utf8');
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
 }

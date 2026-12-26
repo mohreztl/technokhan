@@ -111,8 +111,9 @@ export const config = {
     cronEnabled: env.SEO_CRON_ENABLED !== 'false',
     cronIntervalHours: Math.max(1, int(env.SEO_CRON_INTERVAL_HOURS, 6)),
   },
-  /** Demo OTP accepted outside production (empty = disabled) */
-  otpDevBypassCode: !isProduction ? env.OTP_DEV_BYPASS_CODE || '' : '',
+  /** Demo OTP accepted only in development/test (empty = disabled) */
+  otpDevBypassCode:
+    nodeEnv === 'development' || nodeEnv === 'test' ? env.OTP_DEV_BYPASS_CODE || '' : '',
   adminPhone: env.ADMIN_PHONE || '09120000000',
   /** IANA timezone used for "today"/"past slot" booking rules */
   bookingTimezone: env.BOOKING_TIMEZONE || 'Asia/Tehran',
@@ -123,6 +124,9 @@ export const config = {
     },
     contact: { max: 5, timeWindow: '15 minutes' },
     otp: { max: 10, timeWindow: '15 minutes' },
+    coupon: { max: 20, timeWindow: '15 minutes' },
+    stockAlert: { max: 10, timeWindow: '15 minutes' },
+    paymentVerify: { max: 30, timeWindow: '15 minutes' },
   },
 } as const;
 

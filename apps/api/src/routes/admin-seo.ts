@@ -15,7 +15,11 @@ import {
   runProductEnrichmentJob,
   runRedirectSyncJob,
 } from '../services/seo/pipeline';
-import { invalidateRedirectCache, upsertSeoRedirect } from '../services/seo/redirect-guard';
+import {
+  invalidateRedirectCache,
+  normalizeRedirectPath,
+  upsertSeoRedirect,
+} from '../services/seo/redirect-guard';
 
 const auditProductsQuerySchema = pageQuery(20).extend({
   filter: z.enum(['all', 'needs_attention', 'draft_needs_image', 'optimized']).default('all'),
@@ -110,8 +114,8 @@ export const adminSeoRoutes: FastifyPluginAsync = async (fastify) => {
     const input = parse(seoRedirectSchema, request.body);
     const ok = await upsertSeoRedirect(input);
     if (!ok) throw badRequest('مسیر مبدأ و مقصد نمی‌توانند یکسان یا صفحه اصلی باشند');
-    const saved = await prisma.seoRedirect.findFirst({
-      orderBy: { updatedAt: 'desc' },
+    const saved = await prisma.seoRedirect.findUnique({
+      where: { sourcePath: normalizeRedirectPath(input.sourcePath) },
     });
     return apiResponse.success(reply, saved, 201);
   });

@@ -135,8 +135,12 @@ fastify.setErrorHandler((error: FastifyError | Error, request: FastifyRequest, r
 // ---------------------------------------------------------------------------
 
 async function registerPlugins() {
+  const safeOrigins = config.allowedOrigins.filter((o) => o !== '*');
+  if (config.allowedOrigins.includes('*')) {
+    fastify.log.warn('Wildcard "*" in ALLOWED_ORIGINS is ignored when credentials are enabled');
+  }
   await fastify.register(cors, {
-    origin: config.allowedOrigins.includes('*') ? true : config.allowedOrigins,
+    origin: safeOrigins.length > 0 ? safeOrigins : [config.webUrl],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   });
@@ -152,7 +156,12 @@ async function registerPlugins() {
   });
 
   await fastify.register(multipart, {
-    limits: { fileSize: 10 * 1024 * 1024 },
+    limits: {
+      fileSize: 10 * 1024 * 1024,
+      files: 2,
+      parts: 20,
+      fields: 20,
+    },
   });
 
   await fastify.register(rateLimit, {
@@ -162,6 +171,23 @@ async function registerPlugins() {
   });
 
   await fastify.register(authPlugin);
+
+  // Prevent shared caches or proxies from ever storing private/authenticated API responses.
+  fastify.addHook('onSend', async (request, reply, payload) => {
+    const url = request.url;
+    if (
+      url.startsWith('/api/v1/auth') ||
+      url.startsWith('/api/v1/orders') ||
+      url.startsWith('/api/v1/addresses') ||
+      url.startsWith('/api/v1/payment') ||
+      url.startsWith('/api/v1/admin')
+    ) {
+      if (!reply.getHeader('cache-control')) {
+        reply.header('Cache-Control', 'no-store, private');
+      }
+    }
+    return payload;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -194,6 +220,8 @@ async function registerRoutes() {
     return reply
       .header('Content-Type', resolved.contentType)
       .header('Content-Length', resolved.size)
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Content-Security-Policy', "default-src 'none'; sandbox")
       .header('Cache-Control', 'public, max-age=31536000, immutable')
       .send(streamUpload(resolved.absolutePath));
   });

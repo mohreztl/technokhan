@@ -119,18 +119,30 @@ export async function verifyOTP(
 
   const isValid = await verifyOTPHash(code, otp.code);
   if (!isValid) {
-    const updated = await prisma.oTP.update({
-      where: { id: otp.id },
+    // Atomic guarded increment prevents concurrent brute-force requests from
+    // exceeding OTP_MAX_ATTEMPTS before the counter is persisted.
+    const inc = await prisma.oTP.updateMany({
+      where: { id: otp.id, used: false, attempts: { lt: OTP_MAX_ATTEMPTS } },
       data: { attempts: { increment: 1 } },
-      select: { attempts: true },
     });
+    if (inc.count === 0) return { valid: false, reason: 'max_attempts' };
     return {
       valid: false,
-      reason: updated.attempts >= OTP_MAX_ATTEMPTS ? 'max_attempts' : 'invalid',
+      reason: otp.attempts + 1 >= OTP_MAX_ATTEMPTS ? 'max_attempts' : 'invalid',
     };
   }
 
-  await prisma.oTP.update({ where: { id: otp.id }, data: { used: true } });
+  // Atomic conditional consume prevents parallel replay of the same 6-digit OTP.
+  const consumed = await prisma.oTP.updateMany({
+    where: {
+      id: otp.id,
+      used: false,
+      attempts: { lt: OTP_MAX_ATTEMPTS },
+      expiresAt: { gt: new Date() },
+    },
+    data: { used: true },
+  });
+  if (consumed.count !== 1) return { valid: false, reason: 'expired' };
   return { valid: true };
 }
 
@@ -176,10 +188,13 @@ export async function sendSms(to: string, text: string): Promise<boolean> {
   }
 }
 
-/** Send the OTP code (logged instead of sent when no credentials are configured) */
+/** Send the OTP code (fails closed in production if credentials are missing) */
 export async function sendOTP(phoneNumber: string, code: string): Promise<void> {
   if (!hasSmsCredentials()) {
-    logger.info(`OTP for ${phoneNumber}: ${code} (SMS provider not configured)`);
+    if (config.isProduction) {
+      throw new Error('SMS provider credentials are not configured in production');
+    }
+    logger.info({ phoneNumber, code }, 'DEV MODE — OTP code (SMS provider not configured)');
     return;
   }
   const mp = config.sms.mellipayamak;
@@ -264,4 +279,19 @@ export async function sendStatusUpdate(
   const statusText = statusMessages[type][status] || status;
   const typeText = type === 'order' ? 'سفارش' : 'رزرو';
   await sendNotification(phoneNumber, `وضعیت ${typeText} شما در ${config.brandName}: ${statusText}`);
+}
+
+export async function sendBackInStockNotification(
+  phoneNumber: string,
+  productName: string,
+  productUrl: string
+): Promise<boolean> {
+  const shortName = productName.length > 60 ? `${productName.slice(0, 57)}...` : productName;
+  const message = `مژده! «${shortName}» دوباره در ${config.brandName} موجود شد.\nمشاهده و خرید: ${productUrl}`;
+  try {
+    return await sendSms(phoneNumber, message);
+  } catch (error) {
+    logger.error({ err: error, phoneNumber }, 'Back-in-stock SMS failed');
+    return false;
+  }
 }

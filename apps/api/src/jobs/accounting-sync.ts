@@ -16,6 +16,7 @@ import {
 } from '../services/accounting/sepidar';
 import { enrichProductRecord } from '../services/seo/product-enricher';
 import { revalidateStorefront, submitUrlsToIndexNow } from '../services/seo/indexing';
+import { notifyRestockedProducts } from '../services/stock-alerts';
 
 const dryRun = process.argv.includes('--dry-run');
 const WRITE_BATCH_SIZE = 25;
@@ -74,6 +75,7 @@ async function run() {
     price: number;
     discountPrice: number | null;
     stock: number;
+    wasOutOfStock: boolean;
   }> = [];
   let unchanged = 0;
   let pricedInSaleType = 0;
@@ -163,6 +165,7 @@ async function run() {
         price: nextPrice,
         discountPrice: nextDiscountPrice,
         stock: nextStock,
+        wasOutOfStock: existing.stock <= 0,
       });
     }
   }
@@ -177,6 +180,7 @@ async function run() {
       price: row.price,
       discountPrice: null,
       stock: 0,
+      wasOutOfStock: false,
     });
   }
 
@@ -198,6 +202,13 @@ async function run() {
         )
       );
     });
+
+    const restockedIds = toUpdate
+      .filter((entry) => entry.wasOutOfStock && entry.stock > 0)
+      .map((entry) => entry.id);
+    if (restockedIds.length > 0) {
+      await notifyRestockedProducts(restockedIds);
+    }
 
     if (toCreate.length > 0 || toUpdate.length > 0) {
       await revalidateStorefront({

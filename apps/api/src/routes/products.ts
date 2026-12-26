@@ -19,8 +19,9 @@ import {
   type StoreCategoryInfo,
 } from '@technokhan/shared';
 import { prisma } from '../lib/prisma';
+import { config as appConfig } from '../config';
 import { cachedCatalogRead } from '../lib/catalog-cache';
-import { productQuerySchema, limitQuerySchema, idParamSchema, reviewSchema } from '../schemas';
+import { productQuerySchema, limitQuerySchema, idParamSchema, reviewSchema, stockAlertSchema } from '../schemas';
 import { parse, apiResponse } from '../lib/validation';
 import { conflict, notFound } from '../lib/errors';
 import { approvedReviews, displayName, reviewSelect, searchFilter } from '../lib/catalog';
@@ -321,4 +322,44 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
 
     return apiResponse.success(reply, review, 201);
   });
+
+  // POST /products/:id/stock-alert (public, rate-limited) — SMS notification when OOS item returns
+  fastify.post(
+    '/:id/stock-alert',
+    { config: { rateLimit: appConfig.rateLimit.stockAlert } },
+    async (request, reply) => {
+      const { id } = parse(idParamSchema, request.params);
+      const { phoneNumber } = parse(stockAlertSchema, request.body);
+
+      const product = await prisma.product.findFirst({
+        where: { isActive: true, OR: [{ id }, { slug: id }] },
+        select: { id: true, name: true, stock: true, price: true },
+      });
+      if (!product) throw notFound('محصول یافت نشد');
+
+      if (product.stock > 0 && product.price > 0) {
+        return apiResponse.success(reply, {
+          subscribed: false,
+          inStock: true,
+          message: 'این محصول هم‌اکنون موجود است و می‌توانید همین الان سفارش دهید',
+        });
+      }
+
+      await prisma.stockAlert.upsert({
+        where: { productId_phoneNumber: { productId: product.id, phoneNumber } },
+        create: { productId: product.id, phoneNumber },
+        update: { notifiedAt: null },
+      });
+
+      return apiResponse.success(
+        reply,
+        {
+          subscribed: true,
+          inStock: false,
+          message: 'شماره شما ثبت شد. به محض موجود شدن این کالا، پیامک اطلاع‌رسانی ارسال می‌شود',
+        },
+        201
+      );
+    }
+  );
 };

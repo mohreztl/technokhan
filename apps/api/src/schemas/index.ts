@@ -31,6 +31,7 @@ export {
   couponUpdateSchema,
   siteSettingsSchema,
   trackSchema,
+  stockAlertSchema,
   reviewSchema,
   adminProductSchema,
   adminProductUpdateSchema,
@@ -159,6 +160,7 @@ export const adminProductQuerySchema = pageQuery(20).extend({
   search: z.string().trim().min(1).max(100).optional(),
   category: z.string().trim().min(1).optional(),
   isActive: queryBool,
+  stockStatus: z.enum(['all', 'in_stock', 'low_stock', 'out_of_stock']).optional(),
 });
 
 export const adminOrderQuerySchema = pageQuery(20).extend({

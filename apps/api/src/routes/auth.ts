@@ -11,6 +11,8 @@ import { serializeUser } from '../lib/serialize';
 import type { JWTPayload } from '../types/fastify.d';
 
 const OTP_EXPIRES_IN = 120;
+// Precomputed valid bcrypt hash used to equalize login timing when a username does not exist.
+const DUMMY_BCRYPT_HASH = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
 export const authRoutes: FastifyPluginAsync = async (fastify) => {
   // POST /auth/send-otp
@@ -75,15 +77,21 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
   });
 
   // POST /auth/register — username + password account (alongside OTP login)
+  // Public self-registration NEVER grants admin privileges without OTP verification.
   fastify.post('/register', { config: { rateLimit: appConfig.rateLimit.otp } }, async (request, reply) => {
     const input = parse(registerSchema, request.body);
+
+    if (input.phoneNumber === appConfig.adminPhone) {
+      throw conflict('نام کاربری یا شماره موبایل قبلاً ثبت شده است یا مجاز به ثبت مستقیم نیست');
+    }
 
     const [usernameTaken, phoneTaken] = await Promise.all([
       prisma.user.findUnique({ where: { username: input.username }, select: { id: true } }),
       prisma.user.findUnique({ where: { phoneNumber: input.phoneNumber }, select: { id: true } }),
     ]);
-    if (usernameTaken) throw conflict('این نام کاربری قبلاً ثبت شده است');
-    if (phoneTaken) throw conflict('این شماره موبایل قبلاً ثبت شده است');
+    if (usernameTaken || phoneTaken) {
+      throw conflict('نام کاربری یا شماره موبایل قبلاً ثبت شده است');
+    }
 
     const passwordHash = await bcrypt.hash(input.password, 10);
     const user = await prisma.user.create({
@@ -92,7 +100,7 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
         passwordHash,
         phoneNumber: input.phoneNumber,
         name: input.name ?? null,
-        role: input.phoneNumber === appConfig.adminPhone ? 'admin' : 'customer',
+        role: 'customer',
       },
     });
 
@@ -109,7 +117,10 @@ export const authRoutes: FastifyPluginAsync = async (fastify) => {
     const user = await prisma.user.findFirst({
       where: { OR: [{ username }, { phoneNumber: username }] },
     });
-    if (!user) throw badRequest('نام کاربری یا رمز عبور اشتباه است');
+    if (!user) {
+      await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
+      throw badRequest('نام کاربری یا رمز عبور اشتباه است');
+    }
 
     let valid = false;
     let upgradedFromWp = false;

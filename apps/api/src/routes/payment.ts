@@ -105,7 +105,12 @@ async function startPayment(input: StartPaymentInput): Promise<PaymentRequestRes
 }
 
 const txInclude = {
-  order: { include: { user: { select: { phoneNumber: true } } } },
+  order: {
+    include: {
+      user: { select: { phoneNumber: true } },
+      items: { select: { productId: true, quantity: true } },
+    },
+  },
 } as const;
 
 export const paymentRoutes: FastifyPluginAsync = async (fastify) => {
@@ -124,6 +129,13 @@ export const paymentRoutes: FastifyPluginAsync = async (fastify) => {
       throw paymentError('روش پرداخت این سفارش «پرداخت در محل» است', 400);
     }
 
+    // Supersede any earlier pending gateway attempts for this order so parallel tabs
+    // cannot capture two separate transactions for the same order.
+    await prisma.paymentTransaction.updateMany({
+      where: { orderId: order.id, status: 'pending' },
+      data: { status: 'failed', errorCode: 'SUPERSEDED', errorMessage: 'تراکنش جدید ایجاد شد' },
+    });
+
     const result = await startPayment({
       orderId: order.id,
       amount: order.totalPrice,
@@ -136,89 +148,145 @@ export const paymentRoutes: FastifyPluginAsync = async (fastify) => {
     return apiResponse.success(reply, result);
   });
 
-  // POST /payment/verify — gateway callback (looked up by authority; public)
-  fastify.post('/verify', async (request, reply) => {
-    const { authority: authorityParam, trackId, status } = parse(paymentVerifySchema, request.body);
-    const authority = authorityParam ?? trackId ?? '';
+  // POST /payment/verify — gateway callback (looked up by authority; public, rate-limited)
+  fastify.post(
+    '/verify',
+    { config: { rateLimit: appConfig.rateLimit.paymentVerify } },
+    async (request, reply) => {
+      const { authority: authorityParam, trackId, status } = parse(paymentVerifySchema, request.body);
+      const authority = authorityParam ?? trackId ?? '';
 
-    const tx = await prisma.paymentTransaction.findUnique({ where: { authority }, include: txInclude });
-    if (!tx) throw notFound('تراکنش یافت نشد');
+      const tx = await prisma.paymentTransaction.findUnique({ where: { authority }, include: txInclude });
+      if (!tx) throw notFound('تراکنش یافت نشد');
 
-    const base: PaymentVerifyResult = {
-      success: false,
-      amount: tx.amount,
-      orderId: tx.orderId ?? undefined,
-    };
+      const base: PaymentVerifyResult = {
+        success: false,
+        amount: tx.amount,
+        orderId: tx.orderId ?? undefined,
+      };
 
-    if (tx.status === 'success') {
+      if (tx.status === 'success') {
+        return apiResponse.success(reply, {
+          ...base,
+          success: true,
+          refId: tx.refId ?? undefined,
+          cardNumber: tx.cardNumber ?? undefined,
+          message: 'این تراکنش قبلاً تأیید شده است',
+        });
+      }
+
+      // Refuse before capturing if the order was already settled by another transaction
+      // or cancelled (so the gateway auto-reverses the unverified hold instead of double-charging).
+      if (tx.order?.paymentStatus === 'paid') {
+        await markFailed(tx.id, null, 'ALREADY_PAID', 'این سفارش قبلاً با تراکنش دیگری پرداخت شده است');
+        return apiResponse.success(reply, {
+          ...base,
+          message: 'این سفارش قبلاً پرداخت شده است؛ در صورت کسر وجه مبلغ به‌صورت خودکار به حساب شما بازمی‌گردد',
+        });
+      }
+
+      if (tx.order?.status === 'cancelled') {
+        await markFailed(tx.id, tx.orderId, 'CANCELLED', 'سفارش پیش از پرداخت لغو شده بود');
+        return apiResponse.success(reply, {
+          ...base,
+          message: 'این سفارش پیش از تکمیل پرداخت لغو شده بود و مبلغی کسر نشد',
+        });
+      }
+
+      if (tx.status === 'failed' && tx.errorCode === 'SUPERSEDED') {
+        return apiResponse.success(reply, {
+          ...base,
+          message: 'لینک پرداخت منقضی شده است؛ لطفاً با آخرین لینک پرداخت اقدام کنید',
+        });
+      }
+
+      if (status === 'NOK') {
+        await markFailed(tx.id, tx.orderId, 'NOK', 'پرداخت توسط کاربر لغو شد');
+        return apiResponse.success(reply, { ...base, message: 'پرداخت لغو شد' });
+      }
+
+      if (authority.startsWith(DEMO_PREFIX) || tx.gateway === 'demo') {
+        throw paymentError('پرداخت آزمایشی غیرفعال است', 400);
+      }
+
+      const result =
+        tx.gateway === 'zibal'
+          ? await zibal.verifyPayment({ trackId: authority, amount: tx.amount })
+          : await zarinpal.verifyPayment({ amount: tx.amount, authority });
+      if (!result.ok) {
+        await markFailed(tx.id, tx.orderId, String(result.code), result.message);
+        return apiResponse.success(reply, { ...base, message: result.message });
+      }
+      const refId = result.refId;
+      const cardNumber = result.cardPan;
+
+      const settled = await prisma.$transaction(async (db) => {
+        if (tx.orderId) {
+          // Guard against a concurrent cancel/paid transition between pre-check and capture.
+          const orderUpdated = await db.order.updateMany({
+            where: {
+              id: tx.orderId,
+              status: { not: 'cancelled' },
+              paymentStatus: { not: 'paid' },
+            },
+            data: {
+              paymentStatus: 'paid',
+              status: 'processing',
+            },
+          });
+          if (orderUpdated.count !== 1) {
+            await db.paymentTransaction.update({
+              where: { id: tx.id },
+              data: {
+                status: 'failed',
+                refId,
+                cardNumber,
+                errorCode: 'ORDER_STATE_CONFLICT',
+                errorMessage: 'وضعیت سفارش حین پرداخت تغییر کرد (نیاز به استرداد)',
+              },
+            });
+            return 'conflict' as const;
+          }
+
+          if (tx.order?.items?.length) {
+            for (const item of tx.order.items) {
+              await db.product.update({
+                where: { id: item.productId },
+                data: { salesCount: { increment: item.quantity } },
+              });
+            }
+          }
+        }
+
+        const updated = await db.paymentTransaction.updateMany({
+          where: { id: tx.id, status: { not: 'success' } },
+          data: { status: 'success', refId, cardNumber, errorCode: null, errorMessage: null },
+        });
+        return updated.count === 1 ? ('settled' as const) : ('duplicate' as const);
+      });
+
+      if (settled === 'conflict') {
+        return apiResponse.success(reply, {
+          ...base,
+          refId,
+          cardNumber,
+          message: 'وضعیت سفارش حین پرداخت تغییر کرده بود. برای پیگیری استرداد با پشتیبانی تماس بگیرید',
+        });
+      }
+
+      const phone = tx.order?.user.phoneNumber;
+      const code = tx.order?.trackingCode ?? tx.orderId ?? '';
+      if (settled === 'settled' && phone) void sendPaymentConfirmation(phone, 'order', code, refId);
+
       return apiResponse.success(reply, {
         ...base,
         success: true,
-        refId: tx.refId ?? undefined,
-        cardNumber: tx.cardNumber ?? undefined,
-        message: 'این تراکنش قبلاً تأیید شده است',
+        refId,
+        cardNumber,
+        message: 'پرداخت با موفقیت انجام شد',
       });
     }
-
-    // Refuse before capturing: an unverified Zarinpal transaction is reversed automatically,
-    // so bailing out here is what keeps a cancelled order from being charged.
-    if (tx.order?.status === 'cancelled') {
-      await markFailed(tx.id, tx.orderId, 'CANCELLED', 'سفارش پیش از پرداخت لغو شده بود');
-      return apiResponse.success(reply, {
-        ...base,
-        message: 'این سفارش پیش از تکمیل پرداخت لغو شده بود و مبلغی کسر نشد',
-      });
-    }
-
-    if (status === 'NOK') {
-      await markFailed(tx.id, tx.orderId, 'NOK', 'پرداخت توسط کاربر لغو شد');
-      return apiResponse.success(reply, { ...base, message: 'پرداخت لغو شد' });
-    }
-
-    if (authority.startsWith(DEMO_PREFIX) || tx.gateway === 'demo') {
-      throw paymentError('پرداخت آزمایشی غیرفعال است', 400);
-    }
-
-    const result =
-      tx.gateway === 'zibal'
-        ? await zibal.verifyPayment({ trackId: authority, amount: tx.amount })
-        : await zarinpal.verifyPayment({ amount: tx.amount, authority });
-    if (!result.ok) {
-      await markFailed(tx.id, tx.orderId, String(result.code), result.message);
-      return apiResponse.success(reply, { ...base, message: result.message });
-    }
-    const refId = result.refId;
-    const cardNumber = result.cardPan;
-
-    const settled = await prisma.$transaction(async (db) => {
-      const updated = await db.paymentTransaction.updateMany({
-        where: { id: tx.id, status: { not: 'success' } },
-        data: { status: 'success', refId, cardNumber, errorCode: null, errorMessage: null },
-      });
-      if (tx.orderId) {
-        await db.order.update({
-          where: { id: tx.orderId },
-          data: {
-            paymentStatus: 'paid',
-            ...(tx.order?.status === 'pending' ? { status: 'processing' } : {}),
-          },
-        });
-      }
-      return updated.count === 1;
-    });
-
-    const phone = tx.order?.user.phoneNumber;
-    const code = tx.order?.trackingCode ?? tx.orderId ?? '';
-    if (settled && phone) void sendPaymentConfirmation(phone, 'order', code, refId);
-
-    return apiResponse.success(reply, {
-      ...base,
-      success: true,
-      refId,
-      cardNumber,
-      message: 'پرداخت با موفقیت انجام شد',
-    });
-  });
+  );
 
   // GET /payment/status/:orderId
   fastify.get('/status/:orderId', { preHandler: [fastify.authenticate] }, async (request, reply) => {
