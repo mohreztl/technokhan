@@ -6,7 +6,9 @@ import { usePathname } from 'next/navigation';
 import { ArrowLeft, GitCompareArrows, Trash2 } from 'lucide-react';
 import { toPersianDigits } from '@technokhan/shared';
 import { COMPARE_LIMIT, useCompare } from '@/lib/store/compare-store';
+import { isDetailRoute } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /**
  * Floating sticky comparison tray surfaced whenever the shopper has 1–4 items queued
@@ -27,11 +29,16 @@ export function CompareTray() {
     return null;
   }
 
+  const isDetail = isDetailRoute(pathname);
+
   return (
     <div
       role="region"
       aria-label="سینی مقایسه محصولات"
-      className="fixed inset-x-3 bottom-[calc(5.2rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-secondary/45 bg-card/95 px-3.5 py-2.5 shadow-panel backdrop-blur-xl lg:bottom-6 lg:inset-x-auto lg:start-1/2 lg:-translate-x-1/2"
+      className={cn(
+        'fixed inset-x-3 bottom-[calc(5.4rem+env(safe-area-inset-bottom))] z-35 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-secondary/45 bg-card/95 px-3.5 py-2.5 shadow-panel backdrop-blur-xl lg:inset-x-auto lg:left-1/2 lg:w-[min(28rem,calc(100vw-24rem))] lg:-translate-x-1/2',
+        isDetail ? 'lg:bottom-[5.5rem]' : 'lg:bottom-6'
+      )}
     >
       <div className="flex min-w-0 items-center gap-2.5">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary/15 text-secondary">

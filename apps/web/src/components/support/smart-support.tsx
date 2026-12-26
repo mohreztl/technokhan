@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Sparkles } from 'lucide-react';
 import { isDetailRoute, isTabBarHidden } from '@/lib/routes';
 import { useCartCount } from '@/lib/store/cart-store';
+import { useCompareStore } from '@/lib/store/compare-store';
 import { useUIStore } from '@/lib/store/ui-store';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +22,7 @@ export function SmartSupport() {
   const open = useUIStore((state) => state.supportOpen);
   const setOpen = useUIStore((state) => state.setSupportOpen);
   const cartCount = useCartCount();
+  const compareCount = useCompareStore((state) => state.ids.length);
   const [dialogRendered, setDialogRendered] = React.useState(false);
 
   React.useEffect(() => {
@@ -32,14 +34,23 @@ export function SmartSupport() {
   const isDetail = isDetailRoute(pathname);
   const tabHidden = isTabBarHidden(pathname);
   const hasCartStickyBar = pathname.startsWith('/cart') && cartCount > 0;
+  const hasCompareTray =
+    compareCount > 0 &&
+    !pathname.startsWith('/compare') &&
+    !pathname.startsWith('/cart') &&
+    !pathname.startsWith('/login');
 
-  const bottomOffsetClass = tabHidden
+  const bottomOffsetClass = hasCompareTray
     ? isDetail
-      ? 'bottom-[calc(6.25rem_+_env(safe-area-inset-bottom))] lg:bottom-6'
-      : 'bottom-[max(1rem,env(safe-area-inset-bottom))] lg:bottom-6'
-    : hasCartStickyBar
-      ? 'bottom-[calc(11.75rem_+_env(safe-area-inset-bottom))] lg:bottom-6'
-      : 'bottom-[calc(6.6rem_+_env(safe-area-inset-bottom))] lg:bottom-6';
+      ? 'bottom-[calc(10.25rem_+_env(safe-area-inset-bottom))] lg:bottom-[5.5rem]'
+      : 'bottom-[calc(10.25rem_+_env(safe-area-inset-bottom))] lg:bottom-6'
+    : tabHidden
+      ? isDetail
+        ? 'bottom-[calc(6.25rem_+_env(safe-area-inset-bottom))] lg:bottom-[5.5rem]'
+        : 'bottom-[max(1rem,env(safe-area-inset-bottom))] lg:bottom-6'
+      : hasCartStickyBar
+        ? 'bottom-[calc(11.75rem_+_env(safe-area-inset-bottom))] lg:bottom-6'
+        : 'bottom-[calc(6.6rem_+_env(safe-area-inset-bottom))] lg:bottom-6';
 
   const toggle = () => {
     setDialogRendered(true);

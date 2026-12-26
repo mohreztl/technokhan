@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { ArrowUp } from 'lucide-react';
 import { isDetailRoute, isTabBarHidden } from '@/lib/routes';
 import { useCartCount } from '@/lib/store/cart-store';
+import { useCompareStore } from '@/lib/store/compare-store';
 import { cn } from '@/lib/utils';
 
 const RING_RADIUS = 19;
@@ -14,6 +15,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 export function ScrollToTop() {
   const pathname = usePathname() ?? '/';
   const cartCount = useCartCount();
+  const compareCount = useCompareStore((state) => state.ids.length);
   const [progress, setProgress] = React.useState(0);
   const [visible, setVisible] = React.useState(false);
 
@@ -42,14 +44,23 @@ export function ScrollToTop() {
   const isDetail = isDetailRoute(pathname);
   const tabHidden = isTabBarHidden(pathname);
   const hasCartStickyBar = pathname.startsWith('/cart') && cartCount > 0;
+  const hasCompareTray =
+    compareCount > 0 &&
+    !pathname.startsWith('/compare') &&
+    !pathname.startsWith('/cart') &&
+    !pathname.startsWith('/login');
 
-  const bottomOffsetClass = tabHidden
+  const bottomOffsetClass = hasCompareTray
     ? isDetail
-      ? 'bottom-[calc(6.25rem_+_env(safe-area-inset-bottom))] lg:bottom-6'
-      : 'bottom-[max(1rem,env(safe-area-inset-bottom))] lg:bottom-6'
-    : hasCartStickyBar
-      ? 'bottom-[calc(11.75rem_+_env(safe-area-inset-bottom))] lg:bottom-6'
-      : 'bottom-[calc(6.6rem_+_env(safe-area-inset-bottom))] lg:bottom-6';
+      ? 'bottom-[calc(10.25rem_+_env(safe-area-inset-bottom))] lg:bottom-[5.5rem]'
+      : 'bottom-[calc(10.25rem_+_env(safe-area-inset-bottom))] lg:bottom-6'
+    : tabHidden
+      ? isDetail
+        ? 'bottom-[calc(6.25rem_+_env(safe-area-inset-bottom))] lg:bottom-[5.5rem]'
+        : 'bottom-[max(1rem,env(safe-area-inset-bottom))] lg:bottom-6'
+      : hasCartStickyBar
+        ? 'bottom-[calc(11.75rem_+_env(safe-area-inset-bottom))] lg:bottom-6'
+        : 'bottom-[calc(6.6rem_+_env(safe-area-inset-bottom))] lg:bottom-6';
 
   const dashOffset = RING_CIRCUMFERENCE * (1 - progress);
 
