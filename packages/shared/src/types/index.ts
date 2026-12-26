@@ -184,7 +184,7 @@ export interface OrderItem {
   price: number;
   selection?: OrderItemSelection;
   /** populated by the API on reads */
-  product?: Pick<Product, 'id' | 'name' | 'nameEn' | 'images' | 'brand'>;
+  product?: Pick<Product, 'id' | 'slug' | 'name' | 'nameEn' | 'images' | 'brand'>;
 }
 
 export interface Order {
@@ -368,12 +368,13 @@ export interface FaqItem {
  * of contents without re-parsing the text.
  */
 export type ArticleBlock =
-  | { kind: 'heading'; id: string; text: string }
+  | { kind: 'heading'; id: string; text: string; level?: 2 | 3 }
   | { kind: 'paragraph'; text: string }
   | { kind: 'list'; ordered?: boolean; items: string[] }
   | { kind: 'quote'; text: string; attribution?: string }
   | { kind: 'callout'; tone: 'tip' | 'warning'; title: string; text: string }
   | { kind: 'image'; src: string; alt: string; caption?: string }
+  | { kind: 'table'; headers: string[]; rows: string[][] }
   | { kind: 'steps'; items: { title: string; text: string }[] };
 
 export type ArticleCategory = 'نگهداری' | 'راهنمای خرید' | 'دانش فنی' | 'پشت صحنه';

@@ -9,7 +9,7 @@ import { ScrollProgress } from '@/components/ui/scroll-progress';
 import { JsonLd, organizationJsonLd, websiteJsonLd } from '@/lib/seo';
 
 const vazirmatn = localFont({
-  src: '../../public/fonts/Vazirmatn-Variable.ttf',
+  src: '../../public/fonts/Vazirmatn-Variable.woff2',
   variable: '--font-vazirmatn',
   weight: '100 900',
   style: 'normal',

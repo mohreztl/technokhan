@@ -7,7 +7,6 @@ import {
   ARTICLES,
   ROUTES,
   STORE_CATEGORIES,
-  effectivePrice,
   toPersianDigits,
 } from '@technokhan/shared';
 import {
@@ -18,7 +17,7 @@ import {
   resolveSeoRedirect,
   toCardProduct,
 } from '@/lib/data/repository';
-import { absoluteUrl } from '@/lib/site';
+import { absoluteUrl, safeDecodeURIComponent } from '@/lib/site';
 import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, type JsonLdData } from '@/lib/seo';
 import {
   clampMetaDescription,
@@ -35,6 +34,7 @@ import { ArticleBody } from '@/components/blog/article-body';
 import { ArticleCard } from '@/components/blog/article-card';
 import { ArticleToc } from '@/components/blog/article-toc';
 import { ShareRow } from '@/components/blog/share-row';
+import { ProductGrid } from '@/components/storefront/product-grid';
 
 type Params = Promise<{ slug: string }>;
 
@@ -46,12 +46,15 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
-  const article = await getArticle(decodeURIComponent(slug));
+  const decoded = safeDecodeURIComponent(slug);
+  if (!decoded) return { title: 'مقاله یافت نشد' };
+  const article = await getArticle(decoded);
   if (!article) return { title: 'مقاله یافت نشد' };
 
   const path = `${ROUTES.BLOG}/${article.slug}`;
   const metaTitle = clampMetaTitle(article.seoTitle || article.title, 46);
-  const metaDesc = clampMetaDescription(article.seoDescription || article.excerpt, 136);
+  const metaDesc = clampMetaDescription(article.seoDescription || article.excerpt, 122);
+  const coverUrl = article.cover ? absoluteUrl(article.cover) : undefined;
 
   return {
     title: metaTitle,
@@ -68,15 +71,21 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       modifiedTime: article.updatedAt ?? article.publishedAt,
       authors: [article.author.name],
       tags: article.tags,
-      ...(article.cover ? { images: [{ url: absoluteUrl(article.cover), alt: article.title }] } : {}),
+      ...(coverUrl ? { images: [{ url: coverUrl, alt: article.title }] } : {}),
     },
-    twitter: { card: 'summary_large_image', title: metaTitle, description: metaDesc },
+    twitter: {
+      card: 'summary_large_image',
+      title: metaTitle,
+      description: metaDesc,
+      ...(coverUrl ? { images: [coverUrl] } : {}),
+    },
   };
 }
 
 export default async function ArticlePage({ params }: { params: Params }) {
   const rawSlug = (await params).slug;
-  const slug = decodeURIComponent(rawSlug);
+  const slug = safeDecodeURIComponent(rawSlug);
+  if (!slug) notFound();
   const article = await getArticle(slug);
 
   if (!article) {
@@ -318,7 +327,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
           <section aria-labelledby="article-related-catalog" className="mx-auto mt-14 max-w-5xl">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 id="article-related-catalog" className="text-lg font-black text-foreground">
-                محصولات مرتبط با این مقاله
+                محصولات پیشنهادی مرتبط با این راهنما
               </h2>
               {matchedCategory && (
                 <Link
@@ -330,25 +339,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
                 </Link>
               )}
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {products.map((p) => {
-                const price = effectivePrice(p);
-                return (
-                  <CatalogLink
-                    key={p.id}
-                    href={`/product/${p.slug ?? p.id}`}
-                    eyebrow={p.stock > 0 ? 'موجود · آماده ارسال' : 'مشاهده مشخصات'}
-                    title={p.name}
-                    description={
-                      p.shortDescription ||
-                      (price > 0
-                        ? `قیمت: ${toPersianDigits(Math.round(price).toLocaleString('en-US'))} تومان`
-                        : 'مشاهده جزئیات و مشخصات فنی در فروشگاه تکنو خان')
-                    }
-                  />
-                );
-              })}
-            </div>
+            <ProductGrid products={products.slice(0, 4)} />
           </section>
         )}
 
@@ -384,34 +375,5 @@ export default async function ArticlePage({ params }: { params: Params }) {
         </div>
       </div>
     </>
-  );
-}
-
-function CatalogLink({
-  href,
-  eyebrow,
-  title,
-  description,
-}: {
-  href: string;
-  eyebrow: string;
-  title: string;
-  description: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="group flex items-start gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-secondary/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <div className="min-w-0 flex-1">
-        <span className="text-[11px] font-semibold text-secondary-800 dark:text-secondary-300">{eyebrow}</span>
-        <p className="mt-0.5 font-bold text-foreground">{title}</p>
-        <p className="mt-1 line-clamp-2 text-xs leading-6 text-muted-foreground">{description}</p>
-      </div>
-      <ArrowLeft
-        className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-1"
-        aria-hidden="true"
-      />
-    </Link>
   );
 }

@@ -12,6 +12,9 @@ import {
 } from '@/lib/data/repository';
 import { JsonLd, productPageJsonLd } from '@/lib/seo';
 import { clampMetaDescription, clampMetaTitle } from '@/lib/seo-linking';
+import { safeDecodeURIComponent } from '@/lib/site';
+
+export const revalidate = 300;
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -23,7 +26,8 @@ export function generateStaticParams() {
 
 /** Product-specific social, search and canonical metadata powered by enriched SEO fields. */
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
-  const rawSlug = decodeURIComponent((await params).slug);
+  const rawSlug = safeDecodeURIComponent((await params).slug);
+  if (!rawSlug) return { title: 'محصول پیدا نشد' };
   const result = await getProduct(rawSlug);
   if (!result) return { title: 'محصول پیدا نشد' };
   const product = result.data;
@@ -31,7 +35,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const metaTitle = clampMetaTitle(product.seoTitle || `خرید ${product.name}`, 46);
   const metaDescription = clampMetaDescription(
     product.seoDescription ?? product.shortDescription ?? product.description,
-    136
+    122
   );
 
   return {
@@ -65,7 +69,8 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 /** ISR product page with canonical slug enforcement, out-of-stock alternatives, related articles, and JSON-LD. */
 export default async function ProductPage({ params }: ProductPageProps) {
-  const rawSlug = decodeURIComponent((await params).slug);
+  const rawSlug = safeDecodeURIComponent((await params).slug);
+  if (!rawSlug) notFound();
   const productResult = await getProduct(rawSlug);
 
   if (!productResult) {

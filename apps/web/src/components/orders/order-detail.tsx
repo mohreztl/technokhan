@@ -16,7 +16,9 @@ import {
   MapPin,
   Package,
   PackageOpen,
+  Printer,
   Receipt,
+  RotateCcw,
   Truck,
 } from 'lucide-react';
 import { PAYMENT_METHOD_LABELS, ROUTES, formatToman, toPersianDigits } from '@technokhan/shared';
@@ -29,6 +31,9 @@ import { showToast } from '@/components/ui/toaster';
 import { AddressCard } from '@/components/checkout/address-card';
 import { savePendingPayment } from '@/components/checkout/pending-payment';
 import { useCancelOrder, useOrder, useRequestPayment } from '@/lib/hooks';
+import { productsApi } from '@/lib/api/endpoints';
+import { useCartStore } from '@/lib/store/cart-store';
+import { handleImageError } from '@/lib/image-fallback';
 import { formatJalali, formatJalaliDateTime } from '@/lib/jalali';
 import { OrderStatusStepper } from './order-status-stepper';
 import { OrderStatusBadge, PaymentStatusBadge } from './status-badge';
@@ -173,7 +178,43 @@ export function OrderDetail({ id }: OrderDetailProps) {
           </h1>
           <p className="text-sm text-muted-foreground">ثبت‌شده در {formatJalaliDateTime(data.createdAt)}</p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 px-2.5 text-xs print:hidden"
+            onClick={() => window.print()}
+          >
+            <Printer className="size-3.5" aria-hidden="true" />
+            چاپ فاکتور
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 px-2.5 text-xs print:hidden"
+            onClick={async () => {
+              let added = 0;
+              const addItem = useCartStore.getState().addItem;
+              for (const item of data.items) {
+                const res = await productsApi.get(item.product?.slug ?? item.productId);
+                if (res.ok && res.data.stock > 0) {
+                  addItem(res.data, Math.min(item.quantity, res.data.stock), item.selection);
+                  added++;
+                }
+              }
+              if (added > 0) {
+                showToast.success(`${toPersianDigits(added)} کالا به سبد خرید اضافه شد`);
+                useCartStore.getState().openCart();
+              } else {
+                showToast.error('متأسفانه اقلام این سفارش در حال حاضر موجود نیستند');
+              }
+            }}
+          >
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+            سفارش مجدد
+          </Button>
           <OrderStatusBadge status={data.status} />
           <PaymentStatusBadge status={data.paymentStatus} />
         </div>
@@ -206,27 +247,45 @@ export function OrderDetail({ id }: OrderDetailProps) {
 
       <Section icon={Package} title={`اقلام سفارش (${toPersianDigits(String(data.items.length))})`}>
         <ul className="divide-y divide-border/50">
-          {data.items.map((item, i) => (
-            <li key={item.id ?? `${item.productId}-${i}`} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-              <Link
-                href={`/product/${encodeURIComponent(item.productId)}`}
-                className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-border/50 bg-white"
-                aria-label={item.product?.name ?? 'محصول'}
-              >
-                {item.product?.images?.[0] && (
-                  <Image src={item.product.images[0]} alt="" fill sizes="64px" className="object-contain p-1" />
-                )}
-              </Link>
-              <div className="min-w-0 flex-1">
-                {item.product?.brand && <p className="text-xs text-muted-foreground">{item.product.brand}</p>}
-                <p className="line-clamp-2 text-sm font-semibold">{item.product?.name ?? item.productId}</p>
-                <p className="text-xs text-muted-foreground">
-                  {toPersianDigits(String(item.quantity))} × {formatToman(item.price)}
-                </p>
-              </div>
-              <span className="text-sm font-bold tabular-nums">{formatToman(item.price * item.quantity)}</span>
-            </li>
-          ))}
+          {data.items.map((item, i) => {
+            const href = `/product/${encodeURIComponent(item.product?.slug ?? item.productId)}`;
+            const selectionLabel = [item.selection?.colorName, item.selection?.warrantyTitle]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <li key={item.id ?? `${item.productId}-${i}`} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                <Link
+                  href={href}
+                  className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-border/50 bg-white"
+                  aria-label={item.product?.name ?? 'محصول'}
+                >
+                  {item.product?.images?.[0] && (
+                    <Image
+                      src={item.product.images[0]}
+                      alt=""
+                      fill
+                      sizes="64px"
+                      onError={handleImageError}
+                      className="object-contain p-1"
+                    />
+                  )}
+                </Link>
+                <div className="min-w-0 flex-1">
+                  {item.product?.brand && <p className="text-xs text-muted-foreground">{item.product.brand}</p>}
+                  <Link href={href} className="line-clamp-2 text-sm font-semibold hover:text-secondary">
+                    {item.product?.name ?? item.productId}
+                  </Link>
+                  {selectionLabel && (
+                    <p className="mt-0.5 text-[11px] font-medium text-secondary">{selectionLabel}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    {toPersianDigits(String(item.quantity))} × {formatToman(item.price)}
+                  </p>
+                </div>
+                <span className="text-sm font-bold tabular-nums">{formatToman(item.price * item.quantity)}</span>
+              </li>
+            );
+          })}
         </ul>
         <dl className="mt-4 space-y-2 border-t border-border/50 pt-4 text-sm">
           <div className="flex justify-between gap-3">

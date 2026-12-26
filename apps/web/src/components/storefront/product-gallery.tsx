@@ -35,6 +35,11 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
   const currentIndex = Math.min(selected, sources.length - 1);
   const current = sources[currentIndex]!;
 
+  // Reset gallery index to the newly chosen color's primary photo when color changes
+  React.useEffect(() => {
+    if (color?.image) setSelected(0);
+  }, [color?.id, color?.image]);
+
   const goNext = React.useCallback(() => {
     setSelected((prev) => (prev + 1) % sources.length);
   }, [sources.length]);
@@ -74,14 +79,15 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
     else goPrev();
   };
 
-  const onMouseMove = (event: React.MouseEvent<HTMLButtonElement>) => {
+  const onPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType !== 'mouse') return;
     const rect = event.currentTarget.getBoundingClientRect();
     const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
     const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
     setLoupe({ active: true, x, y });
   };
 
-  const onMouseLeave = () => {
+  const onPointerLeave = () => {
     setLoupe((prev) => (prev.active ? { ...prev, active: false } : prev));
   };
 
@@ -91,8 +97,8 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
         <button
           type="button"
           onClick={() => setZoom(true)}
-          onMouseMove={onMouseMove}
-          onMouseLeave={onMouseLeave}
+          onPointerMove={onPointerMove}
+          onPointerLeave={onPointerLeave}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
           className="group relative block aspect-square w-full overflow-hidden rounded-3xl border border-border/80 bg-white text-start shadow-xs transition-[border-color,box-shadow] duration-300 hover:border-secondary/50 hover:shadow-luxury lg:cursor-zoom-in"
@@ -173,7 +179,7 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
               aria-pressed={currentIndex === index}
               onClick={() => setSelected(index)}
               className={cn(
-                'relative size-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white transition-all duration-200 sm:size-20',
+                'relative size-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white transition-[border-color,opacity,transform] duration-200 sm:size-20',
                 currentIndex === index
                   ? 'border-secondary opacity-100 ring-2 ring-secondary/35'
                   : 'border-border/60 opacity-70 hover:scale-[1.03] hover:opacity-100'

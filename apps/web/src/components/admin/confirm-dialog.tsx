@@ -70,7 +70,7 @@ export function ConfirmDialog({
         <span
           className={cn(
             'flex h-14 w-14 items-center justify-center rounded-full [&_svg]:h-7 [&_svg]:w-7',
-            destructive ? 'bg-destructive/10 text-destructive' : 'bg-secondary/20 text-secondary-800 dark:text-secondary-300'
+            destructive ? 'bg-destructive/10 text-destructive' : 'bg-secondary/20 text-secondary'
           )}
           aria-hidden="true"
         >

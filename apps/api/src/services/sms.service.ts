@@ -13,6 +13,18 @@ const OTP_EXPIRY_MINUTES = 2;
 const OTP_MAX_ATTEMPTS = 5;
 const OTP_COOLDOWN_SECONDS = 60;
 
+/** Extracts safe error details without exposing Axios request bodies/headers/credentials. */
+function safeHttpError(error: unknown): Record<string, unknown> {
+  if (axios.isAxiosError(error)) {
+    return {
+      code: error.code,
+      status: error.response?.status,
+      message: error.message,
+    };
+  }
+  return { message: error instanceof Error ? error.message : String(error) };
+}
+
 /** Melli Payamak RESTful send. Returns true when the gateway accepted the message. */
 async function sendSmsMelliPayamak(to: string, text: string): Promise<boolean> {
   const mp = config.sms.mellipayamak;
@@ -79,6 +91,52 @@ export async function canRequestOTP(
   return { canRequest: true };
 }
 
+/**
+ * Atomically enforces per-phone OTP cooldown under a Postgres transaction advisory lock
+ * and persists the hashed OTP — preventing concurrent SMS flooding bursts.
+ */
+export async function requestOTPAtomically(
+  phoneNumber: string
+): Promise<{ ok: true; id: string; code: string } | { ok: false; waitSeconds: number }> {
+  const code = generateOTP();
+  const hashedCode = await hashOTP(code);
+
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`otp:${phoneNumber}`}))`;
+
+    const lastOTP = await tx.oTP.findFirst({
+      where: { phoneNumber },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    });
+
+    if (lastOTP) {
+      const cooldownEnd = lastOTP.createdAt.getTime() + OTP_COOLDOWN_SECONDS * 1000;
+      const now = Date.now();
+      if (now < cooldownEnd) {
+        return { ok: false as const, waitSeconds: Math.ceil((cooldownEnd - now) / 1000) };
+      }
+    }
+
+    await tx.oTP.deleteMany({ where: { phoneNumber, used: false } });
+    const created = await tx.oTP.create({
+      data: {
+        phoneNumber,
+        code: hashedCode,
+        expiresAt: new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000),
+      },
+      select: { id: true },
+    });
+
+    return { ok: true as const, id: created.id, code };
+  });
+}
+
+/** Deletes an OTP row when upstream SMS delivery fails so the user isn't locked out for 60s. */
+export async function discardOTP(id: string): Promise<void> {
+  await prisma.oTP.deleteMany({ where: { id } }).catch(() => undefined);
+}
+
 /** Create a new OTP (stored hashed); returns the plain code for delivery */
 export async function createOTP(phoneNumber: string): Promise<string> {
   const code = generateOTP();
@@ -96,8 +154,21 @@ export async function createOTP(phoneNumber: string): Promise<string> {
   return code;
 }
 
+/** Prunes expired/used OTP rows older than 24 hours to prevent unbounded table growth. */
+export async function pruneExpiredOTPs(): Promise<number> {
+  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const res = await prisma.oTP.deleteMany({
+    where: {
+      OR: [{ expiresAt: { lt: cutoff } }, { used: true, createdAt: { lt: cutoff } }],
+    },
+  });
+  return res.count;
+}
+
 /**
  * Verify an OTP. Outside production, `OTP_DEV_BYPASS_CODE` is always accepted.
+ * Atomically reserves an attempt BEFORE running `bcrypt.compare` so parallel
+ * brute-force bursts cannot evaluate more than `OTP_MAX_ATTEMPTS` guesses.
  */
 export async function verifyOTP(
   phoneNumber: string,
@@ -109,23 +180,24 @@ export async function verifyOTP(
     return { valid: true };
   }
 
+  const now = new Date();
   const otp = await prisma.oTP.findFirst({
-    where: { phoneNumber, used: false, expiresAt: { gt: new Date() } },
+    where: { phoneNumber, used: false, expiresAt: { gt: now } },
     orderBy: { createdAt: 'desc' },
   });
 
   if (!otp) return { valid: false, reason: 'expired' };
   if (otp.attempts >= OTP_MAX_ATTEMPTS) return { valid: false, reason: 'max_attempts' };
 
+  // Reserve one attempt slot atomically BEFORE slow bcrypt verification.
+  const reserved = await prisma.oTP.updateMany({
+    where: { id: otp.id, used: false, attempts: { lt: OTP_MAX_ATTEMPTS }, expiresAt: { gt: now } },
+    data: { attempts: { increment: 1 } },
+  });
+  if (reserved.count !== 1) return { valid: false, reason: 'max_attempts' };
+
   const isValid = await verifyOTPHash(code, otp.code);
   if (!isValid) {
-    // Atomic guarded increment prevents concurrent brute-force requests from
-    // exceeding OTP_MAX_ATTEMPTS before the counter is persisted.
-    const inc = await prisma.oTP.updateMany({
-      where: { id: otp.id, used: false, attempts: { lt: OTP_MAX_ATTEMPTS } },
-      data: { attempts: { increment: 1 } },
-    });
-    if (inc.count === 0) return { valid: false, reason: 'max_attempts' };
     return {
       valid: false,
       reason: otp.attempts + 1 >= OTP_MAX_ATTEMPTS ? 'max_attempts' : 'invalid',
@@ -137,7 +209,7 @@ export async function verifyOTP(
     where: {
       id: otp.id,
       used: false,
-      attempts: { lt: OTP_MAX_ATTEMPTS },
+      attempts: { lte: OTP_MAX_ATTEMPTS },
       expiresAt: { gt: new Date() },
     },
     data: { used: true },
@@ -181,8 +253,8 @@ export async function sendSms(to: string, text: string): Promise<boolean> {
     logger.info({ to }, 'SMS sent through Melli Payamak');
     return true;
   } catch (error) {
-    logger.error({ err: error, to }, `Failed to send SMS through ${config.sms.provider}`);
-    if (config.isProduction) throw error;
+    logger.error({ error: safeHttpError(error), to }, `Failed to send SMS through ${config.sms.provider}`);
+    if (config.isProduction) throw new Error('SMS provider delivery failed');
     logger.warn({ to, text }, 'DEV MODE — SMS content');
     return false;
   }
@@ -211,7 +283,7 @@ export async function sendNotification(phoneNumber: string, message: string): Pr
   try {
     await sendSms(phoneNumber, message);
   } catch (error) {
-    logger.error({ err: error, phoneNumber }, 'Notification SMS failed');
+    logger.error({ error: safeHttpError(error), phoneNumber }, 'Notification SMS failed');
   }
 }
 
@@ -291,7 +363,7 @@ export async function sendBackInStockNotification(
   try {
     return await sendSms(phoneNumber, message);
   } catch (error) {
-    logger.error({ err: error, phoneNumber }, 'Back-in-stock SMS failed');
+    logger.error({ error: safeHttpError(error), phoneNumber }, 'Back-in-stock SMS failed');
     return false;
   }
 }

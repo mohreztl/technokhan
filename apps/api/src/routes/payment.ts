@@ -5,14 +5,14 @@ import { config as appConfig, hasPaymentCredentials } from '../config';
 import * as zarinpal from '../services/zarinpal.service';
 import * as zibal from '../services/zibal.service';
 import { sendPaymentConfirmation } from '../services/sms.service';
-import { paymentRequestSchema, paymentVerifySchema } from '../schemas';
+import { idParamSchema, paymentRequestSchema, paymentVerifySchema } from '../schemas';
 import { parse, apiResponse } from '../lib/validation';
 import { forbidden, notFound, paymentError } from '../lib/errors';
 
 const DEMO_PREFIX = 'DEMO-';
 
 interface StartPaymentInput {
-  orderId?: string;
+  txId: string;
   amount: number;
   callbackUrl?: string;
   description: string;
@@ -36,25 +36,12 @@ function resolveCallbackUrl(requested?: string): string {
 }
 
 /**
- * Create the PaymentTransaction row and obtain an authority/trackId from
- * the configured payment gateway (Zibal or Zarinpal).
+ * Obtain an authority/trackId from the configured payment gateway (Zibal or Zarinpal)
+ * for an already-reserved pending `PaymentTransaction`.
  */
 async function startPayment(input: StartPaymentInput): Promise<PaymentRequestResult> {
-  if (!hasPaymentCredentials()) {
-    throw paymentError('درگاه پرداخت آنلاین پیکربندی نشده است', 503);
-  }
-
   const amount = Math.round(input.amount);
   const callbackUrl = resolveCallbackUrl(input.callbackUrl);
-
-  const tx = await prisma.paymentTransaction.create({
-    data: {
-      orderId: input.orderId,
-      amount,
-      status: 'pending',
-      gateway: appConfig.payment.provider,
-    },
-  });
 
   if (appConfig.payment.provider === 'zibal') {
     const result = await zibal.requestPayment({
@@ -65,15 +52,15 @@ async function startPayment(input: StartPaymentInput): Promise<PaymentRequestRes
     });
 
     if (!result.ok) {
-      await prisma.paymentTransaction.update({
-        where: { id: tx.id },
+      await prisma.paymentTransaction.updateMany({
+        where: { id: input.txId, status: 'pending' },
         data: { status: 'failed', errorCode: String(result.code), errorMessage: result.message },
       });
       throw paymentError(result.message, 502, { gatewayCode: result.code });
     }
 
-    await prisma.paymentTransaction.update({
-      where: { id: tx.id },
+    await prisma.paymentTransaction.updateMany({
+      where: { id: input.txId, status: 'pending' },
       data: { authority: result.trackId },
     });
 
@@ -89,15 +76,15 @@ async function startPayment(input: StartPaymentInput): Promise<PaymentRequestRes
   });
 
   if (!result.ok) {
-    await prisma.paymentTransaction.update({
-      where: { id: tx.id },
+    await prisma.paymentTransaction.updateMany({
+      where: { id: input.txId, status: 'pending' },
       data: { status: 'failed', errorCode: String(result.code), errorMessage: result.message },
     });
     throw paymentError(result.message, 502, { gatewayCode: result.code });
   }
 
-  await prisma.paymentTransaction.update({
-    where: { id: tx.id },
+  await prisma.paymentTransaction.updateMany({
+    where: { id: input.txId, status: 'pending' },
     data: { authority: result.authority },
   });
 
@@ -114,41 +101,75 @@ const txInclude = {
 } as const;
 
 export const paymentRoutes: FastifyPluginAsync = async (fastify) => {
-  // POST /payment/request — order
-  fastify.post('/request', { preHandler: [fastify.authenticate] }, async (request, reply) => {
-    const { orderId, callbackUrl } = parse(paymentRequestSchema, request.body);
+  // POST /payment/request — serialized per order via row lock to prevent parallel gateway sessions
+  fastify.post(
+    '/request',
+    {
+      preHandler: [fastify.authenticate],
+      config: { rateLimit: { max: 20, timeWindow: '15 minutes' } },
+    },
+    async (request, reply) => {
+      const { orderId, callbackUrl } = parse(paymentRequestSchema, request.body);
+      if (!hasPaymentCredentials()) {
+        throw paymentError('درگاه پرداخت آنلاین پیکربندی نشده است', 503);
+      }
 
-    const order = await prisma.order.findUnique({ where: { id: orderId }, include: { user: true } });
-    if (!order) throw notFound('سفارش یافت نشد');
-    if (order.userId !== request.user.id && request.user.role !== 'admin') {
-      throw forbidden('شما به این سفارش دسترسی ندارید');
+      const prep = await prisma.$transaction(
+        async (tx) => {
+          // Lock the Order row so concurrent payment/request calls cannot create two active sessions
+          await tx.$executeRaw`SELECT id FROM "Order" WHERE id = ${orderId} FOR UPDATE`;
+
+          const order = await tx.order.findUnique({ where: { id: orderId }, include: { user: true } });
+          if (!order) throw notFound('سفارش یافت نشد');
+          if (order.userId !== request.user.id && request.user.role !== 'admin') {
+            throw forbidden('شما به این سفارش دسترسی ندارید');
+          }
+          if (order.paymentStatus === 'paid') throw paymentError('این سفارش قبلاً پرداخت شده است', 400);
+          if (order.status === 'cancelled') throw paymentError('سفارش لغو شده قابل پرداخت نیست', 400);
+          if (order.paymentMethod === 'cod') {
+            throw paymentError('روش پرداخت این سفارش «پرداخت در محل» است', 400);
+          }
+
+          const inFlight = await tx.paymentTransaction.findFirst({
+            where: { orderId: order.id, status: 'verifying' },
+            select: { id: true },
+          });
+          if (inFlight) {
+            throw paymentError('تراکنش قبلی در حال تأیید است. لطفاً چند لحظه صبر کنید', 409);
+          }
+
+          await tx.paymentTransaction.updateMany({
+            where: { orderId: order.id, status: 'pending' },
+            data: { status: 'failed', errorCode: 'SUPERSEDED', errorMessage: 'تراکنش جدید ایجاد شد' },
+          });
+
+          const paymentTx = await tx.paymentTransaction.create({
+            data: {
+              orderId: order.id,
+              amount: Math.round(order.totalPrice),
+              status: 'pending',
+              gateway: appConfig.payment.provider,
+            },
+            select: { id: true },
+          });
+
+          return {
+            txId: paymentTx.id,
+            amount: order.totalPrice,
+            description: `پرداخت سفارش ${order.trackingCode ?? order.id} — تکنو خان`,
+            mobile: order.user.phoneNumber,
+            email: order.user.email,
+          };
+        },
+        { maxWait: 5_000, timeout: 10_000 }
+      );
+
+      const result = await startPayment({ ...prep, callbackUrl });
+      return apiResponse.success(reply, result);
     }
-    if (order.paymentStatus === 'paid') throw paymentError('این سفارش قبلاً پرداخت شده است', 400);
-    if (order.status === 'cancelled') throw paymentError('سفارش لغو شده قابل پرداخت نیست', 400);
-    if (order.paymentMethod === 'cod') {
-      throw paymentError('روش پرداخت این سفارش «پرداخت در محل» است', 400);
-    }
+  );
 
-    // Supersede any earlier pending gateway attempts for this order so parallel tabs
-    // cannot capture two separate transactions for the same order.
-    await prisma.paymentTransaction.updateMany({
-      where: { orderId: order.id, status: 'pending' },
-      data: { status: 'failed', errorCode: 'SUPERSEDED', errorMessage: 'تراکنش جدید ایجاد شد' },
-    });
-
-    const result = await startPayment({
-      orderId: order.id,
-      amount: order.totalPrice,
-      callbackUrl,
-      description: `پرداخت سفارش ${order.trackingCode ?? order.id} — تکنو خان`,
-      mobile: order.user.phoneNumber,
-      email: order.user.email,
-    });
-
-    return apiResponse.success(reply, result);
-  });
-
-  // POST /payment/verify — gateway callback (looked up by authority; public, rate-limited)
+  // POST /payment/verify — gateway callback (looked up by authority; atomic claim prevents races)
   fastify.post(
     '/verify',
     { config: { rateLimit: appConfig.rateLimit.paymentVerify } },
@@ -175,8 +196,13 @@ export const paymentRoutes: FastifyPluginAsync = async (fastify) => {
         });
       }
 
-      // Refuse before capturing if the order was already settled by another transaction
-      // or cancelled (so the gateway auto-reverses the unverified hold instead of double-charging).
+      if (tx.status === 'verifying') {
+        return apiResponse.success(reply, {
+          ...base,
+          message: 'در حال بررسی و تأیید تراکنش هستیم؛ لطفاً چند ثانیه صبر کنید و صفحه را تازه‌سازی کنید',
+        });
+      }
+
       if (tx.order?.paymentStatus === 'paid') {
         await markFailed(tx.id, null, 'ALREADY_PAID', 'این سفارش قبلاً با تراکنش دیگری پرداخت شده است');
         return apiResponse.success(reply, {
@@ -209,10 +235,49 @@ export const paymentRoutes: FastifyPluginAsync = async (fastify) => {
         throw paymentError('پرداخت آزمایشی غیرفعال است', 400);
       }
 
-      const result =
-        tx.gateway === 'zibal'
-          ? await zibal.verifyPayment({ trackId: authority, amount: tx.amount })
-          : await zarinpal.verifyPayment({ amount: tx.amount, authority });
+      // Atomically claim the pending transaction BEFORE calling the external gateway so two
+      // parallel callbacks for the same authority can never race and corrupt `success` -> `failed`.
+      const claimed = await prisma.paymentTransaction.updateMany({
+        where: { id: tx.id, status: 'pending' },
+        data: { status: 'verifying' },
+      });
+      if (claimed.count !== 1) {
+        const latest = await prisma.paymentTransaction.findUnique({ where: { id: tx.id } });
+        if (latest?.status === 'success') {
+          return apiResponse.success(reply, {
+            ...base,
+            success: true,
+            refId: latest.refId ?? undefined,
+            cardNumber: latest.cardNumber ?? undefined,
+            message: 'این تراکنش قبلاً تأیید شده است',
+          });
+        }
+        return apiResponse.success(reply, {
+          ...base,
+          message:
+            latest?.status === 'verifying'
+              ? 'در حال بررسی و تأیید تراکنش هستیم؛ لطفاً چند ثانیه دیگر وضعیت سفارش را بررسی کنید'
+              : latest?.errorMessage || 'تراکنش قابل تأیید نیست',
+        });
+      }
+
+      let result:
+        | Awaited<ReturnType<typeof zibal.verifyPayment>>
+        | Awaited<ReturnType<typeof zarinpal.verifyPayment>>;
+      try {
+        result =
+          tx.gateway === 'zibal'
+            ? await zibal.verifyPayment({ trackId: authority, amount: tx.amount })
+            : await zarinpal.verifyPayment({ amount: tx.amount, authority });
+      } catch (err) {
+        // Release claim back to pending on transient network throw so user can retry verify
+        await prisma.paymentTransaction.updateMany({
+          where: { id: tx.id, status: 'verifying' },
+          data: { status: 'pending' },
+        });
+        throw err;
+      }
+
       if (!result.ok) {
         await markFailed(tx.id, tx.orderId, String(result.code), result.message);
         return apiResponse.success(reply, { ...base, message: result.message });
@@ -220,50 +285,62 @@ export const paymentRoutes: FastifyPluginAsync = async (fastify) => {
       const refId = result.refId;
       const cardNumber = result.cardPan;
 
-      const settled = await prisma.$transaction(async (db) => {
-        if (tx.orderId) {
-          // Guard against a concurrent cancel/paid transition between pre-check and capture.
-          const orderUpdated = await db.order.updateMany({
-            where: {
-              id: tx.orderId,
-              status: { not: 'cancelled' },
-              paymentStatus: { not: 'paid' },
-            },
-            data: {
-              paymentStatus: 'paid',
-              status: 'processing',
-            },
+      const settled = await prisma.$transaction(
+        async (db) => {
+          const currentTx = await db.paymentTransaction.findUnique({
+            where: { id: tx.id },
+            select: { status: true },
           });
-          if (orderUpdated.count !== 1) {
-            await db.paymentTransaction.update({
-              where: { id: tx.id },
+          if (currentTx?.status === 'success') return 'duplicate' as const;
+
+          if (tx.orderId) {
+            const orderUpdated = await db.order.updateMany({
+              where: {
+                id: tx.orderId,
+                status: { not: 'cancelled' },
+                paymentStatus: { not: 'paid' },
+              },
               data: {
-                status: 'failed',
-                refId,
-                cardNumber,
-                errorCode: 'ORDER_STATE_CONFLICT',
-                errorMessage: 'وضعیت سفارش حین پرداخت تغییر کرد (نیاز به استرداد)',
+                paymentStatus: 'paid',
+                status: 'processing',
               },
             });
-            return 'conflict' as const;
-          }
-
-          if (tx.order?.items?.length) {
-            for (const item of tx.order.items) {
-              await db.product.update({
-                where: { id: item.productId },
-                data: { salesCount: { increment: item.quantity } },
+            if (orderUpdated.count !== 1) {
+              await db.paymentTransaction.updateMany({
+                where: { id: tx.id, status: { in: ['pending', 'verifying'] } },
+                data: {
+                  status: 'failed',
+                  refId,
+                  cardNumber,
+                  errorCode: 'ORDER_STATE_CONFLICT',
+                  errorMessage: 'وضعیت سفارش حین پرداخت تغییر کرد (نیاز به استرداد)',
+                },
               });
+              return 'conflict' as const;
+            }
+
+            if (tx.order?.items?.length) {
+              const qtyByProduct = new Map<string, number>();
+              for (const item of tx.order.items) {
+                qtyByProduct.set(item.productId, (qtyByProduct.get(item.productId) ?? 0) + item.quantity);
+              }
+              for (const productId of [...qtyByProduct.keys()].sort()) {
+                await db.product.update({
+                  where: { id: productId },
+                  data: { salesCount: { increment: qtyByProduct.get(productId)! } },
+                });
+              }
             }
           }
-        }
 
-        const updated = await db.paymentTransaction.updateMany({
-          where: { id: tx.id, status: { not: 'success' } },
-          data: { status: 'success', refId, cardNumber, errorCode: null, errorMessage: null },
-        });
-        return updated.count === 1 ? ('settled' as const) : ('duplicate' as const);
-      });
+          const updated = await db.paymentTransaction.updateMany({
+            where: { id: tx.id, status: { in: ['pending', 'verifying'] } },
+            data: { status: 'success', refId, cardNumber, errorCode: null, errorMessage: null },
+          });
+          return updated.count === 1 ? ('settled' as const) : ('duplicate' as const);
+        },
+        { maxWait: 5_000, timeout: 10_000 }
+      );
 
       if (settled === 'conflict') {
         return apiResponse.success(reply, {
@@ -290,7 +367,7 @@ export const paymentRoutes: FastifyPluginAsync = async (fastify) => {
 
   // GET /payment/status/:orderId
   fastify.get('/status/:orderId', { preHandler: [fastify.authenticate] }, async (request, reply) => {
-    const { orderId } = request.params as { orderId: string };
+    const { id: orderId } = parse(idParamSchema, { id: (request.params as { orderId?: string }).orderId });
     const order = await prisma.order.findUnique({
       where: { id: orderId },
       select: {
@@ -332,17 +409,21 @@ export const paymentRoutes: FastifyPluginAsync = async (fastify) => {
   });
 };
 
+/** Guarded failure transition — NEVER overwrites an already-settled `success` transaction. */
 async function markFailed(txId: string, orderId: string | null, code: string, message: string) {
-  await prisma.$transaction(async (db) => {
-    await db.paymentTransaction.update({
-      where: { id: txId },
-      data: { status: 'failed', errorCode: code, errorMessage: message },
-    });
-    if (orderId) {
-      await db.order.updateMany({
-        where: { id: orderId, paymentStatus: 'pending' },
-        data: { paymentStatus: 'failed' },
+  await prisma.$transaction(
+    async (db) => {
+      const updated = await db.paymentTransaction.updateMany({
+        where: { id: txId, status: { in: ['pending', 'verifying'] } },
+        data: { status: 'failed', errorCode: code, errorMessage: message },
       });
-    }
-  });
+      if (updated.count === 1 && orderId) {
+        await db.order.updateMany({
+          where: { id: orderId, paymentStatus: 'pending' },
+          data: { paymentStatus: 'failed' },
+        });
+      }
+    },
+    { maxWait: 5_000, timeout: 10_000 }
+  );
 }

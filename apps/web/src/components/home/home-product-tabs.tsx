@@ -24,8 +24,16 @@ export function HomeProductTabs({ products, inStockProducts, newestProducts }: H
     .sort((a, b) => Date.parse(String(b.createdAt ?? '')) - Date.parse(String(a.createdAt ?? '')))
     .slice(0, 8);
 
+  const readyIds = new Set(ready.map((p) => p.id));
   const editorsRaw = products.filter((product) => product.editorChoice || product.featured);
-  const editors = (editorsRaw.length >= 4 ? editorsRaw : ready.length > 0 ? ready : popular).slice(0, 8);
+  const editorsDistinct = editorsRaw.filter((p) => !readyIds.has(p.id));
+  const editors = (
+    editorsRaw.length >= 4
+      ? editorsRaw
+      : editorsDistinct.length >= 4
+        ? editorsDistinct
+        : [...products].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0))
+  ).slice(0, 8);
 
   return (
     <Tabs defaultValue={ready.length > 0 ? 'instock' : 'popular'}>

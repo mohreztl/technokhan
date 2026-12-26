@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { productQuerySchema } from './index';
+import { loginPasswordSchema, productQuerySchema, registerSchema } from './index';
 
 describe('productQuerySchema', () => {
   it('parses comma-separated brands/features and merchandising sorts', () => {
@@ -22,5 +22,26 @@ describe('productQuerySchema', () => {
     assert.equal(query.minReviews, 150);
     assert.equal(query.editorChoice, true);
     assert.equal(query.sortBy, 'discount');
+  });
+
+  it('enforces upper bounds on pagination, list filters, password lengths, and OTP-verified registration', () => {
+    assert.throws(() => productQuerySchema.parse({ page: '9999' }));
+    assert.throws(() =>
+      loginPasswordSchema.parse({ username: 'admin', password: 'a'.repeat(129) })
+    );
+    assert.throws(() =>
+      registerSchema.parse({
+        username: 'newuser',
+        password: 'Password123',
+        phoneNumber: '09123456789',
+      })
+    );
+    const validReg = registerSchema.parse({
+      username: 'newuser',
+      password: 'Password123',
+      phoneNumber: '09123456789',
+      code: '123456',
+    });
+    assert.equal(validReg.code, '123456');
   });
 });

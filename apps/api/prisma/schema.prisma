@@ -52,18 +52,19 @@ model User {
   wpPassHash  String?
   name        String?
   email       String?
-  role        UserRole @default(customer)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  role         UserRole @default(customer)
+  isActive     Boolean  @default(true)
+  tokenVersion Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   bookings  Booking[]
   orders    Order[]
   addresses Address[]
   reviews   Review[]
 
-  @@index([phoneNumber])
   @@index([role])
+  @@index([createdAt(sort: Desc)])
 }
 
 model Address {
@@ -167,6 +168,7 @@ model StockAlert {
 
   @@unique([productId, phoneNumber])
   @@index([productId, notifiedAt])
+  @@index([notifiedAt, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
 }
 
@@ -283,6 +285,7 @@ model Review {
   product Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
   service Service? @relation(fields: [serviceId], references: [id], onDelete: Cascade)
 
+  @@unique([productId, userId])
   @@index([userId])
   @@index([productId])
   @@index([serviceId])
@@ -348,6 +351,8 @@ model Order {
   @@index([userId])
   @@index([status])
   @@index([paymentStatus])
+  @@index([status, paymentStatus, createdAt])
+  @@index([paymentStatus, createdAt])
   @@index([userId, createdAt(sort: Desc)])
   @@index([status, createdAt(sort: Desc)])
   @@index([couponCode])
@@ -390,7 +395,6 @@ model PaymentTransaction {
   @@index([orderId])
   @@index([orderId, createdAt(sort: Desc)])
   @@index([bookingId])
-  @@index([authority])
   @@index([status])
 }
 
@@ -405,6 +409,7 @@ model ContactMessage {
   createdAt DateTime @default(now())
 
   @@index([isRead])
+  @@index([isRead, createdAt(sort: Desc)])
   @@index([createdAt])
 }
 

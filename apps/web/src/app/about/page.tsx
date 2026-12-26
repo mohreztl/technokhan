@@ -6,12 +6,12 @@ import { HERO_MEDIA } from '@/content/media-assets';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { SectionHeader } from '@/components/storefront/section-header';
-import { JsonLd, breadcrumbJsonLd } from '@/lib/seo';
+import { JsonLd, aboutPageJsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'درباره تکنو خان؛ تخصص و تضمین اصالت',
   description:
-    'آشنایی با فروشگاه اینترنتی تکنو خان؛ مرجع تخصصی خرید لوازم جانبی موبایل و گجت‌های هوشمند با مشخصات شفاف، قیمت روز و ضمانت سلامت.',
+    'آشنایی با فروشگاه تکنو خان؛ مرجع خرید لوازم جانبی موبایل و گجت هوشمند با مشخصات شفاف، قیمت روز و ضمانت سلامت.',
   alternates: { canonical: '/about' },
   openGraph: {
     title: 'درباره تکنو خان؛ تخصص و تضمین اصالت',
@@ -45,9 +45,9 @@ export default function AboutPage() {
         <div className="relative aspect-[16/10] overflow-hidden rounded-3xl border border-border"><Image src={HERO_MEDIA[1].src} alt={HERO_MEDIA[1].alt} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" /></div>
       </header>
       <section className="mt-14"><SectionHeader title="سه اصل کاری ما" description="این اصول تصمیم می‌گیرند چه محصولی وارد تکنو خان شود و چه اطلاعاتی در اختیار شما قرار گیرد." /><div className="grid gap-5 md:grid-cols-3">{principles.map(({ icon: Icon, title, text }) => <article key={title} className="rounded-2xl border border-border bg-card p-6"><Icon className="size-6 text-secondary" aria-hidden="true" /><h2 className="mt-4 text-xl font-black">{title}</h2><p className="mt-3 text-sm leading-7 text-muted-foreground">{text}</p></article>)}</div></section>
-      <section className="mt-14 rounded-3xl bg-foreground p-7 text-background sm:p-10">
-        <h2 className="text-2xl font-black">تعهد ما به خرید شفاف</h2>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">{['قیمت و تخفیف واقعی بدون بازی با درصد', 'گارانتی و شرایط بازگشت پیش از پرداخت روشن', 'عکس و مشخصات متناسب با مدل دقیق محصول', 'پاسخ صادقانه وقتی محصولی مناسب شما نیست'].map((item) => <p key={item} className="flex items-start gap-2 text-sm leading-7 text-background/80"><Check className="mt-1 size-4 shrink-0 text-[#c8f45a]" aria-hidden="true" />{item}</p>)}</div>
+      <section className="mt-14 rounded-3xl border border-white/10 bg-[#111516] p-7 text-[#f3f5ee] sm:p-10">
+        <h2 className="text-2xl font-black text-white">تعهد ما به خرید شفاف</h2>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">{['قیمت و تخفیف واقعی بدون بازی با درصد', 'گارانتی و شرایط بازگشت پیش از پرداخت روشن', 'عکس و مشخصات متناسب با مدل دقیق محصول', 'پاسخ صادقانه وقتی محصولی مناسب شما نیست'].map((item) => <p key={item} className="flex items-start gap-2 text-sm leading-7 text-[#f3f5ee]/85"><Check className="mt-1 size-4 shrink-0 text-[#c8f45a]" aria-hidden="true" />{item}</p>)}</div>
       </section>
       <section aria-labelledby="about-catalog-scope" className="mt-14 rounded-3xl border border-border bg-card p-7 sm:p-10">
         <h2 id="about-catalog-scope" className="text-xl font-black text-foreground sm:text-2xl">
@@ -60,12 +60,7 @@ export default function AboutPage() {
           تفاوت اصلی تجربه خرید در تکنو خان، اتصال مستقیم قیمت و موجودی فروشگاه به انبار واقعی و ارائه راهنماهای خرید بی‌طرفانه در مجله تخصصی تکنو است. هدف ما این است که هر کاربر پیش از پرداخت، دقیقاً بداند کدام توان شارژر، کدام ظرفیت پاوربانک یا کدام مدل هندزفری برای نیاز روزمره‌اش بهترین بازدهی و عمر باتری را دارد و سفارش خود را با بسته‌بندی مطمئن و کد رهگیری در کوتاه‌ترین زمان در سراسر ایران تحویل بگیرد.
         </p>
       </section>
-      <JsonLd
-        data={breadcrumbJsonLd([
-          { name: 'خانه', href: '/' },
-          { name: 'درباره ما', href: '/about' },
-        ])}
-      />
+      <JsonLd data={aboutPageJsonLd()} />
     </div>
   );
 }

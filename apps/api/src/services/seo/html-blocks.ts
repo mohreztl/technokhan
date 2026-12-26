@@ -19,22 +19,21 @@ const ENTITY_MAP: Record<string, string> = {
 };
 
 export function decodeHtmlEntities(input: string): string {
-  return input
-    .replace(/&[a-zA-Z0-9#]+;/g, (entity) => {
-      const lower = entity.toLowerCase();
-      if (ENTITY_MAP[lower] !== undefined) return ENTITY_MAP[lower]!;
-      const dec = /^&#(\d+);$/.exec(lower);
-      if (dec) {
-        const cp = Number(dec[1]);
-        return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : entity;
-      }
-      const hex = /^&#x([0-9a-f]+);$/.exec(lower);
-      if (hex) {
-        const cp = parseInt(hex[1]!, 16);
-        return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : entity;
-      }
-      return entity;
-    });
+  return input.replace(/&[a-zA-Z0-9#]+;/g, (entity) => {
+    const lower = entity.toLowerCase();
+    if (ENTITY_MAP[lower] !== undefined) return ENTITY_MAP[lower]!;
+    const dec = /^&#(\d+);$/.exec(lower);
+    if (dec) {
+      const cp = Number(dec[1]);
+      return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : entity;
+    }
+    const hex = /^&#x([0-9a-f]+);$/.exec(lower);
+    if (hex) {
+      const cp = parseInt(hex[1]!, 16);
+      return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : entity;
+    }
+    return entity;
+  });
 }
 
 export function stripHtmlToText(html: string): string {
@@ -50,6 +49,30 @@ export function stripHtmlToText(html: string): string {
   );
 }
 
+/**
+ * Strips HTML while preserving safe internal/storefront anchor links as inline `[label](href)`
+ * tokens so contextual SEO internal links survive from HTML/CMS into rendered `<Link>` tags.
+ */
+function htmlToInlineText(html: string): string {
+  const withLinks = html.replace(
+    /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+    (_full, rawHref: string, rawLabel: string) => {
+      const label = stripHtmlToText(rawLabel).replace(/[\[\]]/g, '').trim();
+      const href = decodeHtmlEntities(rawHref).trim();
+      if (!label) return '';
+      if (href.startsWith('/') && !href.startsWith('//')) {
+        return `[${label}](${href})`;
+      }
+      if (/^https:\/\/(?:www\.)?technokhan\.com(\/[^\s)]*)?$/i.test(href)) {
+        const rel = href.replace(/^https:\/\/(?:www\.)?technokhan\.com/i, '') || '/';
+        return `[${label}](${rel})`;
+      }
+      return label;
+    }
+  );
+  return stripHtmlToText(withLinks);
+}
+
 function headingId(text: string, index: number): string {
   const ascii = text
     .toLowerCase()
@@ -60,20 +83,54 @@ function headingId(text: string, index: number): string {
   return ascii ? `sec-${index + 1}-${ascii}` : `section-${index + 1}`;
 }
 
+function parseTableBlock(tableHtml: string): ArticleBlock | null {
+  const rows: string[][] = [];
+  let headers: string[] = [];
+  const trRegex = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+  let trMatch: RegExpExecArray | null;
+
+  while ((trMatch = trRegex.exec(tableHtml)) !== null) {
+    const rowHtml = trMatch[1] ?? '';
+    const cells: string[] = [];
+    let isHeaderRow = false;
+    const cellRegex = /<(th|td)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+    let cellMatch: RegExpExecArray | null;
+    while ((cellMatch = cellRegex.exec(rowHtml)) !== null) {
+      if (cellMatch[1]?.toLowerCase() === 'th') isHeaderRow = true;
+      cells.push(stripHtmlToText(cellMatch[2] ?? ''));
+    }
+    if (cells.length === 0) continue;
+    if (isHeaderRow && headers.length === 0) {
+      headers = cells;
+    } else {
+      rows.push(cells);
+    }
+  }
+
+  if (headers.length === 0 && rows.length > 1) {
+    headers = rows.shift()!;
+  }
+  if (headers.length === 0 && rows.length === 0) return null;
+  return { kind: 'table', headers, rows };
+}
+
 /**
  * Converts HTML (from WordPress migrations, admin rich-text, or our buying-guide
- * generator) or plain multi-paragraph text into typed `ArticleBlock[]` so headings,
- * TOC anchors, bullet/numbered lists, quotes, images, and callouts render cleanly.
+ * generator) or plain multi-paragraph text into typed `ArticleBlock[]` so H2/H3
+ * headings, TOC anchors, bullet/numbered lists, comparison tables, quotes, images,
+ * internal links, and callouts render cleanly.
  */
 export function parseContentToArticleBlocks(raw: string): ArticleBlock[] {
   if (!raw || !raw.trim()) return [];
+  // Guard regex against absurdly large untrusted payloads
+  const bounded = raw.length > 250_000 ? raw.slice(0, 250_000) : raw;
 
-  const hasHtmlTags = /<(h[1-6]|p|ul|ol|li|blockquote|img|aside|div|table)\b/i.test(raw);
+  const hasHtmlTags = /<(h[1-6]|p|ul|ol|li|blockquote|img|aside|div|table)\b/i.test(bounded);
   if (!hasHtmlTags) {
-    return parsePlainTextBlocks(raw);
+    return parsePlainTextBlocks(bounded);
   }
 
-  const cleaned = raw
+  const cleaned = bounded
     .replace(/<script[\s\S]*?<\/script>/gi, '')
     .replace(/<style[\s\S]*?<\/style>/gi, '')
     .replace(/<!--[\s\S]*?-->/g, '');
@@ -82,7 +139,7 @@ export function parseContentToArticleBlocks(raw: string): ArticleBlock[] {
   let headingCounter = 0;
 
   const blockRegex =
-    /<(h[1-4]|ul|ol|blockquote|aside|p)\b([^>]*)>([\s\S]*?)<\/\1>|<img\b([^>]*)\/?>/gi;
+    /<(h[1-4]|ul|ol|blockquote|aside|table|p)\b([^>]*)>([\s\S]*?)<\/\1>|<img\b([^>]*)\/?>/gi;
 
   let match: RegExpExecArray | null;
   let matchedAny = false;
@@ -113,9 +170,16 @@ export function parseContentToArticleBlocks(raw: string): ArticleBlock[] {
           kind: 'heading',
           id: customId || headingId(text, headingCounter),
           text,
+          level: tag === 'h3' || tag === 'h4' ? 3 : 2,
         });
         headingCounter++;
       }
+      continue;
+    }
+
+    if (tag === 'table') {
+      const tableBlock = parseTableBlock(inner);
+      if (tableBlock) blocks.push(tableBlock);
       continue;
     }
 
@@ -124,7 +188,7 @@ export function parseContentToArticleBlocks(raw: string): ArticleBlock[] {
       const liRegex = /<li\b[^>]*>([\s\S]*?)<\/li>/gi;
       let liMatch: RegExpExecArray | null;
       while ((liMatch = liRegex.exec(inner)) !== null) {
-        const itemText = stripHtmlToText(liMatch[1] ?? '');
+        const itemText = htmlToInlineText(liMatch[1] ?? '');
         if (itemText) items.push(itemText);
       }
       if (items.length > 0) {
@@ -143,14 +207,13 @@ export function parseContentToArticleBlocks(raw: string): ArticleBlock[] {
       const titleMatch = /<strong\b[^>]*>([\s\S]*?)<\/strong>/i.exec(inner);
       const title = titleMatch ? stripHtmlToText(titleMatch[1] ?? '') : 'نکته کاربردی';
       const bodyHtml = titleMatch ? inner.replace(titleMatch[0], '') : inner;
-      const text = stripHtmlToText(bodyHtml);
+      const text = htmlToInlineText(bodyHtml);
       const tone = /warning|هشدار/i.test(attrs) ? 'warning' : 'tip';
       if (text) blocks.push({ kind: 'callout', tone, title: title || 'نکته', text });
       continue;
     }
 
     if (tag === 'p') {
-      // Check if paragraph only wraps an image
       const innerImg = /<img\b([^>]*)\/?>/i.exec(inner);
       if (innerImg && stripHtmlToText(inner).length === 0) {
         const src = /src=["']([^"']+)["']/i.exec(innerImg[1] ?? '')?.[1]?.trim();
@@ -160,7 +223,7 @@ export function parseContentToArticleBlocks(raw: string): ArticleBlock[] {
         }
         continue;
       }
-      const text = stripHtmlToText(inner);
+      const text = htmlToInlineText(inner);
       if (text.length >= 2) {
         blocks.push({ kind: 'paragraph', text });
       }
@@ -192,11 +255,18 @@ function parsePlainTextBlocks(raw: string): ArticleBlock[] {
   };
 
   for (const line of lines) {
-    if (/^#{1,4}\s+/.test(line)) {
+    const headingMatch = /^(#{1,4})\s+(.+)$/.exec(line);
+    if (headingMatch) {
       flushList();
-      const text = line.replace(/^#{1,4}\s+/, '').trim();
+      const hashes = headingMatch[1]!.length;
+      const text = headingMatch[2]!.trim();
       if (text) {
-        blocks.push({ kind: 'heading', id: headingId(text, headingCounter++), text });
+        blocks.push({
+          kind: 'heading',
+          id: headingId(text, headingCounter++),
+          text,
+          level: hashes >= 3 ? 3 : 2,
+        });
       }
       continue;
     }

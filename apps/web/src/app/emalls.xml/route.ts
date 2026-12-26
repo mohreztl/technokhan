@@ -1,6 +1,7 @@
 import { categoryForRawName, effectivePrice, type Product } from '@technokhan/shared';
 import { getAllProducts } from '@/lib/data/repository';
 import { siteUrl } from '@/lib/site';
+import { escapeXml } from '@/lib/xml';
 
 /**
  * Emalls (ایمالز) standard XML product feed (`/emalls.xml`).
@@ -8,15 +9,6 @@ import { siteUrl } from '@/lib/site';
  */
 
 export const dynamic = 'force-dynamic';
-
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
 
 function toEmallsXml(products: Product[], base: string): string {
   const items = products
@@ -29,6 +21,7 @@ function toEmallsXml(products: Product[], base: string): string {
       const absoluteImage = image ? (image.startsWith('http') ? image : `${base}${image}`) : '';
       const categoryLabel = categoryForRawName(p.category)?.name ?? p.category;
       const url = `${base}/product/${encodeURIComponent(p.slug ?? p.id)}`;
+      const guarantee = p.warranties?.[0]?.title?.trim() || 'اصالت و سلامت فیزیکی تکنو خان';
 
       return [
         '  <item>',
@@ -39,7 +32,7 @@ function toEmallsXml(products: Product[], base: string): string {
         `    <category>${escapeXml(categoryLabel)}</category>`,
         ...(p.brand ? [`    <brand>${escapeXml(p.brand)}</brand>`] : []),
         `    <is_available>${p.stock > 0 ? 'true' : 'false'}</is_available>`,
-        '    <guarantee>اصالت و سلامت فیزیکی تکنو خان</guarantee>',
+        `    <guarantee>${escapeXml(guarantee)}</guarantee>`,
         ...(absoluteImage ? [`    <image>${escapeXml(absoluteImage)}</image>`] : []),
         `    <url>${escapeXml(url)}</url>`,
         '  </item>',

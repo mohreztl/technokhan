@@ -24,7 +24,7 @@ import { ADMIN_NAV, adminSectionLabel, isAdminNavActive, type AdminNavItem } fro
 /** Offset of the fixed site navbar (80px + safe area) — the shell sits below it. */
 // The site navbar/footer/tab bar are hidden on /admin*, so the shell cancels the root layout's offsets.
 const TOP_OFFSET = 'top-0 pt-safe';
-const CANCEL_LAYOUT_OFFSETS = '-mt-[calc(5rem+env(safe-area-inset-top))] -mb-[calc(4rem+env(safe-area-inset-bottom))] lg:mb-0';
+const CANCEL_LAYOUT_OFFSETS = '-mt-[calc(4rem+env(safe-area-inset-top))] lg:-mt-[calc(5rem+env(safe-area-inset-top))] -mb-[calc(4rem+env(safe-area-inset-bottom))] lg:mb-0';
 const SIDEBAR_HEIGHT = 'h-dvh';
 
 /**
@@ -254,7 +254,7 @@ function GateCard({ variant }: { variant: 'login' | 'forbidden' }) {
         <span
           className={cn(
             'mx-auto flex h-16 w-16 items-center justify-center rounded-2xl',
-            isLogin ? 'bg-secondary/20 text-secondary-800 dark:text-secondary-300' : 'bg-destructive/10 text-destructive'
+            isLogin ? 'bg-secondary/20 text-secondary' : 'bg-destructive/10 text-destructive'
           )}
           aria-hidden="true"
         >

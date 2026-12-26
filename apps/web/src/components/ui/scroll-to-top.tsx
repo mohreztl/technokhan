@@ -57,6 +57,8 @@ export function ScrollToTop() {
     <button
       type="button"
       aria-label="بازگشت به بالای صفحه"
+      aria-hidden={!visible}
+      tabIndex={visible ? 0 : -1}
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       className={cn(
         'group fixed right-3 z-30 flex size-12 items-center justify-center rounded-full bg-card/90 text-foreground shadow-panel backdrop-blur-xl transition-[opacity,transform,bottom] duration-300 hover:-translate-y-0.5 hover:text-secondary active:scale-95 sm:right-6',

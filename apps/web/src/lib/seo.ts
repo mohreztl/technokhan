@@ -13,9 +13,12 @@ import {
   SHIPPING,
   SOCIAL_MEDIA,
   effectivePrice,
+  toPersianDigits,
   type Article,
   type FaqItem,
   type Product,
+  type StoreBrandInfo,
+  type StoreCategoryInfo,
 } from '@technokhan/shared';
 import { absoluteUrl } from '@/lib/site';
 import { parseShopQuery, shopQueryToSearchParams, type ShopSearchParams } from '@/lib/shop-query';
@@ -25,6 +28,7 @@ export type JsonLdData = Record<string, unknown>;
 const ORGANIZATION_ID = () => absoluteUrl('/#organization');
 const WEBSITE_ID = () => absoluteUrl('/#website');
 const LOCAL_BUSINESS_ID = () => absoluteUrl('/#localbusiness');
+const RETURN_POLICY_ID = () => absoluteUrl('/#return-policy');
 
 const RASTER_LOGO = () => ({
   '@type': 'ImageObject',
@@ -41,7 +45,36 @@ function toAbsolute(path: string): string {
 }
 
 /** Toman → Rial (schema.org has no IRT code; IRR is the ISO currency). */
-const tomanToRial = (toman: number) => toman * 10;
+const tomanToRial = (toman: number) => Math.round(toman * 10);
+
+function isCleanEnglishName(name?: string | null): boolean {
+  if (!name) return false;
+  const trimmed = name.trim();
+  if (trimmed.length < 3) return false;
+  if (/^product-\d+$/i.test(trimmed) || trimmed.includes('%')) return false;
+  return true;
+}
+
+/**
+ * Distinguishes pure pagination (`?page=2+` with zero filter/sort/search params)
+ * from faceted filter URLs so paginated catalog pages remain crawlable & indexable
+ * with self-referencing canonicals while faceted permutations stay `noindex, follow`.
+ */
+export function resolveCatalogIndexation(
+  params: ShopSearchParams,
+  basePath: string
+): { index: boolean; canonical: string; page: number } {
+  const parsed = parseShopQuery(params);
+  const fullQs = shopQueryToSearchParams(parsed);
+  if (fullQs === '') {
+    return { index: true, canonical: basePath, page: 1 };
+  }
+  const withoutPage = shopQueryToSearchParams({ ...parsed, page: 1 });
+  if (withoutPage === '' && parsed.page && parsed.page > 1) {
+    return { index: true, canonical: `${basePath}?page=${parsed.page}`, page: parsed.page };
+  }
+  return { index: false, canonical: basePath, page: parsed.page ?? 1 };
+}
 
 function ratingOf(entity: Pick<Product, 'rating' | 'reviewCount'>) {
   if (!entity.rating || !entity.reviewCount) return undefined;
@@ -55,22 +88,26 @@ function ratingOf(entity: Pick<Product, 'rating' | 'reviewCount'>) {
 }
 
 export function getShopMetadata(params: ShopSearchParams): Metadata {
-  const index = shopQueryToSearchParams(parseShopQuery(params)) === '';
+  const { index, canonical, page } = resolveCatalogIndexation(params, '/shop');
+  const title =
+    page > 1
+      ? `خرید لوازم جانبی موبایل و گجت اورجینال — صفحه ${toPersianDigits(page)}`
+      : 'خرید لوازم جانبی موبایل و گجت اورجینال';
   return {
-    title: 'خرید لوازم جانبی موبایل و گجت اورجینال',
+    title,
     description:
-      'لیست قیمت روز و خرید شارژر فست‌شارژ، کابل تایپ‌سی، هندزفری بلوتوثی، پاوربانک و گجت اورجینال با فیلتر برند و ارسال سریع تکنو خان.',
+      'لیست قیمت روز و خرید شارژر فست‌شارژ، کابل تایپ‌سی، هندزفری بلوتوثی و پاوربانک اورجینال با ارسال سریع تکنو خان.',
     keywords: ['خرید لوازم جانبی موبایل', 'فروشگاه گجت هوشمند', 'خرید شارژر فست شارژ', 'کابل تایپ سی', 'پاوربانک', 'ایرپاد', 'تکنو خان'],
-    alternates: { canonical: '/shop' },
+    alternates: { canonical },
     robots: {
       index,
       follow: true,
       googleBot: { index, follow: true, 'max-video-preview': -1, 'max-image-preview': 'large', 'max-snippet': -1 },
     },
     openGraph: {
-      title: 'خرید لوازم جانبی موبایل و گجت اورجینال | تکنو خان',
+      title: `${title} | تکنو خان`,
       description: 'جستجو، فیلتر تخصصی و مقایسه لوازم جانبی و گجت‌های دیجیتال با ضمانت سلامت و ارسال سریع.',
-      url: '/shop',
+      url: canonical,
     },
     twitter: {
       card: 'summary_large_image',
@@ -91,7 +128,23 @@ export function organizationJsonLd(): JsonLdData {
     logo: RASTER_LOGO(),
     description: APP_DESCRIPTION,
     email: CONTACT.email,
+    ...(CONTACT.phoneEn ? { telephone: CONTACT.phoneEn } : {}),
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: CONTACT.addressEn,
+      addressLocality: 'Tehran',
+      addressCountry: 'IR',
+    },
     areaServed: { '@type': 'Country', name: 'IR' },
+    hasMerchantReturnPolicy: {
+      '@type': 'MerchantReturnPolicy',
+      '@id': RETURN_POLICY_ID(),
+      applicableCountry: 'IR',
+      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+      merchantReturnDays: 7,
+      returnMethod: 'https://schema.org/ReturnByMail',
+      returnFees: 'https://schema.org/FreeReturn',
+    },
     knowsAbout: [
       'گجت هوشمند',
       'لوازم جانبی موبایل اورجینال',
@@ -105,6 +158,7 @@ export function organizationJsonLd(): JsonLdData {
       {
         '@type': 'ContactPoint',
         email: CONTACT.email,
+        ...(CONTACT.phoneEn ? { telephone: CONTACT.phoneEn } : {}),
         contactType: 'customer service',
         areaServed: 'IR',
         availableLanguage: ['fa'],
@@ -113,7 +167,7 @@ export function organizationJsonLd(): JsonLdData {
   };
 }
 
-/** WebSite graph with the storefront's canonical search endpoint. */
+/** WebSite graph with the storefront's canonical search EntryPoint. */
 export function websiteJsonLd(): JsonLdData {
   return {
     '@context': 'https://schema.org',
@@ -126,7 +180,10 @@ export function websiteJsonLd(): JsonLdData {
     publisher: { '@id': ORGANIZATION_ID() },
     potentialAction: {
       '@type': 'SearchAction',
-      target: `${absoluteUrl('/shop')}?search={search_term_string}`,
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: `${absoluteUrl('/shop')}?search={search_term_string}`,
+      },
       'query-input': 'required name=search_term_string',
     },
   };
@@ -210,11 +267,11 @@ export function productJsonLd(product: Product, url: string): JsonLdData {
     '@type': 'Product',
     '@id': `${url}#product`,
     name: product.name,
-    alternateName: product.nameEn,
+    ...(isCleanEnglishName(product.nameEn) ? { alternateName: product.nameEn } : {}),
     description: product.seoDescription ?? product.shortDescription ?? product.description,
     image: images,
     sku: product.sku ?? product.id,
-    mpn: product.sku ?? product.id,
+    ...(product.sku ? { mpn: product.sku } : {}),
     category: tax?.name ?? PRODUCT_CATEGORY_LABELS[product.category] ?? product.category,
     brand: brandLabel
       ? {
@@ -228,59 +285,46 @@ export function productJsonLd(product: Product, url: string): JsonLdData {
     url,
     aggregateRating: ratingOf(product),
     review: reviews,
-    offers: {
-      '@type': 'Offer',
-      url,
-      priceCurrency: 'IRR',
-      ...(price > 0 ? { price: tomanToRial(price) } : {}),
-      ...(hasDiscount
-        ? {
-            priceSpecification: [
-              {
-                '@type': 'UnitPriceSpecification',
-                priceType: 'https://schema.org/SalePrice',
-                price: tomanToRial(price),
-                priceCurrency: 'IRR',
+    ...(price > 0
+      ? {
+          offers: {
+            '@type': 'Offer',
+            url,
+            priceCurrency: 'IRR',
+            price: tomanToRial(price),
+            ...(hasDiscount
+              ? {
+                  priceSpecification: {
+                    '@type': 'UnitPriceSpecification',
+                    priceType: 'https://schema.org/StrikethroughPrice',
+                    price: tomanToRial(product.price),
+                    priceCurrency: 'IRR',
+                  },
+                }
+              : {}),
+            priceValidUntil,
+            availability:
+              product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            itemCondition: 'https://schema.org/NewCondition',
+            seller: { '@id': ORGANIZATION_ID() },
+            shippingDetails: {
+              '@type': 'OfferShippingDetails',
+              shippingRate: {
+                '@type': 'MonetaryAmount',
+                value: price >= SHIPPING.freeThreshold ? 0 : tomanToRial(SHIPPING.cost),
+                currency: 'IRR',
               },
-              {
-                '@type': 'UnitPriceSpecification',
-                priceType: 'https://schema.org/ListPrice',
-                price: tomanToRial(product.price),
-                priceCurrency: 'IRR',
+              shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IR' },
+              deliveryTime: {
+                '@type': 'ShippingDeliveryTime',
+                handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+                transitTime: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 4, unitCode: 'DAY' },
               },
-            ],
-          }
-        : {}),
-      priceValidUntil,
-      availability:
-        product.stock > 0 && price > 0
-          ? 'https://schema.org/InStock'
-          : 'https://schema.org/OutOfStock',
-      itemCondition: 'https://schema.org/NewCondition',
-      seller: { '@id': ORGANIZATION_ID() },
-      shippingDetails: {
-        '@type': 'OfferShippingDetails',
-        shippingRate: {
-          '@type': 'MonetaryAmount',
-          value: price >= SHIPPING.freeThreshold ? 0 : tomanToRial(SHIPPING.cost),
-          currency: 'IRR',
-        },
-        shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IR' },
-        deliveryTime: {
-          '@type': 'ShippingDeliveryTime',
-          handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
-          transitTime: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 4, unitCode: 'DAY' },
-        },
-      },
-      hasMerchantReturnPolicy: {
-        '@type': 'MerchantReturnPolicy',
-        applicableCountry: 'IR',
-        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-        merchantReturnDays: 7,
-        returnMethod: 'https://schema.org/ReturnByMail',
-        returnFees: 'https://schema.org/FreeReturn',
-      },
-    },
+            },
+            hasMerchantReturnPolicy: { '@id': RETURN_POLICY_ID() },
+          },
+        }
+      : {}),
   };
 }
 
@@ -327,11 +371,123 @@ export function productListJsonLd(products: Product[], path: string, name: strin
   };
 }
 
+export function shopPageJsonLd(products: Product[], canonicalPath = '/shop'): JsonLdData[] {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'فروشگاه لوازم جانبی موبایل و گجت تکنو خان',
+      description: APP_DESCRIPTION,
+      inLanguage: 'fa-IR',
+      url: absoluteUrl(canonicalPath),
+      isPartOf: { '@id': WEBSITE_ID() },
+      mainEntity: productItemListNode(products, canonicalPath, 'محصولات فروشگاه تکنو خان'),
+    },
+    breadcrumbJsonLd([
+      { name: 'خانه', href: '/' },
+      { name: 'فروشگاه', href: '/shop' },
+    ]),
+  ];
+}
+
+export function categoriesIndexJsonLd(categories: StoreCategoryInfo[]): JsonLdData[] {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'دسته‌بندی لوازم جانبی موبایل و گجت هوشمند',
+      inLanguage: 'fa-IR',
+      url: absoluteUrl('/categories'),
+      isPartOf: { '@id': WEBSITE_ID() },
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: categories.length,
+        itemListElement: categories.map((cat, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: cat.name,
+          url: absoluteUrl(`/category/${encodeURIComponent(cat.slug)}`),
+        })),
+      },
+    },
+    breadcrumbJsonLd([
+      { name: 'خانه', href: '/' },
+      { name: 'دسته‌بندی‌ها', href: '/categories' },
+    ]),
+  ];
+}
+
+export function brandsIndexJsonLd(brands: StoreBrandInfo[]): JsonLdData[] {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'برندهای معتبر لوازم جانبی و گجت اورجینال',
+      inLanguage: 'fa-IR',
+      url: absoluteUrl('/brands'),
+      isPartOf: { '@id': WEBSITE_ID() },
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: brands.length,
+        itemListElement: brands.map((brand, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: `${brand.nameFa} (${brand.name})`,
+          url: absoluteUrl(`/brand/${encodeURIComponent(brand.id)}`),
+        })),
+      },
+    },
+    breadcrumbJsonLd([
+      { name: 'خانه', href: '/' },
+      { name: 'برندها', href: '/brands' },
+    ]),
+  ];
+}
+
+export function aboutPageJsonLd(): JsonLdData[] {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'AboutPage',
+      name: 'درباره تکنو خان',
+      url: absoluteUrl('/about'),
+      inLanguage: 'fa-IR',
+      isPartOf: { '@id': WEBSITE_ID() },
+      mainEntity: { '@id': ORGANIZATION_ID() },
+    },
+    breadcrumbJsonLd([
+      { name: 'خانه', href: '/' },
+      { name: 'درباره ما', href: '/about' },
+    ]),
+  ];
+}
+
+export function contactPageJsonLd(): JsonLdData[] {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'ContactPage',
+      name: 'تماس با تکنو خان',
+      url: absoluteUrl('/contact'),
+      inLanguage: 'fa-IR',
+      isPartOf: { '@id': WEBSITE_ID() },
+      mainEntity: { '@id': ORGANIZATION_ID() },
+    },
+    localBusinessJsonLd(),
+    breadcrumbJsonLd([
+      { name: 'خانه', href: '/' },
+      { name: 'تماس با ما', href: '/contact' },
+    ]),
+  ];
+}
+
 export function categoryPageJsonLd(
   category: { id: string; name: string; description?: string },
   products: Product[],
-  faqItems?: FaqItem[]
+  faqItems?: FaqItem[],
+  canonicalPath?: string
 ): JsonLdData[] {
+  const targetPath = canonicalPath ?? `/category/${category.id}`;
   const graphs: JsonLdData[] = [
     {
       '@context': 'https://schema.org',
@@ -339,9 +495,9 @@ export function categoryPageJsonLd(
       name: category.name,
       description: category.description,
       inLanguage: 'fa-IR',
-      url: absoluteUrl(`/category/${category.id}`),
+      url: absoluteUrl(targetPath),
       isPartOf: { '@id': WEBSITE_ID() },
-      mainEntity: productItemListNode(products, `/category/${category.id}`, category.name),
+      mainEntity: productItemListNode(products, targetPath, category.name),
     },
     breadcrumbJsonLd([
       { name: 'خانه', href: '/' },
@@ -358,9 +514,11 @@ export function categoryPageJsonLd(
 export function brandPageJsonLd(
   brand: { id: string; name: string; nameFa: string; logo?: string; description?: string },
   products: Product[],
-  faqItems?: FaqItem[]
+  faqItems?: FaqItem[],
+  canonicalPath?: string
 ): JsonLdData[] {
   const path = `/brand/${encodeURIComponent(brand.id)}`;
+  const targetPath = canonicalPath ?? path;
   const graphs: JsonLdData[] = [
     {
       '@context': 'https://schema.org',
@@ -368,7 +526,7 @@ export function brandPageJsonLd(
       name: `محصولات ${brand.nameFa} (${brand.name})`,
       description: brand.description,
       inLanguage: 'fa-IR',
-      url: absoluteUrl(path),
+      url: absoluteUrl(targetPath),
       isPartOf: { '@id': WEBSITE_ID() },
       about: {
         '@type': 'Brand',
@@ -377,7 +535,7 @@ export function brandPageJsonLd(
         url: absoluteUrl(path),
         ...(brand.logo ? { logo: toAbsolute(brand.logo) } : {}),
       },
-      mainEntity: productItemListNode(products, path, `محصولات ${brand.nameFa}`),
+      mainEntity: productItemListNode(products, targetPath, `محصولات ${brand.nameFa}`),
     },
     breadcrumbJsonLd([
       { name: 'خانه', href: '/' },
@@ -393,8 +551,7 @@ export function brandPageJsonLd(
 
 /**
  * Google shows FAQ rich results only for a page whose visible content is the
- * questions themselves — so this belongs on /faq and on a service page, never
- * on a page that merely links to them.
+ * questions themselves — so this belongs on /faq and on a page with rendered `<details>`.
  */
 export function faqJsonLd(items: FaqItem[]): JsonLdData {
   return {
@@ -412,20 +569,35 @@ export function articleJsonLd(article: Article, url: string): JsonLdData {
   const coverUrl = article.cover?.trim()
     ? toAbsolute(article.cover)
     : absoluteUrl('/images/blog/gan-guide.webp');
+  const isEditorialTeam = /تحریریه|تکنو\s*خان|تیم|technokhan/i.test(article.author.name);
+  const bodyWords = article.body.reduce((acc, block) => {
+    if ('text' in block && typeof block.text === 'string') {
+      return acc + block.text.split(/\s+/).filter(Boolean).length;
+    }
+    if (block.kind === 'list') {
+      return acc + block.items.join(' ').split(/\s+/).filter(Boolean).length;
+    }
+    return acc;
+  }, 0);
+
   return {
     '@context': 'https://schema.org',
-    '@type': 'Article',
+    '@type': 'BlogPosting',
     '@id': `${url}#article`,
     headline: article.title,
-    description: article.excerpt,
+    description: article.seoDescription ?? article.excerpt,
     image: [coverUrl],
     datePublished: article.publishedAt,
     dateModified: article.updatedAt ?? article.publishedAt,
-    author: { '@type': 'Person', name: article.author.name, jobTitle: article.author.role },
+    author: isEditorialTeam
+      ? { '@type': 'Organization', name: article.author.name, url: absoluteUrl('/') }
+      : { '@type': 'Person', name: article.author.name, jobTitle: article.author.role },
     publisher: { '@id': ORGANIZATION_ID() },
     mainEntityOfPage: { '@type': 'WebPage', '@id': url },
     articleSection: article.category,
     keywords: article.tags.join('، '),
+    ...(bodyWords > 0 ? { wordCount: bodyWords } : {}),
+    ...(article.readingMinutes > 0 ? { timeRequired: `PT${Math.max(1, Math.round(article.readingMinutes))}M` } : {}),
     inLanguage: 'fa-IR',
     url,
   };

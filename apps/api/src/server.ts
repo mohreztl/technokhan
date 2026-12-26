@@ -29,7 +29,8 @@ import { trackRoutes } from './routes/track';
 import { settingsRoutes } from './routes/settings';
 import { seoRoutes } from './routes/seo';
 import { startSeoScheduler, stopSeoScheduler } from './services/seo/scheduler';
-
+import { startOrderExpiryScheduler, stopOrderExpiryScheduler } from './services/order-expiry';
+import { flushRedirectHitCounts, stopRedirectHitFlusher } from './services/seo/redirect-guard';
 
 if (!config.jwtSecret) {
   if (config.isProduction) {
@@ -39,12 +40,39 @@ if (!config.jwtSecret) {
   }
 }
 
+/**
+ * Trust only explicit reverse-proxy hop count (default 1 = Caddy/Nginx) instead of boolean `true`
+ * so clients cannot bypass IP rate limits by forging arbitrary leftmost `X-Forwarded-For` values.
+ */
+function resolveTrustProxy(): boolean | ((address: string, hop: number) => boolean) {
+  const raw = (process.env.TRUST_PROXY || '').trim().toLowerCase();
+  if (!raw || raw === 'false' || raw === '0' || raw === 'no') return false;
+  const parsedHops = Number(process.env.TRUST_PROXY_HOPS || (raw === 'true' || raw === 'yes' ? '1' : raw));
+  const hops = Number.isInteger(parsedHops) && parsedHops >= 1 && parsedHops <= 5 ? parsedHops : 1;
+  return (_address: string, hop: number) => hop < hops;
+}
+
+const LOG_REDACT_PATHS = [
+  'req.headers.authorization',
+  'req.headers.cookie',
+  'err.config.headers',
+  'err.config.data',
+  'err.config.url',
+  'err.request',
+  '*.password',
+  '*.token',
+  '*.apiKey',
+  '*.merchant_id',
+  '*.merchant',
+];
+
 const fastify = Fastify({
-  trustProxy: ['1', 'true', 'yes'].includes((process.env.TRUST_PROXY || '').toLowerCase()),
+  trustProxy: resolveTrustProxy(),
   logger: config.isProduction
-    ? { level: process.env.LOG_LEVEL || 'info' }
+    ? { level: process.env.LOG_LEVEL || 'info', redact: LOG_REDACT_PATHS }
     : {
         level: process.env.LOG_LEVEL || 'debug',
+        redact: LOG_REDACT_PATHS,
         transport: {
           target: 'pino-pretty',
           options: { colorize: true, translateTime: 'HH:MM:ss Z', ignore: 'pid,hostname' },
@@ -195,36 +223,51 @@ async function registerPlugins() {
 // ---------------------------------------------------------------------------
 
 async function checkDatabase(timeoutMs = 3000): Promise<boolean> {
-  const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), timeoutMs));
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeout = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), timeoutMs);
+    timer.unref?.();
+  });
   const ping = prisma.$queryRaw`SELECT 1`.then(() => true).catch(() => false);
-  return Promise.race([ping, timeout]);
+  try {
+    return await Promise.race([ping, timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 async function registerRoutes() {
   fastify.get('/health', { config: { rateLimit: false } }, async (_request, reply) => {
     const db = await checkDatabase();
-    return reply.status(db ? 200 : 503).send({
-      status: db ? 'ok' : 'degraded',
-      db,
-      env: config.env,
-      uptime: Math.round(process.uptime()),
-      timestamp: new Date().toISOString(),
-    });
+    return reply
+      .header('Cache-Control', 'no-store')
+      .status(db ? 200 : 503)
+      .send({
+        status: db ? 'ok' : 'degraded',
+        db,
+        env: config.env,
+        uptime: Math.round(process.uptime()),
+        timestamp: new Date().toISOString(),
+      });
   });
 
-  // Uploaded images — immutable keys, cached hard; the web app proxies /uploads here.
-  fastify.get('/uploads/*', { config: { rateLimit: false } }, async (request, reply) => {
-    const rel = (request.params as Record<string, string>)['*'] ?? '';
-    const resolved = await resolveUpload(rel);
-    if (!resolved) return sendError(reply, 404, 'NOT_FOUND', 'تصویر یافت نشد');
-    return reply
-      .header('Content-Type', resolved.contentType)
-      .header('Content-Length', resolved.size)
-      .header('X-Content-Type-Options', 'nosniff')
-      .header('Content-Security-Policy', "default-src 'none'; sandbox")
-      .header('Cache-Control', 'public, max-age=31536000, immutable')
-      .send(streamUpload(resolved.absolutePath));
-  });
+  // Uploaded images — immutable keys, cached hard; bounded rate limit prevents disk/stream abuse.
+  fastify.get(
+    '/uploads/*',
+    { config: { rateLimit: { max: 600, timeWindow: '1 minute' } } },
+    async (request, reply) => {
+      const rel = (request.params as Record<string, string>)['*'] ?? '';
+      const resolved = await resolveUpload(rel);
+      if (!resolved) return sendError(reply, 404, 'NOT_FOUND', 'تصویر یافت نشد');
+      return reply
+        .header('Content-Type', resolved.contentType)
+        .header('Content-Length', resolved.size)
+        .header('X-Content-Type-Options', 'nosniff')
+        .header('Content-Security-Policy', "default-src 'none'; sandbox")
+        .header('Cache-Control', 'public, max-age=31536000, immutable')
+        .send(streamUpload(resolved.absolutePath));
+    }
+  );
 
   await fastify.register(
     async (instance) => {
@@ -266,6 +309,7 @@ async function start() {
       'runtime flags'
     );
     startSeoScheduler();
+    startOrderExpiryScheduler();
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);
@@ -276,6 +320,9 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, async () => {
     fastify.log.info(`Received ${signal}, shutting down`);
     stopSeoScheduler();
+    stopOrderExpiryScheduler();
+    stopRedirectHitFlusher();
+    await flushRedirectHitCounts().catch(() => undefined);
     await fastify.close();
     await prisma.$disconnect().catch(() => undefined);
     process.exit(0);

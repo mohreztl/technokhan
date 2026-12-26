@@ -4,7 +4,7 @@ import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { ArrowLeft, CreditCard, MapPin, Package, Phone, Receipt, Save, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, CreditCard, MapPin, Package, Phone, Printer, Receipt, Save, ShoppingBag } from 'lucide-react';
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, findProduct, formatToman, toPersianDigits } from '@technokhan/shared';
 import type { OrderItem, OrderStatus } from '@technokhan/shared';
 import { useAdminMutations, useAdminOrder } from '@/lib/hooks/use-admin';
@@ -159,10 +159,30 @@ export function AdminOrderDetailClient({ id }: { id: string }) {
         </div>
 
         <div className="space-y-4">
-          <DetailCard title={`اقلام سفارش (${toPersianDigits(order.items.length)})`} icon={<Package />} contentClassName="p-0">
+          <DetailCard
+            title={`اقلام سفارش (${toPersianDigits(order.items.length)})`}
+            icon={<Package />}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5 print:hidden"
+                onClick={() => window.print()}
+              >
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                چاپ فاکتور / برچسب
+              </Button>
+            }
+            contentClassName="p-0"
+          >
             <ul className="divide-y divide-border/50">
               {order.items.map((item, idx) => {
                 const src = itemImage(item);
+                const href = `/product/${encodeURIComponent(item.product?.slug ?? item.productId)}`;
+                const selectionLabel = [item.selection?.colorName, item.selection?.warrantyTitle]
+                  .filter(Boolean)
+                  .join(' · ');
                 return (
                   <li key={item.id ?? `${item.productId}-${idx}`} className="flex items-center gap-3 px-4 py-3">
                     <Image
@@ -172,15 +192,18 @@ export function AdminOrderDetailClient({ id }: { id: string }) {
                       height={56}
                       sizes="56px"
                       unoptimized={src.startsWith('http')}
-                      className="h-14 w-14 shrink-0 rounded-xl border border-border/60 object-cover"
+                      className="h-14 w-14 shrink-0 rounded-xl border border-border/60 bg-white object-contain p-1"
                     />
                     <div className="min-w-0 flex-1">
                       <Link
-                        href={`/products/${item.productId}`}
+                        href={href}
                         className="block truncate text-sm font-semibold text-foreground hover:underline"
                       >
                         {itemName(item)}
                       </Link>
+                      {selectionLabel && (
+                        <p className="mt-0.5 text-[11px] font-semibold text-secondary">{selectionLabel}</p>
+                      )}
                       <p className="text-xs text-muted-foreground">
                         {toPersianDigits(item.quantity)} × {formatToman(item.price)}
                       </p>

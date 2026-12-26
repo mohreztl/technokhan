@@ -54,10 +54,49 @@ interface CachedRedirect {
 }
 
 const REDIRECT_CACHE_TTL_MS = 60_000;
+const HIT_FLUSH_INTERVAL_MS = 60_000;
+
 let redirectMapCache: { expiresAt: number; map: Map<string, CachedRedirect> } | null = null;
+let redirectMapInFlight: Promise<Map<string, CachedRedirect>> | null = null;
+const pendingHitCounts = new Map<string, number>();
+let flushTimer: ReturnType<typeof setInterval> | null = null;
+
+/** Periodically flushes batched redirect hit counts to Postgres instead of writing on every request. */
+export async function flushRedirectHitCounts(): Promise<void> {
+  if (pendingHitCounts.size === 0) return;
+  const snapshot = Array.from(pendingHitCounts.entries());
+  pendingHitCounts.clear();
+  const now = new Date();
+  for (const [id, count] of snapshot) {
+    try {
+      await prisma.seoRedirect.updateMany({
+        where: { id },
+        data: { hitCount: { increment: count }, lastHitAt: now },
+      });
+    } catch {
+      // ignore deleted/transient errors
+    }
+  }
+}
+
+function ensureHitFlusher(): void {
+  if (flushTimer) return;
+  flushTimer = setInterval(() => {
+    void flushRedirectHitCounts();
+  }, HIT_FLUSH_INTERVAL_MS);
+  flushTimer.unref?.();
+}
+
+export function stopRedirectHitFlusher(): void {
+  if (flushTimer) {
+    clearInterval(flushTimer);
+    flushTimer = null;
+  }
+}
 
 export function invalidateRedirectCache(): void {
   redirectMapCache = null;
+  redirectMapInFlight = null;
 }
 
 export function normalizeRedirectPath(rawPath: string): string {
@@ -162,22 +201,26 @@ export async function recordSlugChangeRedirect(
 
 /**
  * Ensures every active magazine article has a root-level WordPress legacy 301 rule
- * (`/<post-slug>` → `/blog/<post-slug>`), recovering traffic & Search Console 404s
- * from the old WordPress permalink structure (`/%postname%/`).
+ * (`/<post-slug>` → `/blog/<post-slug>`), preloading existing rules in one query (no N+1).
  */
 export async function syncWordPressLegacyRedirects(): Promise<{ scanned: number; createdOrUpdated: number }> {
-  const articles = await prisma.article.findMany({
-    where: { isActive: true },
-    select: { slug: true },
-  });
+  const [articles, existingRules] = await Promise.all([
+    prisma.article.findMany({ where: { isActive: true }, select: { slug: true } }),
+    prisma.seoRedirect.findMany({
+      select: { sourcePath: true, targetPath: true, isActive: true },
+      take: 10_000,
+    }),
+  ]);
 
+  const existingBySource = new Map(existingRules.map((r) => [r.sourcePath, r]));
   let createdOrUpdated = 0;
+
   for (const article of articles) {
     const sourcePath = normalizeRedirectPath(`/${article.slug}`);
     if (isReservedRootPath(sourcePath)) continue;
     const targetPath = `/blog/${article.slug}`;
 
-    const existing = await prisma.seoRedirect.findUnique({ where: { sourcePath } });
+    const existing = existingBySource.get(sourcePath);
     if (existing && existing.targetPath === targetPath && existing.isActive) continue;
 
     const ok = await upsertSeoRedirect({
@@ -193,45 +236,71 @@ export async function syncWordPressLegacyRedirects(): Promise<{ scanned: number;
   return { scanned: articles.length, createdOrUpdated };
 }
 
+/**
+ * Coalesced in-memory map covering explicit SeoRedirect rows, root article slugs,
+ * AND active product slugs so 404 scanner floods NEVER hit Postgres.
+ */
 async function getActiveRedirectMap(): Promise<Map<string, CachedRedirect>> {
   const now = Date.now();
   if (redirectMapCache && redirectMapCache.expiresAt > now) {
     return redirectMapCache.map;
   }
+  if (redirectMapInFlight) return redirectMapInFlight;
 
-  const map = new Map<string, CachedRedirect>();
-  const [redirects, articles] = await Promise.all([
-    prisma.seoRedirect.findMany({
-      where: { isActive: true },
-      select: { id: true, sourcePath: true, targetPath: true, statusCode: true },
-    }),
-    prisma.article.findMany({
-      where: { isActive: true },
-      select: { slug: true },
-    }),
-  ]);
+  redirectMapInFlight = (async () => {
+    const map = new Map<string, CachedRedirect>();
+    const [redirects, articles, products] = await Promise.all([
+      prisma.seoRedirect.findMany({
+        where: { isActive: true },
+        select: { id: true, sourcePath: true, targetPath: true, statusCode: true },
+        take: 10_000,
+      }),
+      prisma.article.findMany({
+        where: { isActive: true },
+        select: { slug: true },
+        take: 5_000,
+      }),
+      prisma.product.findMany({
+        where: { isActive: true, slug: { not: null } },
+        select: { slug: true },
+        take: 10_000,
+      }),
+    ]);
 
-  // Seed root article fallbacks first so explicit SeoRedirect rows can override if needed
-  for (const article of articles) {
-    const rootPath = normalizeRedirectPath(`/${article.slug}`);
-    if (!isReservedRootPath(rootPath)) {
-      map.set(rootPath, { targetPath: `/blog/${article.slug}`, statusCode: 301 });
+    // Seed root product & article fallbacks first so explicit SeoRedirect rows override them
+    for (const product of products) {
+      if (!product.slug) continue;
+      const rootPath = normalizeRedirectPath(`/${product.slug}`);
+      if (!isReservedRootPath(rootPath)) {
+        map.set(rootPath, { targetPath: `/product/${product.slug}`, statusCode: 301 });
+      }
     }
-  }
 
-  for (const row of redirects) {
-    map.set(normalizeRedirectPath(row.sourcePath), {
-      id: row.id,
-      targetPath: row.targetPath,
-      statusCode: row.statusCode,
-    });
-  }
+    for (const article of articles) {
+      const rootPath = normalizeRedirectPath(`/${article.slug}`);
+      if (!isReservedRootPath(rootPath)) {
+        map.set(rootPath, { targetPath: `/blog/${article.slug}`, statusCode: 301 });
+      }
+    }
 
-  redirectMapCache = { expiresAt: now + REDIRECT_CACHE_TTL_MS, map };
-  return map;
+    for (const row of redirects) {
+      map.set(normalizeRedirectPath(row.sourcePath), {
+        id: row.id,
+        targetPath: row.targetPath,
+        statusCode: row.statusCode,
+      });
+    }
+
+    redirectMapCache = { expiresAt: Date.now() + REDIRECT_CACHE_TTL_MS, map };
+    return map;
+  })().finally(() => {
+    redirectMapInFlight = null;
+  });
+
+  return redirectMapInFlight;
 }
 
-/** Fast (<2ms cached) lookup for legacy/custom redirects; increments hit counter asynchronously. */
+/** O(1) cached lookup (<1ms, zero DB writes on hit, zero DB reads on 404 miss). */
 export async function resolveRedirectPath(
   rawPath: string
 ): Promise<{ targetPath: string; statusCode: number } | null> {
@@ -243,27 +312,10 @@ export async function resolveRedirectPath(
     const hit = map.get(normalized);
     if (hit) {
       if (hit.id) {
-        void prisma.seoRedirect
-          .update({
-            where: { id: hit.id },
-            data: { hitCount: { increment: 1 }, lastHitAt: new Date() },
-          })
-          .catch(() => undefined);
+        ensureHitFlusher();
+        pendingHitCounts.set(hit.id, (pendingHitCounts.get(hit.id) ?? 0) + 1);
       }
       return { targetPath: hit.targetPath, statusCode: hit.statusCode };
-    }
-
-    // Single-segment root fallback: check if a WooCommerce product slug was linked at root `/<product-slug>`
-    const segments = normalized.split('/').filter(Boolean);
-    if (segments.length === 1 && !isReservedRootPath(normalized)) {
-      const candidateSlug = segments[0]!;
-      const product = await prisma.product.findFirst({
-        where: { isActive: true, slug: candidateSlug },
-        select: { slug: true },
-      });
-      if (product?.slug) {
-        return { targetPath: `/product/${product.slug}`, statusCode: 301 };
-      }
     }
   } catch (err) {
     logger.warn({ err, rawPath }, 'Redirect resolution lookup failed');

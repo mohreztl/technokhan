@@ -5,9 +5,9 @@ import { motion } from 'framer-motion';
 import { ArrowRight, KeyRound, Phone, ShieldCheck, User as UserIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import type { User } from '@technokhan/shared';
-import { toEnglishDigits } from '@technokhan/shared';
+import { toEnglishDigits, toPersianDigits } from '@technokhan/shared';
 import { Button } from '@/components/ui/button';
-import { usePasswordLogin, usePasswordRegister } from '@/lib/hooks/use-me';
+import { usePasswordLogin, usePasswordRegister, useSendOtp } from '@/lib/hooks/use-me';
 import { useReducedMotion } from '@/lib/hooks/use-reduced-motion';
 import { cn } from '@/lib/utils';
 
@@ -31,16 +31,45 @@ export function PasswordForm({ onSuccess, className }: PasswordFormProps) {
   const reduced = useReducedMotion();
   const login = usePasswordLogin();
   const register = usePasswordRegister();
+  const sendOtp = useSendOtp();
 
   const [mode, setMode] = React.useState<'login' | 'register'>('login');
   const [username, setUsername] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [phone, setPhone] = React.useState('');
+  const [otpCode, setOtpCode] = React.useState('');
+  const [otpSent, setOtpSent] = React.useState(false);
+  const [cooldown, setCooldown] = React.useState(0);
   const [name, setName] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
   const [shake, setShake] = React.useState(0);
 
+  React.useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = window.setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearInterval(t);
+  }, [cooldown]);
+
   const pending = login.isPending || register.isPending;
+
+  const requestVerificationCode = async () => {
+    setError(null);
+    const normalizedPhone = toEnglishDigits(phone).replace(/\D/g, '');
+    if (!/^09\d{9}$/.test(normalizedPhone)) {
+      setError('شماره موبایل معتبر وارد کنید (مثلاً 09123456789)');
+      setShake((n) => n + 1);
+      return;
+    }
+    try {
+      await sendOtp.mutateAsync(normalizedPhone);
+      setOtpSent(true);
+      setCooldown(60);
+      toast.success('کد تأیید به شماره موبایل شما پیامک شد');
+    } catch (e) {
+      setError((e as Error).message);
+      setShake((n) => n + 1);
+    }
+  };
 
   const submit = async () => {
     setError(null);
@@ -55,11 +84,35 @@ export function PasswordForm({ onSuccess, className }: PasswordFormProps) {
       setShake((n) => n + 1);
       return;
     }
+    const normalizedPhone = toEnglishDigits(phone).replace(/\D/g, '');
+    const normalizedCode = toEnglishDigits(otpCode).replace(/\D/g, '');
+    if (mode === 'register') {
+      if (!/^09\d{9}$/.test(normalizedPhone)) {
+        setError('شماره موبایل معتبر وارد کنید');
+        setShake((n) => n + 1);
+        return;
+      }
+      if (!otpSent) {
+        await requestVerificationCode();
+        return;
+      }
+      if (normalizedCode.length !== 6) {
+        setError('کد تأیید ۶ رقمی پیامک‌شده را وارد کنید');
+        setShake((n) => n + 1);
+        return;
+      }
+    }
     try {
       const r =
         mode === 'login'
           ? await login.mutateAsync({ username: u, password })
-          : await register.mutateAsync({ username: u, password, phoneNumber: toEnglishDigits(phone), name: name.trim() || undefined });
+          : await register.mutateAsync({
+              username: u,
+              password,
+              phoneNumber: normalizedPhone,
+              code: normalizedCode,
+              name: name.trim() || undefined,
+            });
       toast.success(r.user.name ? `خوش آمدید ${r.user.name}` : 'با موفقیت وارد شدید');
       onSuccess?.(r.user);
     } catch (e) {
@@ -146,21 +199,64 @@ export function PasswordForm({ onSuccess, className }: PasswordFormProps) {
             <label htmlFor="pwd-phone" className="mb-2 block text-sm font-semibold">
               شماره موبایل
             </label>
-            <div className={inputShell(false)}>
-              <Phone className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
-              <input
-                id="pwd-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                dir="ltr"
-                placeholder="0912 345 6789"
-                value={phone}
-                onChange={(e) => setPhone(toEnglishDigits(e.target.value).replace(/\D/g, '').slice(0, 11))}
-                className={inputCls}
-              />
+            <div className="flex gap-2">
+              <div className={cn(inputShell(false), 'flex-1')}>
+                <Phone className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+                <input
+                  id="pwd-phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  dir="ltr"
+                  placeholder="0912 345 6789"
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(toEnglishDigits(e.target.value).replace(/\D/g, '').slice(0, 11));
+                    if (otpSent) setOtpSent(false);
+                  }}
+                  className={inputCls}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                disabled={sendOtp.isPending || cooldown > 0}
+                onClick={() => void requestVerificationCode()}
+                className="h-14 shrink-0 rounded-2xl px-4 text-xs font-bold"
+              >
+                {sendOtp.isPending
+                  ? 'ارسال…'
+                  : cooldown > 0
+                    ? `${toPersianDigits(String(cooldown))} ثانیه`
+                    : otpSent
+                      ? 'ارسال مجدد'
+                      : 'ارسال کد'}
+              </Button>
             </div>
           </div>
+          {otpSent && (
+            <div>
+              <label htmlFor="pwd-otp" className="mb-2 block text-sm font-semibold">
+                کد تأیید پیامکی
+              </label>
+              <div className={inputShell(!!error)}>
+                <ShieldCheck className="h-5 w-5 shrink-0 text-secondary" aria-hidden />
+                <input
+                  id="pwd-otp"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  dir="ltr"
+                  maxLength={6}
+                  placeholder="123456"
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(toEnglishDigits(e.target.value).replace(/\D/g, '').slice(0, 6))}
+                  className={cn(inputCls, 'tracking-[0.25em]')}
+                />
+              </div>
+            </div>
+          )}
           <div>
             <label htmlFor="pwd-name" className="mb-2 block text-sm font-semibold">
               نام و نام خانوادگی <span className="text-xs font-normal text-muted-foreground">(اختیاری)</span>

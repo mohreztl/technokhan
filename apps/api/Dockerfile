@@ -53,12 +53,18 @@ COPY apps/api/prisma.config.ts ./apps/api/prisma.config.ts
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 
 WORKDIR /app/apps/api
-RUN pnpm exec prisma generate
+RUN pnpm exec prisma generate \
+  && addgroup --system --gid 1001 nodejs \
+  && adduser --system --uid 1001 apiuser \
+  && mkdir -p /app/apps/api/uploads \
+  && chown -R apiuser:nodejs /app/apps/api
+
+USER apiuser
 
 EXPOSE 5000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD node -e "require('http').get('http://localhost:5000/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1); }).on('error', () => process.exit(1))"
 
-# Apply migrations, seed when SEED_ON_START=true, then start
-CMD ["sh", "-c", "pnpm exec prisma migrate deploy && if [ \"$SEED_ON_START\" = \"true\" ]; then pnpm exec prisma db seed; fi && node dist/server.js"]
+# Apply migrations, seed only when explicitly enabled, then exec node so SIGTERM reaches Fastify cleanly
+CMD ["sh", "-c", "pnpm exec prisma migrate deploy && if [ \"$SEED_ON_START\" = \"true\" ]; then pnpm exec prisma db seed; fi && exec node dist/server.js"]

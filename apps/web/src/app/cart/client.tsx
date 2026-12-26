@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -173,6 +173,11 @@ function CouponBox({ subtotal }: { subtotal: number }) {
   const [code, setCode] = useState(couponCode ?? '');
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
+  useEffect(() => {
+    setCode(couponCode ?? '');
+    if (!couponCode) setMessage(null);
+  }, [couponCode]);
+
   const apply = async () => {
     const normalized = toEnglishDigits(code).trim().toUpperCase();
     if (!normalized) return;
@@ -266,8 +271,9 @@ function Row({ label, value, muted }: { label: React.ReactNode; value: React.Rea
 
 function TotalsCard({ totals }: { totals: ReturnType<typeof useCart>['totals'] }) {
   const reduced = useReducedMotion();
-  const remaining = Math.max(0, SHIPPING.freeThreshold - totals.subtotal);
-  const progress = Math.min(100, Math.round((totals.subtotal / SHIPPING.freeThreshold) * 100));
+  const netSubtotal = Math.max(0, totals.subtotal - totals.couponDiscount);
+  const remaining = Math.max(0, SHIPPING.freeThreshold - netSubtotal);
+  const progress = Math.min(100, Math.round((netSubtotal / SHIPPING.freeThreshold) * 100));
 
   return (
     <div className="glass-effect-strong rounded-2xl p-5">

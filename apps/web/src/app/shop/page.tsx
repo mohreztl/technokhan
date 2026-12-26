@@ -3,7 +3,7 @@ import { ShopClient } from '@/components/storefront/shop-client';
 import { CategorySeoGuide } from '@/components/storefront/category-seo-guide';
 import { getProducts, getStoreBrands, getStoreCategories, toCardProduct } from '@/lib/data/repository';
 import { parseShopQuery, type ShopSearchParams } from '@/lib/shop-query';
-import { JsonLd, breadcrumbJsonLd, getShopMetadata, productListJsonLd } from '@/lib/seo';
+import { JsonLd, getShopMetadata, resolveCatalogIndexation, shopPageJsonLd } from '@/lib/seo';
 
 interface ShopPageProps {
   searchParams: Promise<ShopSearchParams>;
@@ -13,10 +13,16 @@ export async function generateMetadata({ searchParams }: ShopPageProps): Promise
   return getShopMetadata(await searchParams);
 }
 
-/** Filterable product index with URL-derived query and parallel metadata loading. */
+/** Filterable product index with URL-derived query, pagination indexing, and CollectionPage schema. */
 export default async function ShopPage({ searchParams }: ShopPageProps) {
-  const query = parseShopQuery(await searchParams);
-  const [products, categories, brands] = await Promise.all([getProducts(query), getStoreCategories(), getStoreBrands()]);
+  const rawParams = await searchParams;
+  const query = parseShopQuery(rawParams);
+  const { canonical } = resolveCatalogIndexation(rawParams, '/shop');
+  const [products, categories, brands] = await Promise.all([
+    getProducts(query),
+    getStoreCategories(),
+    getStoreBrands(),
+  ]);
   return (
     <>
       <ShopClient
@@ -27,7 +33,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
         initialQuery={query}
       />
       <CategorySeoGuide slug="shop" />
-      <JsonLd data={[productListJsonLd(products.data.items, '/shop', 'محصولات فروشگاه تکنو خان'), breadcrumbJsonLd([{ name: 'خانه', href: '/' }, { name: 'فروشگاه', href: '/shop' }])]} />
+      <JsonLd data={shopPageJsonLd(products.data.items, canonical)} />
     </>
   );
 }

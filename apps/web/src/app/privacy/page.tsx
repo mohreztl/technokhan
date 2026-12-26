@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { LEGAL_DOCS } from '@technokhan/shared';
 import { LegalPage } from '@/components/pages/legal-page';
+import { JsonLd, breadcrumbJsonLd } from '@/lib/seo';
 
 const doc = LEGAL_DOCS.privacy;
 
@@ -13,5 +14,15 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPage() {
-  return <LegalPage doc={doc} />;
+  return (
+    <>
+      <LegalPage doc={doc} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'خانه', href: '/' },
+          { name: doc.title, href: '/privacy' },
+        ])}
+      />
+    </>
+  );
 }

@@ -86,12 +86,14 @@ export class SepidarClient {
     this.stockCode = options.stockCode ?? config.sepidar.stockCode;
     this.priceListId = options.priceListId ?? config.sepidar.priceListId;
     this.pageSize = options.pageSize ?? 100;
+    const allowInsecureTls = ['1', 'true', 'yes'].includes(
+      (process.env.SEPIDAR_INSECURE_TLS || '').toLowerCase()
+    );
     this.http = axios.create({
       baseURL: baseUrl,
       timeout: options.timeoutMs ?? config.sepidar.timeoutMs,
       headers: { 'Content-Type': 'application/json; charset=utf-8', Token: username, password },
-      // Sepidar installs commonly use self-signed LAN certificates.
-      httpsAgent: new https.Agent({ rejectUnauthorized: false }),
+      ...(allowInsecureTls ? { httpsAgent: new https.Agent({ rejectUnauthorized: false }) } : {}),
     });
   }
 

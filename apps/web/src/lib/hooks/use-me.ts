@@ -64,7 +64,7 @@ export function usePasswordLogin() {
 export function usePasswordRegister() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { username: string; password: string; phoneNumber: string; name?: string }) =>
+    mutationFn: (input: { username: string; password: string; phoneNumber: string; code: string; name?: string }) =>
       unwrap(authApi.register(input)),
     onSuccess: ({ user, token }) => {
       useAuthStore.getState().login(user, token);

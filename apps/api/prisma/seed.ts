@@ -133,12 +133,12 @@ async function seedReviews(
 }
 
 async function main() {
-  console.log(`Seeding TechnoKhan (${PRODUCTS.length} products)…`);
+  if (process.env.NODE_ENV === 'production' && !process.argv.includes('--allow-prod-seed')) {
+    console.log('Skipping demo catalog seed in production (pass --allow-prod-seed to override explicitly).');
+    return;
+  }
 
-  await prisma.product.updateMany({
-    where: { id: { notIn: PRODUCTS.map((product) => product.id) } },
-    data: { isActive: false },
-  });
+  console.log(`Seeding TechnoKhan (${PRODUCTS.length} products)…`);
 
   let productCount = 0;
   let reviewCount = 0;

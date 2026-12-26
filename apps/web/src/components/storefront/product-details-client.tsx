@@ -5,13 +5,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, BellRing, BookOpen, Check, Clock, Copy, GitCompareArrows, Headphones, Heart, MessageCircleQuestion, Minus, PackageCheck, Plus, RotateCcw, ShieldCheck, ShoppingBag, Sparkles, Truck } from 'lucide-react';
 import { toast } from 'sonner';
-import { PRODUCTS, SHIPPING, categoryForRawName, effectivePrice, findStoreBrand, findStoreCategory, formatToman, phoneSchema, toPersianDigits, type Article, type Product } from '@technokhan/shared';
+import { SHIPPING, categoryForRawName, effectivePrice, findStoreBrand, findStoreCategory, formatToman, phoneSchema, toPersianDigits, type Article, type Product } from '@technokhan/shared';
 import { productsApi } from '@/lib/api/endpoints';
 import { useAuth } from '@/lib/store/auth-store';
 import { useCart } from '@/lib/store/cart-store';
 import { useWishlist } from '@/lib/store/wishlist-store';
 import { COMPARE_LIMIT, useCompare, useCompareStore } from '@/lib/store/compare-store';
-import { recentProducts, useRecentlyViewed } from '@/lib/store/recently-viewed-store';
+import { useRecentlyViewed } from '@/lib/store/recently-viewed-store';
 import { useUIStore } from '@/lib/store/ui-store';
 import { getRelatedCategoriesForSlug } from '@/lib/seo-linking';
 import { ecommerce } from '@/lib/services/analytics';
@@ -28,7 +28,6 @@ import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { Input } from '@/components/ui/input';
 import { PriceTag } from '@/components/ui/price-tag';
 import { RatingStars } from '@/components/ui/rating-stars';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export interface ProductDetailsClientProps {
   product: Product;
@@ -53,8 +52,21 @@ export function ProductDetailsClient({
   const [alertSubmitting, setAlertSubmitting] = React.useState(false);
   const [alertDone, setAlertDone] = React.useState<string | null>(null);
   const [alertError, setAlertError] = React.useState<string | null>(null);
+  const [showDesktopSticky, setShowDesktopSticky] = React.useState(false);
   const alertInputRef = React.useRef<HTMLInputElement>(null);
+  const buyBoxRef = React.useRef<HTMLDivElement>(null);
   const { addItem, openCart } = useCart();
+
+  React.useEffect(() => {
+    const el = buyBoxRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setShowDesktopSticky(!entry?.isIntersecting),
+      { threshold: 0, rootMargin: '-88px 0px 0px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const wishlist = useWishlist();
   const compare = useCompare();
   const setSupportOpen = useUIStore((state) => state.setSupportOpen);
@@ -90,12 +102,10 @@ export function ProductDetailsClient({
         : undefined,
     [product.id, product.stock, related]
   );
-  const { ids: recentIds, items: recentSnapshots, addProduct } = useRecentlyViewed();
+  const { items: recentSnapshots, addProduct } = useRecentlyViewed();
   const recentlyViewed = React.useMemo(() => {
-    const live = recentSnapshots.filter((item) => item.id !== product.id);
-    if (live.length > 0) return live.slice(0, 4);
-    return recentProducts(recentIds, product.id, PRODUCTS).slice(0, 4);
-  }, [recentSnapshots, recentIds, product.id]);
+    return recentSnapshots.filter((item) => item.id !== product.id).slice(0, 4);
+  }, [recentSnapshots, product.id]);
   React.useEffect(() => {
     addProduct(product);
     ecommerce.viewItem({
@@ -223,7 +233,7 @@ export function ProductDetailsClient({
           <div className="mt-4"><RatingStars value={product.rating ?? 0} count={product.reviewCount} /></div>
           <p className="mt-5 max-w-xl text-sm leading-8 text-muted-foreground">{product.shortDescription ?? product.description}</p>
           {product.features && product.features.length > 0 && <ul className="mt-5 grid gap-2 sm:grid-cols-2">{product.features.slice(0, 4).map((feature) => <li key={feature} className="flex items-start gap-2 text-xs leading-6"><Check className="mt-1 size-3.5 shrink-0 text-secondary" aria-hidden="true" />{feature}</li>)}</ul>}
-          <div className="mt-6 rounded-2xl border border-secondary/25 bg-secondary/[0.06] p-5">
+          <div ref={buyBoxRef} className="mt-6 rounded-2xl border border-secondary/25 bg-secondary/[0.06] p-5">
             <p className="mb-2 text-xs text-muted-foreground">
               {product.warranties?.length ? 'قیمت با انتخاب گارانتی' : 'قیمت روز محصول'}
             </p>
@@ -247,15 +257,15 @@ export function ProductDetailsClient({
               </div>
             )}
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center text-[11px] text-muted-foreground">
-            <span className="flex min-h-16 flex-col items-center justify-center gap-1 border-x border-border px-1"><PackageCheck className="size-4 text-secondary" aria-hidden="true" />بسته‌بندی امن</span>
-            <span className="flex min-h-16 flex-col items-center justify-center gap-1 border-x border-border px-1"><RotateCcw className="size-4 text-secondary" aria-hidden="true" />۷ روز فرصت بازگشت</span>
-            <span className="flex min-h-16 flex-col items-center justify-center gap-1 px-1"><Headphones className="size-4 text-secondary" aria-hidden="true" />مشاوره تخصصی</span>
+          <div className="mt-4 grid grid-cols-3 divide-x divide-x-reverse divide-border rounded-2xl border border-border/70 bg-card/60 text-center text-[11px] text-muted-foreground">
+            <span className="flex min-h-16 flex-col items-center justify-center gap-1 px-2"><PackageCheck className="size-4 text-secondary" aria-hidden="true" />بسته‌بندی امن</span>
+            <span className="flex min-h-16 flex-col items-center justify-center gap-1 px-2"><RotateCcw className="size-4 text-secondary" aria-hidden="true" />۷ روز فرصت بازگشت</span>
+            <span className="flex min-h-16 flex-col items-center justify-center gap-1 px-2"><Headphones className="size-4 text-secondary" aria-hidden="true" />مشاوره تخصصی</span>
           </div>
 
-          {product.colors && <fieldset className="mt-5"><legend className="mb-3 text-sm font-bold">رنگ: <span className="font-normal text-muted-foreground">{color?.name}</span></legend><div className="flex flex-wrap gap-2">{product.colors.map((item) => <button key={item.id} type="button" aria-label={`رنگ ${item.name}`} aria-pressed={colorId === item.id} onClick={() => setColorId(item.id)} className={cn('flex min-h-11 items-center gap-2 rounded-xl border px-3 text-xs', colorId === item.id ? 'border-secondary bg-secondary/10' : 'border-border')}><span className="size-5 rounded-full border border-foreground/15" style={{ backgroundColor: item.hex }} aria-hidden="true" />{item.name}</button>)}</div></fieldset>}
+          {product.colors && product.colors.length > 0 && <fieldset className="mt-5"><legend className="mb-3 text-sm font-bold">رنگ: <span className="font-normal text-muted-foreground">{color?.name}</span></legend><div className="flex flex-wrap gap-2">{product.colors.map((item) => <button key={item.id} type="button" aria-label={`رنگ ${item.name}`} aria-pressed={colorId === item.id} onClick={() => setColorId(item.id)} className={cn('flex min-h-11 items-center gap-2 rounded-xl border px-3 text-xs', colorId === item.id ? 'border-secondary bg-secondary/10' : 'border-border')}><span className="size-5 rounded-full border border-foreground/15" style={{ backgroundColor: item.hex }} aria-hidden="true" />{item.name}</button>)}</div></fieldset>}
 
-          {product.warranties && <fieldset className="mt-5"><legend className="mb-3 text-sm font-bold">گارانتی</legend><div className="grid gap-2">{product.warranties.map((item) => <label key={item.id} className={cn('flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm', warrantyId === item.id ? 'border-secondary bg-secondary/10' : 'border-border')}><input type="radio" name="warranty" value={item.id} checked={warrantyId === item.id} onChange={() => setWarrantyId(item.id)} /><span className="flex-1">{item.title}</span>{item.priceDelta > 0 && <span className="text-xs text-muted-foreground tabular-nums">+ {toPersianDigits(item.priceDelta)} تومان</span>}</label>)}</div></fieldset>}
+          {product.warranties && product.warranties.length > 0 && <fieldset className="mt-5"><legend className="mb-3 text-sm font-bold">گارانتی</legend><div className="grid gap-2">{product.warranties.map((item) => <label key={item.id} className={cn('flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm', warrantyId === item.id ? 'border-secondary bg-secondary/10' : 'border-border')}><input type="radio" name="warranty" value={item.id} checked={warrantyId === item.id} onChange={() => setWarrantyId(item.id)} /><span className="flex-1">{item.title}</span>{item.priceDelta > 0 && <span className="text-xs text-muted-foreground tabular-nums">+ {toPersianDigits(item.priceDelta)} تومان</span>}</label>)}</div></fieldset>}
 
           {product.stock === 0 && (
             <div
@@ -464,6 +474,7 @@ export function ProductDetailsClient({
             </div>
             <Link
               href={`/category/${categorySlug}?inStock=true`}
+              rel="nofollow"
               className="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:underline"
             >
               مشاهده همه موجودهای {categoryName}
@@ -474,21 +485,87 @@ export function ProductDetailsClient({
         </section>
       )}
 
-      <section className="mt-12">
-        <Tabs defaultValue="specs">
-          <TabsList label="اطلاعات محصول"><TabsTrigger value="specs">مشخصات فنی</TabsTrigger><TabsTrigger value="review">نقد و بررسی</TabsTrigger><TabsTrigger value="reviews">نظرات خریداران</TabsTrigger></TabsList>
-          <TabsContent value="specs"><div className="overflow-x-auto overflow-y-hidden rounded-2xl border border-border touch-pan-x overscroll-x-contain"><table className="w-full text-sm"><caption className="p-4 text-start font-bold">جدول مشخصات {product.name}</caption><tbody>{specs.map((specification) => <tr key={specification.label} className="border-t border-border"><th scope="row" className="w-40 bg-muted/50 p-4 text-start font-semibold">{specification.label}</th><td className="p-4 text-muted-foreground">{specification.value}</td></tr>)}</tbody></table></div></TabsContent>
-          <TabsContent value="review"><div className="rounded-2xl border border-border bg-card p-6"><h2 className="text-xl font-black">بررسی تخصصی و توضیحات محصول</h2><p className="mt-4 whitespace-pre-line text-sm leading-8 text-muted-foreground">{product.description}</p><ul className="mt-5 grid gap-3 sm:grid-cols-2">{product.features?.map((feature) => <li key={feature} className="flex items-start gap-2 text-sm"><Check className="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />{feature}</li>)}</ul></div></TabsContent>
-          <TabsContent value="reviews">
-            <ReviewSection
-              kind="product"
-              targetId={product.id}
-              reviews={product.reviews ?? []}
-              rating={product.rating}
-              reviewCount={product.reviewCount}
-            />
-          </TabsContent>
-        </Tabs>
+      {/* Visible stacked SSR sections with sticky jump navigation (100% SSR HTML parity for specs, description & reviews) */}
+      <section aria-label="اطلاعات تکمیلی محصول" className="mt-12 space-y-8">
+        <nav
+          aria-label="پرش سریع به بخش‌های محصول"
+          className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 -mx-4 border-y border-border/70 bg-background/90 px-4 py-2.5 backdrop-blur-xl sm:mx-0 sm:rounded-2xl sm:border lg:top-[5.25rem]"
+        >
+          <div className="hide-scrollbar flex items-center gap-2 overflow-x-auto">
+            {specs.length > 0 && (
+              <a
+                href="#product-specs"
+                className="inline-flex min-h-9 shrink-0 items-center rounded-xl border border-border bg-card px-3.5 text-xs font-bold text-foreground transition-colors hover:border-secondary/60 hover:text-secondary"
+              >
+                مشخصات فنی
+              </a>
+            )}
+            <a
+              href="#product-description"
+              className="inline-flex min-h-9 shrink-0 items-center rounded-xl border border-border bg-card px-3.5 text-xs font-bold text-foreground transition-colors hover:border-secondary/60 hover:text-secondary"
+            >
+              نقد و بررسی تخصصی
+            </a>
+            <a
+              href="#product-reviews"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-xs font-bold text-foreground transition-colors hover:border-secondary/60 hover:text-secondary"
+            >
+              نظرات خریداران
+              {(product.reviewCount ?? 0) > 0 && (
+                <span className="rounded-full bg-secondary/15 px-1.5 py-0.5 text-[10px] font-black text-secondary tabular-nums">
+                  {toPersianDigits(product.reviewCount ?? 0)}
+                </span>
+              )}
+            </a>
+          </div>
+        </nav>
+
+        {specs.length > 0 && (
+          <div id="product-specs" className="scroll-mt-32 overflow-x-auto overflow-y-hidden rounded-2xl border border-border bg-card touch-pan-x overscroll-x-contain">
+            <table className="w-full text-sm">
+              <caption className="p-4 text-start text-base font-black text-foreground">
+                مشخصات فنی {product.name}
+              </caption>
+              <tbody>
+                {specs.map((specification) => (
+                  <tr key={specification.label} className="border-t border-border">
+                    <th scope="row" className="w-40 bg-muted/50 p-4 text-start font-semibold text-foreground">
+                      {specification.label}
+                    </th>
+                    <td className="p-4 text-muted-foreground">{specification.value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <div id="product-description" className="scroll-mt-32 rounded-2xl border border-border bg-card p-6 sm:p-7">
+          <h2 className="text-xl font-black text-foreground">بررسی تخصصی و توضیحات {product.name}</h2>
+          <p className="mt-4 whitespace-pre-line text-sm leading-8 text-muted-foreground">
+            {product.description || product.shortDescription}
+          </p>
+          {product.features && product.features.length > 0 && (
+            <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+              {product.features.map((feature) => (
+                <li key={feature} className="flex items-start gap-2 text-sm text-foreground/90">
+                  <Check className="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div id="product-reviews" className="scroll-mt-32">
+          <ReviewSection
+            kind="product"
+            targetId={product.id}
+            reviews={product.reviews ?? []}
+            rating={product.rating}
+            reviewCount={product.reviewCount}
+          />
+        </div>
       </section>
 
       {related.length > 0 && <section className="mt-14"><SectionHeader title="تجهیزات مکمل و مرتبط" description="محصولاتی که با این انتخاب بهتر کار می‌کنند." /><ProductGrid products={related} /></section>}
@@ -560,6 +637,63 @@ export function ProductDetailsClient({
           ))}
         </div>
       </section>
+
+      {/* Desktop Sticky Buy Bar — glides in once the main buy-box scrolls past the viewport */}
+      <div
+        aria-hidden={!showDesktopSticky}
+        className={cn(
+          'fixed inset-x-0 bottom-0 z-30 hidden border-t border-border/80 bg-background/95 shadow-panel backdrop-blur-xl transition-[transform,opacity] duration-300 lg:block',
+          showDesktopSticky ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-full opacity-0'
+        )}
+      >
+        <div className="container-custom flex items-center justify-between gap-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-border bg-white">
+              <Image
+                src={color?.image || product.images[0] || '/images/placeholder-product.webp'}
+                alt=""
+                fill
+                sizes="48px"
+                onError={handleImageError}
+                className="object-contain p-1"
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-black text-foreground">{product.name}</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {[color?.name, warranty?.title, product.stock > 0 ? 'آماده ارسال' : 'ناموجود'].filter(Boolean).join(' · ')}
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <PriceTag
+              price={unitPrice * quantity}
+              originalPrice={originalPrice ? originalPrice * quantity : undefined}
+              size="sm"
+              showDiscount={false}
+            />
+            {product.stock > 0 ? (
+              <Button tabIndex={showDesktopSticky ? 0 : -1} className="volt-sheen min-h-11 gap-2 px-5 font-black" onClick={add}>
+                <ShoppingBag className="size-4" aria-hidden="true" />
+                افزودن به سبد خرید
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                tabIndex={showDesktopSticky ? 0 : -1}
+                className="min-h-11 gap-2 px-5"
+                onClick={() => {
+                  document.getElementById('stock-alert-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  window.setTimeout(() => alertInputRef.current?.focus(), 350);
+                }}
+              >
+                <BellRing className="size-4" aria-hidden="true" />
+                موجود شد خبرم کن
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
 
       <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex items-center gap-2 rounded-2xl border border-border/80 bg-background/95 px-3 py-2.5 shadow-panel backdrop-blur-xl lg:hidden">
         <PriceTag

@@ -32,8 +32,12 @@ export interface ProductCardProps {
 export const ProductCard = React.memo(function ProductCard({ product, priority = false, deferred = false, layout = 'grid', onQuickView, className }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
+  const openCart = useCartStore((state) => state.openCart);
   const inCartQty = useCartStore(
     (state) => state.items.find((item) => item.product.id === product.id && !item.selection)?.quantity ?? 0
+  );
+  const totalInCartQty = useCartStore(
+    (state) => state.items.filter((item) => item.product.id === product.id).reduce((sum, item) => sum + item.quantity, 0)
   );
   const wished = useWishlistStore((state) => state.ids.includes(product.id));
   const toggleWishlist = useWishlistStore((state) => state.toggle);
@@ -41,6 +45,7 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
   const toggleCompare = useCompareStore((state) => state.toggle);
   const flyToCart = useFlyToCart();
   const imgBoxRef = React.useRef<HTMLDivElement>(null);
+  const [hoverMounted, setHoverMounted] = React.useState(false);
   const media = PRODUCT_MEDIA[product.id as keyof typeof PRODUCT_MEDIA];
   const percent = discountPercent(product);
   const image = product.images[0] ?? media?.src ?? '/images/placeholder-product.webp';
@@ -61,14 +66,22 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
       price: effectivePrice(product) * 10,
       quantity: 1,
     });
-    toast.success('به سبد خرید اضافه شد', { description: product.name });
+    toast.success('به سبد خرید اضافه شد', {
+      description: product.name,
+      action: { label: 'مشاهده سبد', onClick: () => openCart() },
+    });
   };
 
   return (
     <article
+      onPointerEnter={(event) => {
+        if (secondaryImage && event.pointerType === 'mouse' && !hoverMounted) {
+          setHoverMounted(true);
+        }
+      }}
       className={cn(
         'group relative flex h-full w-full flex-col overflow-hidden rounded-3xl border border-border/80 bg-card transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1.5 hover:border-secondary/55 hover:shadow-luxury',
-        layout === 'list' && 'sm:grid sm:grid-cols-[240px_1fr]',
+        layout === 'list' && 'grid grid-cols-[128px_1fr] sm:grid-cols-[240px_1fr]',
         className
       )}
       style={deferred ? { contentVisibility: 'auto', containIntrinsicSize: 'auto 680px' } : undefined}
@@ -93,14 +106,14 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
               secondaryImage ? 'group-hover:scale-95 group-hover:opacity-0' : 'group-hover:scale-[1.05]'
             )}
           />
-          {secondaryImage && (
+          {secondaryImage && hoverMounted && (
             <Image
               src={secondaryImage}
               alt=""
               aria-hidden="true"
               fill
               loading="lazy"
-              sizes={layout === 'list' ? '(max-width: 639px) calc(100vw - 2rem), 240px' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1024px) 33vw, 25vw'}
+              sizes={layout === 'list' ? '(max-width: 639px) 128px, 240px' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1024px) 33vw, 25vw'}
               onError={handleImageError}
               className="object-contain p-1.5 opacity-0 scale-105 transition-[transform,opacity] duration-500 ease-out group-hover:scale-[1.02] group-hover:opacity-100"
             />
@@ -139,7 +152,12 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
             className="border border-black/10 bg-white/90 text-[#111315] shadow-xs backdrop-blur transition-transform duration-200 hover:scale-105 hover:border-black/20 hover:bg-white active:scale-75"
             aria-label={wished ? `حذف ${product.name} از علاقه‌مندی‌ها` : `افزودن ${product.name} به علاقه‌مندی‌ها`}
             aria-pressed={wished}
-            onClick={() => toggleWishlist(product.id)}
+            onClick={() => {
+              toggleWishlist(product.id);
+              toast(wished ? 'از علاقه‌مندی‌ها حذف شد' : 'به علاقه‌مندی‌ها اضافه شد', {
+                description: product.name,
+              });
+            }}
           >
             <Heart className={cn('size-4 transition-transform duration-200', wished && 'scale-110 fill-accent text-accent')} aria-hidden="true" />
           </Button>
@@ -156,6 +174,10 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
               const selected = toggleCompare(product.id);
               if (!selected && !compared && useCompareStore.getState().ids.length >= COMPARE_LIMIT) {
                 toast.error('امکان مقایسه هم‌زمان بیش از ۴ محصول نیست');
+              } else {
+                toast(selected ? 'به لیست مقایسه اضافه شد' : 'از لیست مقایسه حذف شد', {
+                  description: product.name,
+                });
               }
             }}
           >
@@ -224,7 +246,16 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
           ) : (
             <Button className="volt-sheen min-h-12 flex-1" size="sm" disabled={product.stock === 0} onClick={add}>
               <ShoppingBag className="size-4" aria-hidden="true" />
-              {product.stock === 0 ? 'ناموجود' : <><span className="sm:hidden">افزودن به سبد</span><span className="hidden sm:inline">افزودن</span></>}
+              {product.stock === 0 ? (
+                'ناموجود'
+              ) : totalInCartQty > 0 ? (
+                <span>{toPersianDigits(totalInCartQty)} در سبد · افزودن</span>
+              ) : (
+                <>
+                  <span className="sm:hidden">افزودن به سبد</span>
+                  <span className="hidden sm:inline">افزودن</span>
+                </>
+              )}
             </Button>
           )}
           {onQuickView && <Button size="icon" variant="outline" aria-label={`مشاهده سریع ${product.name}`} onClick={() => onQuickView(product)}><Eye className="size-4" aria-hidden="true" /></Button>}

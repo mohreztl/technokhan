@@ -1,22 +1,14 @@
 import { categoryForRawName, effectivePrice, type Product } from '@technokhan/shared';
 import { getAllProducts } from '@/lib/data/repository';
 import { siteUrl } from '@/lib/site';
+import { escapeXml } from '@/lib/xml';
 
 /**
- * Torob (ترب) product feed — registered in the Torob seller panel.
+ * Torob (ترب) XML product feed (`/torob.xml`) — complemented by Torob Product API v3 (`/api/torob/products`).
  * Prices (Toman) and stock sync automatically from Sepidar.
  */
 
 export const dynamic = 'force-dynamic';
-
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
 
 function toTorobXml(products: Product[], base: string): string {
   const items = products
@@ -26,22 +18,34 @@ function toTorobXml(products: Product[], base: string): string {
       const price = Math.round(effectivePrice(p));
       const listPrice = Math.round(p.price);
       const oldPrice = price < listPrice ? listPrice : null;
-      const image = p.images[0]?.trim() ?? '';
-      const absoluteImage = image ? (image.startsWith('http') ? image : `${base}${image}`) : '';
+      const absImage = (img: string) => (img.startsWith('http') ? img : `${base}${img}`);
+      const images = p.images.map((img) => img.trim()).filter(Boolean).map(absImage);
       const categoryLabel = categoryForRawName(p.category)?.name ?? p.category;
       const url = `${base}/product/${encodeURIComponent(p.slug ?? p.id)}`;
+      const guarantee = p.warranties?.[0]?.title?.trim() || 'تضمین اصالت و سلامت فیزیکی کالا';
 
       return [
         '  <product>',
         `    <product_id>${escapeXml(p.sku ?? p.id)}</product_id>`,
+        `    <page_unique>${escapeXml(p.sku ?? p.id)}</page_unique>`,
         `    <title>${escapeXml(p.name)}</title>`,
+        `    <category_name>${escapeXml(categoryLabel)}</category_name>`,
         `    <category>${escapeXml(categoryLabel)}</category>`,
+        `    <current_price>${price}</current_price>`,
         `    <price>${price}</price>`,
         ...(oldPrice ? [`    <old_price>${oldPrice}</old_price>`] : []),
         `    <availability>${p.stock > 0 ? 'instock' : 'outofstock'}</availability>`,
         ...(p.brand ? [`    <brand>${escapeXml(p.brand)}</brand>`] : []),
-        '    <guarantee>تضمین اصالت و سلامت فیزیکی کالا</guarantee>',
-        ...(absoluteImage ? [`    <image_link>${escapeXml(absoluteImage)}</image_link>`] : []),
+        `    <guarantee>${escapeXml(guarantee)}</guarantee>`,
+        ...(images[0] ? [`    <image_link>${escapeXml(images[0])}</image_link>`] : []),
+        ...(images.length > 1
+          ? [
+              '    <image_links>',
+              ...images.slice(0, 6).map((img) => `      <image>${escapeXml(img)}</image>`),
+              '    </image_links>',
+            ]
+          : []),
+        `    <page_url>${escapeXml(url)}</page_url>`,
         `    <url>${escapeXml(url)}</url>`,
         '  </product>',
       ].join('\n');

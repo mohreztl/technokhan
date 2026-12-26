@@ -17,6 +17,7 @@ import { BentoCategories } from './bento-categories';
 import { FlashDeals } from './flash-deals';
 import { GadgetFinder } from './gadget-finder';
 import { HomeConversionCta } from './home-conversion-cta';
+import { HomeRecentlyViewed } from './home-recently-viewed';
 import { SectionHeader } from '@/components/storefront/section-header';
 import { ArticleCard } from '@/components/blog/article-card';
 import { Reveal, SpecTicker, SpotlightSurface } from '@/components/creative';
@@ -35,6 +36,7 @@ const MARQUEE_SPECS = [
 export interface HomePageProps {
   products: Product[];
   inStockProducts?: Product[];
+  inStockTotal?: number;
   newestProducts?: Product[];
   articles: Article[];
   brands?: StoreBrandInfo[];
@@ -45,6 +47,7 @@ export interface HomePageProps {
 export function HomePage({
   products,
   inStockProducts,
+  inStockTotal,
   newestProducts,
   articles,
   brands,
@@ -196,7 +199,9 @@ export function HomePage({
         <GadgetFinder products={spotlightSource} />
       </section>
 
-      <HomeConversionCta inStockCount={inStockProducts?.length} />
+      <HomeRecentlyViewed />
+
+      <HomeConversionCta inStockCount={inStockTotal ?? inStockProducts?.length} />
 
       <section className="deferred-section container-custom py-10">
         <SectionHeader

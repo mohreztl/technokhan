@@ -2,9 +2,10 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { seoRedirectSchema } from '@technokhan/shared';
 import { prisma } from '../lib/prisma';
-import { badRequest, notFound } from '../lib/errors';
+import { badRequest, conflict, notFound } from '../lib/errors';
 import { apiResponse, parse } from '../lib/validation';
 import { idParamSchema, pageQuery } from '../schemas';
+import { withSeoPipelineLock } from '../services/seo/scheduler';
 import {
   enrichSingleProductById,
   getSeoHealthSummary,
@@ -63,21 +64,24 @@ export const adminSeoRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post('/run', async (request, reply) => {
     const { jobType, includeOutOfStockDrafts } = parse(runPipelineBodySchema, request.body);
-    switch (jobType) {
-      case 'full_pipeline':
-        return apiResponse.success(reply, await runFullSeoPipeline('manual'));
-      case 'product_enrichment':
-        return apiResponse.success(
-          reply,
-          await runProductEnrichmentJob('manual', { includeOutOfStockDrafts })
-        );
-      case 'content_generation':
-        return apiResponse.success(reply, await runContentGenerationJob('manual'));
-      case 'redirect_sync':
-        return apiResponse.success(reply, await runRedirectSyncJob('manual'));
-      case 'indexnow_push':
-        return apiResponse.success(reply, await runIndexNowPushJob('manual'));
+    const result = await withSeoPipelineLock(async () => {
+      switch (jobType) {
+        case 'full_pipeline':
+          return runFullSeoPipeline('manual');
+        case 'product_enrichment':
+          return runProductEnrichmentJob('manual', { includeOutOfStockDrafts });
+        case 'content_generation':
+          return runContentGenerationJob('manual');
+        case 'redirect_sync':
+          return runRedirectSyncJob('manual');
+        case 'indexnow_push':
+          return runIndexNowPushJob('manual');
+      }
+    });
+    if (result === null) {
+      throw conflict('یک فرآیند سئو در حال اجرا است؛ لطفاً چند لحظه بعد دوباره تلاش کنید');
     }
+    return apiResponse.success(reply, result);
   });
 
   fastify.get('/runs', async (_request, reply) => {

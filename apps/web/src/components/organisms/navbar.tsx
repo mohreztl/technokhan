@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { BrandLogo } from '@/components/ui/brand-logo';
 import { ThemeSwitcher } from '@/components/ui/theme-switcher';
 import { InstallAppButton } from '@/components/pwa/install-app-button';
+import { NotificationBell } from '@/components/organisms/notification-center';
 import { CART_BUMP_EVENT } from '@/components/creative/fly-to-cart';
 import { cn } from '@/lib/utils';
 
@@ -47,10 +48,19 @@ export function Navbar() {
   const compareCount = useCompareStore((state) => state.ids.length);
   const setSearchOpen = useUIStore((state) => state.setSearchOpen);
 
-  // Close the desktop mega-menu whenever the route changes so it never stays stuck open.
+  // Close the desktop mega-menu whenever the route changes or Escape is pressed.
   React.useEffect(() => {
     setMegaOpen(false);
   }, [pathname]);
+
+  React.useEffect(() => {
+    if (!megaOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMegaOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [megaOpen]);
 
   // Subtle depth elevation and Volt bottom hairline once the user scrolls past the fold top.
   React.useEffect(() => {
@@ -230,6 +240,7 @@ export function Navbar() {
           </Link>
           <Link
             href="/compare"
+            rel="nofollow"
             aria-current={pathname.startsWith('/compare') ? 'page' : undefined}
             className={navLinkClass(pathname.startsWith('/compare'))}
           >
@@ -275,13 +286,14 @@ export function Navbar() {
           </Button>
           <span className="hidden sm:inline-flex"><ThemeSwitcher /></span>
           <InstallAppButton />
+          <NotificationBell className="hidden sm:inline-flex" />
           <Button asChild size="icon" variant="ghost" className="hidden sm:inline-flex">
-            <Link href="/profile" aria-label="پنل کاربری">
+            <Link href="/profile" rel="nofollow" aria-label="پنل کاربری">
               <UserRound className="size-5" aria-hidden="true" />
             </Link>
           </Button>
           <Button asChild size="icon" variant="ghost" className="relative hidden sm:inline-flex">
-            <Link href="/wishlist" aria-label={`علاقه‌مندی‌ها، ${toPersianDigits(wishlistCount)} مورد`}>
+            <Link href="/wishlist" rel="nofollow" aria-label={`علاقه‌مندی‌ها، ${toPersianDigits(wishlistCount)} مورد`}>
               <Heart className="size-5" aria-hidden="true" />
               {wishlistCount > 0 && (
                 <span className="absolute -top-1 -end-1 flex size-5 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground tabular-nums">

@@ -24,7 +24,6 @@
     radial-gradient(circle at 88% 68%, rgba(var(--hero-accent-rgb), 0.08), transparent 28%),
     linear-gradient(148deg, #171d1e 0%, #090b0c 52%, #0f1414 100%);
   color: #f3f5ee;
-  transition: background 600ms ease;
 }
 
 .hero > * {
@@ -115,13 +114,11 @@
 @keyframes heroSpecReveal {
   from {
     opacity: 0;
-    filter: blur(8px);
-    letter-spacing: 0.22em;
+    transform: translate3d(calc(-50% + var(--px, 0) * 32px), calc(-50% + 14px), 0) scale(0.96);
   }
   to {
     opacity: 1;
-    filter: blur(0);
-    letter-spacing: 0.12em;
+    transform: translate3d(calc(-50% + var(--px, 0) * 32px), calc(-50% + var(--py, 0) * 14px), 0) scale(1);
   }
 }
 
@@ -357,21 +354,23 @@
   top: 46px;
 }
 
-/* Traveling luminous energy pulse gliding along the top studio rail */
+/* Traveling luminous energy pulse gliding along the top studio rail (GPU-composited) */
 .railBeam {
   position: absolute;
   inset-block: -1px;
+  left: 0;
   width: 24%;
   background: linear-gradient(90deg, transparent, #ffffff, var(--hero-accent), transparent);
   filter: blur(0.5px);
   animation: railSweep 4.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
 }
 
 @keyframes railSweep {
-  0% { left: -26%; opacity: 0; }
+  0% { transform: translate3d(-120%, 0, 0); opacity: 0; }
   12% { opacity: 1; }
   88% { opacity: 1; }
-  100% { left: 102%; opacity: 0; }
+  100% { transform: translate3d(440%, 0, 0); opacity: 0; }
 }
 
 .railBottom {

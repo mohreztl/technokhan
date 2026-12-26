@@ -110,7 +110,7 @@ export function UserDetailSheet({ user, open, onOpenChange }: UserDetailSheetPro
 
           <section>
             <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-foreground">
-              <ShoppingBag className="h-4 w-4 text-secondary-800 dark:text-secondary-300" aria-hidden="true" />
+              <ShoppingBag className="h-4 w-4 text-secondary" aria-hidden="true" />
               سفارش‌ها
             </h3>
             {isLoading && !data ? (

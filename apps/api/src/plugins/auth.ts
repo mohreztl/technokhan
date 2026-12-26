@@ -8,10 +8,12 @@ interface CachedAccountState {
   role: JWTPayload['role'];
   isActive: boolean;
   phoneNumber: string;
+  tokenVersion: number;
   expiresAt: number;
 }
 
 const AUTH_STATE_TTL_MS = 15_000;
+const MAX_AUTH_CACHE_ENTRIES = 2_000;
 const accountCache = new Map<string, CachedAccountState>();
 
 export function invalidateAuthUserCache(userId?: string): void {
@@ -19,14 +21,35 @@ export function invalidateAuthUserCache(userId?: string): void {
   else accountCache.clear();
 }
 
+function setBoundedAccountCache(userId: string, state: CachedAccountState): void {
+  accountCache.delete(userId);
+  if (accountCache.size >= MAX_AUTH_CACHE_ENTRIES) {
+    // Evict expired entries first, then oldest entry (LRU)
+    const now = Date.now();
+    for (const [key, entry] of accountCache) {
+      if (entry.expiresAt <= now) accountCache.delete(key);
+      if (accountCache.size < MAX_AUTH_CACHE_ENTRIES) break;
+    }
+    if (accountCache.size >= MAX_AUTH_CACHE_ENTRIES) {
+      const oldest = accountCache.keys().next().value;
+      if (oldest !== undefined) accountCache.delete(oldest);
+    }
+  }
+  accountCache.set(userId, state);
+}
+
 async function resolveLiveAccount(userId: string): Promise<CachedAccountState | null> {
   const now = Date.now();
   const hit = accountCache.get(userId);
-  if (hit && hit.expiresAt > now) return hit;
+  if (hit && hit.expiresAt > now) {
+    accountCache.delete(userId);
+    accountCache.set(userId, hit);
+    return hit;
+  }
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true, isActive: true, phoneNumber: true },
+    select: { role: true, isActive: true, phoneNumber: true, tokenVersion: true },
   });
   if (!user) {
     accountCache.delete(userId);
@@ -36,16 +59,17 @@ async function resolveLiveAccount(userId: string): Promise<CachedAccountState | 
     role: user.role,
     isActive: user.isActive,
     phoneNumber: user.phoneNumber,
+    tokenVersion: user.tokenVersion,
     expiresAt: now + AUTH_STATE_TTL_MS,
   };
-  accountCache.set(userId, state);
+  setBoundedAccountCache(userId, state);
   return state;
 }
 
 /**
  * Authentication plugin: `authenticate` and `requireAdmin` preHandlers.
- * Verifies the JWT signature/expiry AND checks live DB `isActive` and `role`
- * (briefly cached) so suspended users or demoted admins lose access immediately.
+ * Verifies JWT signature/expiry AND checks live DB `isActive`, `role`, and `tokenVersion`
+ * (briefly cached with bounded LRU) so logged-out, suspended, or demoted accounts lose access immediately.
  */
 async function authPlugin(fastify: FastifyInstance) {
   async function verify(request: FastifyRequest): Promise<JWTPayload> {
@@ -67,11 +91,21 @@ async function authPlugin(fastify: FastifyInstance) {
     const live = await resolveLiveAccount(decoded.id);
     if (!live) throw unauthorized('نشست نامعتبر است. لطفاً دوباره وارد شوید');
     if (!live.isActive) throw forbidden('حساب کاربری شما غیرفعال شده است');
+    if (decoded.tv !== undefined && decoded.tv !== live.tokenVersion) {
+      throw unauthorized('نشست شما لغو شده است. لطفاً دوباره وارد شوید');
+    }
+    // Reject legacy pre-revocation tokens once a user has explicitly logged out / bumped tokenVersion > 0
+    if (decoded.tv === undefined && live.tokenVersion > 0) {
+      throw unauthorized('نشست شما منقضی یا لغو شده است. لطفاً دوباره وارد شوید');
+    }
 
     return {
       id: decoded.id,
       phoneNumber: live.phoneNumber,
       role: live.role,
+      tv: live.tokenVersion,
+      iat: decoded.iat,
+      exp: decoded.exp,
     };
   }
 

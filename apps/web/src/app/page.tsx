@@ -8,14 +8,15 @@ import {
   toCardProduct,
 } from '@/lib/data/repository';
 import { JsonLd, localBusinessJsonLd } from '@/lib/seo';
+import { absoluteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: {
     absolute: 'تکنو خان | خرید لوازم جانبی موبایل و گجت اورجینال',
   },
   description:
-    'خرید اینترنتی لوازم جانبی موبایل، شارژر فست‌شارژ، کابل تایپ‌سی، ایرپاد، پاوربانک و گجت اورجینال با قیمت روز و ضمانت سلامت از تکنو خان.',
-  alternates: { canonical: '/' },
+    'خرید اینترنتی لوازم جانبی موبایل، شارژر فست‌شارژ، کابل تایپ‌سی، ایرپاد و پاوربانک اورجینال با قیمت روز از تکنو خان.',
+  alternates: { canonical: absoluteUrl('/') },
   openGraph: {
     title: 'تکنو خان | خرید لوازم جانبی موبایل و گجت اورجینال',
     description:
@@ -52,6 +53,7 @@ export default async function Page() {
       <HomePage
         products={combined.map(toCardProduct)}
         inStockProducts={inStockResult.data.items.map(toCardProduct)}
+        inStockTotal={inStockResult.data.pagination?.total}
         newestProducts={newestResult.data.items.map(toCardProduct)}
         articles={articles}
         brands={brands}

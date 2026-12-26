@@ -3,8 +3,9 @@
 import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useQueries } from '@tanstack/react-query';
-import { Check, GitCompareArrows, ShoppingBag, Trash2, X } from 'lucide-react';
+import { Check, GitCompareArrows, Share2, ShoppingBag, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   effectivePrice,
@@ -27,11 +28,30 @@ import { cn } from '@/lib/utils';
 
 /** Side-by-side comparison of up to four live catalog products with spec diffing and direct Add-to-Cart. */
 export function CompareClient() {
+  const searchParams = useSearchParams();
   const compare = useCompare();
   const hydrated = useHydrated(useCompareStore);
   const addItem = useCartStore((state) => state.addItem);
   const openCart = useCartStore((state) => state.openCart);
   const [onlyDifferences, setOnlyDifferences] = React.useState(false);
+
+  // Hydrate shareable `/compare?ids=slug1,slug2` URLs into the compare list once
+  const sharedParam = searchParams.get('ids');
+  const hydratedShareRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!hydrated || !sharedParam || hydratedShareRef.current === sharedParam) return;
+    hydratedShareRef.current = sharedParam;
+    const incoming = sharedParam
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 4);
+    for (const id of incoming) {
+      if (!useCompareStore.getState().ids.includes(id)) {
+        useCompareStore.getState().add(id);
+      }
+    }
+  }, [hydrated, sharedParam]);
 
   const queries = useQueries({
     queries: compare.ids.map((id) => ({
@@ -48,11 +68,38 @@ export function CompareClient() {
     })),
   });
 
+  // Automatically prune deleted/stale product IDs so Navbar never shows a phantom compare badge
+  React.useEffect(() => {
+    if (!hydrated || compare.ids.length === 0) return;
+    queries.forEach((q, idx) => {
+      const id = compare.ids[idx];
+      if (id && q.isFetched && !q.isFetching && q.data === null) {
+        useCompareStore.getState().remove(id);
+      }
+    });
+  }, [hydrated, compare.ids, queries]);
+
   const isLoading = !hydrated || queries.some((q) => q.isLoading);
   const products = React.useMemo(
     () => queries.map((q) => q.data).filter((p): p is Product => Boolean(p)),
     [queries]
   );
+
+  const shareComparison = async () => {
+    if (typeof window === 'undefined' || products.length === 0) return;
+    const idsParam = products.map((p) => p.slug ?? p.id).join(',');
+    const shareUrl = `${window.location.origin}/compare?ids=${encodeURIComponent(idsParam)}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'مقایسه محصولات تکنو خان', url: shareUrl });
+        return;
+      }
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success('لینک مقایسه کپی شد', { description: 'می‌توانید این جدول مقایسه را برای دوستانتان ارسال کنید.' });
+    } catch {
+      /* user cancelled share */
+    }
+  };
 
   const allSpecLabels = React.useMemo(
     () => [
@@ -131,6 +178,9 @@ export function CompareClient() {
               />
             </div>
           )}
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => void shareComparison()}>
+            <Share2 className="size-4" aria-hidden="true" /> اشتراک مقایسه
+          </Button>
           <Button variant="ghost" onClick={compare.clear}>
             <Trash2 className="size-4" aria-hidden="true" /> پاک کردن همه
           </Button>

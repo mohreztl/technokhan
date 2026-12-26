@@ -5,9 +5,9 @@ import { breadcrumbJsonLd, JsonLd } from '@/lib/seo';
 import { absoluteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'مجله تخصصی و راهنمای خرید گجت و لوازم جانبی موبایل',
+  title: 'مجله تخصصی و راهنمای خرید گجت و لوازم جانبی',
   description:
-    'مقالات تخصصی، مقایسه فنی و راهنمای خرید شارژر دیواری فست‌شارژ، کابل شارژ، ایرپاد، هدفون، پاوربانک، ساعت هوشمند و فلش مموری در مجله تکنو خان.',
+    'مقالات تخصصی، مقایسه فنی و راهنمای خرید شارژر فست‌شارژ، کابل، ایرپاد، پاوربانک و ساعت هوشمند در مجله تکنو خان.',
   alternates: {
     canonical: '/blog',
     types: { 'application/rss+xml': '/blog/rss.xml' },
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'مجله تکنو خان | راهنمای خرید گجت',
-    description: 'بررسی فنی، مقایسه مدل‌ها و راهنمای انتخاب تجهیزات دیجیتال.',
+    description: 'بررسی فنی، مقایسه مدل‌ها و راهنمای انتخاب هوشمندانه تجهیزات دیجیتال.',
   },
 };
 
@@ -36,8 +36,12 @@ export default async function BlogPage() {
     blogPost: articles.slice(0, 30).map((article) => ({
       '@type': 'BlogPosting',
       headline: article.title,
+      description: article.seoDescription ?? article.excerpt,
+      image: article.cover ? absoluteUrl(article.cover) : absoluteUrl('/images/blog/gan-guide.webp'),
       url: absoluteUrl(`/blog/${article.slug}`),
       datePublished: article.publishedAt,
+      dateModified: article.updatedAt ?? article.publishedAt,
+      author: { '@type': 'Organization', name: article.author?.name || 'تحریریه تکنو خان' },
     })),
   };
 

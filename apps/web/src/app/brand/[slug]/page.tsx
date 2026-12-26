@@ -12,7 +12,8 @@ import {
   toCardProduct,
 } from '@/lib/data/repository';
 import { parseShopQuery, shopQueryToSearchParams, type ShopSearchParams } from '@/lib/shop-query';
-import { JsonLd, brandPageJsonLd } from '@/lib/seo';
+import { JsonLd, brandPageJsonLd, resolveCatalogIndexation } from '@/lib/seo';
+import { safeDecodeURIComponent } from '@/lib/site';
 import {
   buildBrandFaqItems,
   clampMetaDescription,
@@ -30,48 +31,52 @@ export function generateStaticParams() {
   return STORE_BRANDS.map((brand) => ({ slug: brand.id }));
 }
 
-/** Brand-specific metadata with query-param noindex guard. */
+/** Brand-specific metadata indexing pure pagination while keeping faceted filters noindex. */
 export async function generateMetadata({ params, searchParams }: BrandPageProps): Promise<Metadata> {
   const [{ slug }, rawQuery] = await Promise.all([params, searchParams]);
-  const index = shopQueryToSearchParams(parseShopQuery(rawQuery)) === '';
+  const decoded = safeDecodeURIComponent(slug);
+  if (!decoded) return { title: 'برند پیدا نشد' };
+
+  const brand = findStoreBrand(decoded);
+  const basePath = brand ? `/brand/${brand.id}` : `/brand/${encodeURIComponent(decoded.toLowerCase())}`;
+  const { index, canonical, page } = resolveCatalogIndexation(rawQuery, basePath);
+  const pageSuffix = page > 1 ? ` — صفحه ${toPersianDigits(page)}` : '';
   const robots = {
     index,
     follow: true,
     googleBot: { index, follow: true, 'max-video-preview': -1 as const, 'max-image-preview': 'large' as const, 'max-snippet': -1 as const },
   };
 
-  const brand = findStoreBrand(slug);
   if (!brand) {
-    const name = decodeURIComponent(slug);
-    const { data } = await getProducts({ brands: [name], limit: 1 });
+    const { data } = await getProducts({ brands: [decoded], limit: 1 });
     if (!data.pagination?.total) return { title: 'برند پیدا نشد' };
     const description = clampMetaDescription(
-      `خرید محصولات ${name} اورجینال از تکنو خان با ضمانت اصالت کالا، قیمت روز و ارسال سریع.`,
-      136
+      `خرید محصولات ${decoded} اورجینال از تکنو خان با تضمین اصالت، قیمت روز و ارسال سریع.`,
+      122
     );
     return {
-      title: clampMetaTitle(`خرید محصولات ${name} | لیست قیمت روز`, 46),
+      title: clampMetaTitle(`خرید محصولات ${decoded}${pageSuffix} | قیمت روز`, 46),
       description,
-      alternates: { canonical: `/brand/${encodeURIComponent(name.toLowerCase())}` },
+      alternates: { canonical },
       robots,
-      openGraph: { title: `خرید محصولات ${name} | تکنو خان`, description, url: `/brand/${encodeURIComponent(name.toLowerCase())}` },
+      openGraph: { title: `خرید محصولات ${decoded} | تکنو خان`, description, url: canonical },
     };
   }
   const description = clampMetaDescription(
-    `لیست قیمت روز و خرید محصولات ${brand.nameFa} (${brand.name}) اورجینال با تضمین سلامت کالا و ارسال سریع از تکنو خان.`,
-    136
+    `لیست قیمت روز و خرید محصولات ${brand.nameFa} (${brand.name}) اورجینال با تضمین سلامت از تکنو خان.`,
+    122
   );
-  const title = clampMetaTitle(`خرید محصولات ${brand.nameFa} (${brand.name}) | قیمت روز`, 46);
+  const title = clampMetaTitle(`خرید محصولات ${brand.nameFa} (${brand.name})${pageSuffix}`, 46);
   return {
     title,
     description,
     keywords: [`خرید ${brand.nameFa}`, `محصولات ${brand.name}`, `نمایندگی ${brand.nameFa}`, 'تکنو خان'],
-    alternates: { canonical: `/brand/${brand.id}` },
+    alternates: { canonical },
     robots,
     openGraph: {
       title: `خرید محصولات ${brand.nameFa} | تکنو خان`,
       description,
-      url: `/brand/${brand.id}`,
+      url: canonical,
       images: brand.logo
         ? [{ url: brand.logo, width: 600, height: 360, alt: `لوگوی برند ${brand.nameFa} (${brand.name})` }]
         : undefined,
@@ -88,7 +93,8 @@ export async function generateMetadata({ params, searchParams }: BrandPageProps)
 /** Dedicated brand page: the full shop engine locked onto one brand + category/peer-brand links + visible FAQ schema. */
 export default async function BrandPage({ params, searchParams }: BrandPageProps) {
   const [{ slug }, rawQuery] = await Promise.all([params, searchParams]);
-  const decoded = decodeURIComponent(slug);
+  const decoded = safeDecodeURIComponent(slug);
+  if (!decoded) notFound();
   const brand = findStoreBrand(decoded);
 
   if (brand && decoded !== brand.id) {
@@ -99,6 +105,7 @@ export default async function BrandPage({ params, searchParams }: BrandPageProps
   const isCanonicalUnfiltered = shopQueryToSearchParams(parsedQuery) === '';
   const brandName = brand?.name ?? decoded;
   const canonicalBrandId = brand?.id ?? decoded.toLowerCase();
+  const { canonical } = resolveCatalogIndexation(rawQuery, `/brand/${encodeURIComponent(canonicalBrandId)}`);
   const query = { ...parsedQuery, brands: [brandName] };
   const [products, categories, brands, relatedArticles] = await Promise.all([
     getProducts(query),
@@ -278,7 +285,8 @@ export default async function BrandPage({ params, searchParams }: BrandPageProps
             description: brandDescription,
           },
           products.data.items,
-          faqItems
+          faqItems,
+          canonical
         )}
       />
     </>

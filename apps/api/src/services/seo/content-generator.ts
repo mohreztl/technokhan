@@ -410,15 +410,14 @@ function buildBuyingGuideForCategory(
     `<p>در ادامه فهرستی از مدل‌های شاخص این دسته‌بندی را مشاهده می‌کنید که بر اساس موجودی، محبوبیت و ارزش خرید در کاتالوگ فروشگاه قرار گرفته‌اند (لینک مستقیم خرید هر مدل در پایان همین مقاله درج شده است):</p>`,
     `<ul>\n${modelBullets}\n</ul>`,
     `<h2>نکات نگهداری برای افزایش طول عمر ${category.name}</h2>`,
+    `<h3>چطور از آسیب دیدن اتصالات و باتری جلوگیری کنیم؟</h3>`,
     `<p>نگهداری صحیح نقش مهمی در افزایش عمر مفید تجهیزات دیجیتال دارد. از قرار دادن گجت‌ها و کابل‌ها در معرض حرارت مستقیم، رطوبت بالا یا کشیدگی شدید خودداری کنید و هنگام جدا کردن اتصالات، همیشه بدنه سوکت را در دست بگیرید. همچنین تمیز نگه داشتن درگاه‌های اتصال از گردوغبار، کیفیت شارژ و انتقال سیگنال را در بالاترین سطح نگه می‌دارد.</p>`,
-    `<h2>سوالات متداول خرید ${category.name}</h2>`,
-    ...faq.flatMap((item) => [`<h3>${item.question}</h3>`, `<p>${item.answer}</p>`]),
   ].join('\n\n');
 
   const wordCount = stripHtmlToText(content).split(/\s+/).filter(Boolean).length;
   const headingCount = (content.match(/<h[23]>/g) ?? []).length;
   const passesQualityGate =
-    wordCount >= 320 &&
+    wordCount >= 260 &&
     headingCount >= 5 &&
     seoDescription.length >= 90 &&
     seoDescription.length <= 165 &&

@@ -64,14 +64,15 @@ export const passwordSchema = z
   .max(72, 'رمز عبور نمی‌تواند بیشتر از ۷۲ کاراکتر باشد');
 
 export const loginPasswordSchema = z.object({
-  username: z.string().trim().min(1, 'نام کاربری را وارد کنید'),
-  password: z.string().min(1, 'رمز عبور را وارد کنید'),
+  username: z.string().trim().min(1, 'نام کاربری را وارد کنید').max(64, 'نام کاربری بیش از حد طولانی است'),
+  password: z.string().min(1, 'رمز عبور را وارد کنید').max(128, 'رمز عبور بیش از حد طولانی است'),
 });
 
 export const registerSchema = z.object({
   username: usernameSchema,
   password: passwordSchema,
   phoneNumber: phoneSchema,
+  code: otpCodeSchema,
   name: z.string().trim().min(2, 'نام باید حداقل ۲ حرف باشد').max(60).optional(),
 });
 
@@ -288,6 +289,30 @@ export const adminProductSchema = z.object({
   features: z.array(z.string()).default([]),
   specifications: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
   tags: z.array(z.string().trim().min(1)).default([]),
+  colors: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(40),
+        name: z.string().trim().min(1).max(40),
+        hex: z.string().trim().regex(/^#[0-9a-fA-F]{3,8}$/, 'کد رنگ نامعتبر است'),
+        image: imagePath.optional(),
+      })
+    )
+    .max(20)
+    .optional(),
+  warranties: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(40),
+        title: z.string().trim().min(1).max(100),
+        months: z.number().int().min(0).max(120),
+        priceDelta: z.number().min(0).max(500_000_000),
+      })
+    )
+    .max(10)
+    .optional(),
+  editorChoice: z.boolean().optional(),
+  dealEndsAt: z.string().datetime().optional().nullable().or(z.literal('').transform(() => null)),
 });
 
 export const adminProductUpdateSchema = partialWithoutDefaults(adminProductSchema);
@@ -310,7 +335,7 @@ export const adminArticleSchema = z.object({
   slug: articleSlug.optional(),
   title: z.string().trim().min(2, 'عنوان کوتاه است').max(200),
   excerpt: z.string().trim().max(500).optional(),
-  content: z.string().trim().min(10, 'متن مقاله کوتاه است'),
+  content: z.string().trim().min(10, 'متن مقاله کوتاه است').max(200_000, 'متن مقاله بیش از حد مجاز است'),
   category: z.string().trim().min(1).max(60).default('دانش فنی'),
   coverImage: imagePath.optional().nullable(),
   tags: z.array(z.string().trim().min(1)).default([]),

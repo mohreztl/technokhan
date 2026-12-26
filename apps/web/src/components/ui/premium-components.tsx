@@ -65,10 +65,10 @@ export function GoldBadge({
     <motion.span
       className={cn(
         'inline-flex items-center font-semibold rounded-full',
-        'bg-linear-to-r from-secondary-400 via-secondary-300 to-secondary-400',
-        'text-primary-900',
+        'bg-linear-to-r from-secondary via-secondary/85 to-secondary',
+        'text-secondary-foreground',
         'shadow-[0_2px_10px_rgba(194,178,128,0.4)]',
-        'border border-secondary-200/50',
+        'border border-secondary/50',
         sizes[size],
         className
       )}
@@ -102,18 +102,18 @@ export function PremiumButton({
 }) {
   const variants = {
     gold: cn(
-      'bg-linear-to-r from-secondary-500 via-secondary-400 to-secondary-500',
-      'text-primary-900 font-bold',
+      'bg-linear-to-r from-secondary via-secondary/85 to-secondary',
+      'text-secondary-foreground font-bold',
       'shadow-[0_4px_20px_rgba(194,178,128,0.4)]',
       'hover:shadow-[0_6px_30px_rgba(194,178,128,0.6)]',
-      'border border-secondary-300/50'
+      'border border-secondary/50'
     ),
     navy: cn(
-      'bg-linear-to-r from-primary-800 via-primary-700 to-primary-800',
-      'text-white font-bold',
+      'bg-linear-to-r from-primary via-primary/90 to-primary',
+      'text-primary-foreground font-bold',
       'shadow-[0_4px_20px_rgba(0,31,63,0.4)]',
       'hover:shadow-[0_6px_30px_rgba(0,31,63,0.6)]',
-      'border border-primary-600/50'
+      'border border-primary/50'
     ),
     glass: cn(
       'bg-white/10 backdrop-blur-md',

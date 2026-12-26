@@ -75,7 +75,7 @@ export const TOP_SEO_BRAND_IDS = [
 ] as const;
 
 /** Clamps a meta description on a clean word boundary without mid-word truncation (fits <920px Persian SERP). */
-export function clampMetaDescription(text: string, maxChars = 136): string {
+export function clampMetaDescription(text: string, maxChars = 122): string {
   const cleaned = text.replace(/\s+/g, ' ').trim();
   if (cleaned.length <= maxChars) return cleaned;
   const sliced = cleaned.slice(0, maxChars - 1);

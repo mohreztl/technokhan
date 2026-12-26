@@ -20,7 +20,7 @@ const FEATURES = [
 ];
 
 function safeRedirect(v: string | null): string {
-  if (!v || !v.startsWith('/') || v.startsWith('//')) return ROUTES.HOME;
+  if (!v || !v.startsWith('/') || v.startsWith('//') || v.includes('\\')) return ROUTES.HOME;
   return v;
 }
 
@@ -59,8 +59,8 @@ export function LoginClient() {
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
               باشگاه مشتریان {APP_NAME}
             </span>
-            <h2 className="mt-6 text-3xl font-black leading-tight xl:text-4xl">
-              گجت بعدی شما، <span className="text-gradient-luxury">با انتخابی دقیق‌تر</span>
+            <h2 className="mt-6 text-3xl font-black leading-tight text-white xl:text-4xl">
+              گجت بعدی شما، <span className="text-[#C8F45A]">با انتخابی دقیق‌تر</span>
             </h2>
             <p className="mt-4 max-w-sm leading-8 text-white/75">
               با یک شماره موبایل وارد شوید؛ بدون رمز عبور، بدون فرم طولانی.
@@ -75,7 +75,7 @@ export function LoginClient() {
                 transition={{ delay: 0.15 + i * 0.08 }}
                 className="flex items-center gap-3 text-sm"
               >
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-secondary ring-1 ring-white/10">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#C8F45A] ring-1 ring-white/10">
                   <Icon className="h-4 w-4" aria-hidden />
                 </span>
                 {text}

@@ -16,11 +16,13 @@ export const reviewSelect = {
 export const approvedReviews = {
   where: { isApproved: true },
   orderBy: { createdAt: 'desc' as const },
+  take: 50,
   select: reviewSelect,
 };
 
 export const productSummarySelect = {
   id: true,
+  slug: true,
   name: true,
   nameEn: true,
   images: true,

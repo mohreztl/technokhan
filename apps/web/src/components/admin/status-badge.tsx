@@ -29,11 +29,11 @@ const TONES = {
     dotClassName: 'bg-info',
   },
   navy: {
-    className: 'border-primary/30 bg-primary/10 text-primary dark:border-primary-200/30 dark:bg-primary-200/10 dark:text-primary-100',
-    dotClassName: 'bg-primary dark:bg-primary-200',
+    className: 'border-primary/30 bg-primary/10 text-primary dark:border-foreground/25 dark:bg-foreground/10 dark:text-foreground',
+    dotClassName: 'bg-primary dark:bg-foreground',
   },
   gold: {
-    className: 'border-secondary/50 bg-secondary/15 text-secondary-800 dark:text-secondary-300',
+    className: 'border-secondary/50 bg-secondary/15 text-secondary',
     dotClassName: 'bg-secondary',
   },
   success: {

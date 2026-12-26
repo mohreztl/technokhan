@@ -4,28 +4,32 @@ import {
   APP_NAME_EN,
   CONTACT,
   SHIPPING,
-  STORE_BRANDS,
   STORE_CATEGORIES,
 } from '@technokhan/shared';
-import { getArticles } from '@/lib/data/repository';
+import { getArticles, getStoreBrands } from '@/lib/data/repository';
 import { siteUrl } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * AI Search & Generative Engine Optimization (GEO) directory (`/llms.txt` per llmstxt.org).
- * Helps ChatGPT Search, Perplexity, Gemini, and Claude cite TechnoKhan categories, brands, and guides accurately.
+ * Uses live brands ordered by productCount so AI crawlers see active inventory accurately.
  */
 export async function GET() {
   const base = siteUrl();
-  const articles = await getArticles({ limit: 25 });
+  const [articles, liveBrands] = await Promise.all([getArticles({ limit: 25 }), getStoreBrands()]);
 
   const categoryLines = STORE_CATEGORIES.map(
     (c) => `- [خرید ${c.name}](${base}/category/${c.slug}): ${c.description}`
   ).join('\n');
 
-  const brandLines = STORE_BRANDS.slice(0, 24)
-    .map((b) => `- [${b.nameFa} (${b.name})](${base}/brand/${b.id}): لیست محصولات اورجینال برند ${b.nameFa} با ضمانت اصالت`)
+  const brandLines = liveBrands
+    .filter((b) => b.productCount > 0)
+    .slice(0, 24)
+    .map(
+      (b) =>
+        `- [${b.nameFa} (${b.name})](${base}/brand/${encodeURIComponent(b.id)}): ${b.productCount} محصول اورجینال برند ${b.nameFa} با ضمانت اصالت`
+    )
     .join('\n');
 
   const articleLines = articles
@@ -61,7 +65,8 @@ ${articleLines}
 ## نقشه‌های سایت و فیدهای زنده داده
 - [XML Sitemap](${base}/sitemap.xml)
 - [Google Merchant Feed](${base}/merchant-feed.xml)
-- [Torob Product Feed](${base}/torob.xml)
+- [Torob Product Feed XML](${base}/torob.xml)
+- [Torob Product API v3 JSON](${base}/api/torob/products)
 - [Emalls Product Feed](${base}/emalls.xml)
 - [Magazine RSS Feed](${base}/blog/rss.xml)
 `;

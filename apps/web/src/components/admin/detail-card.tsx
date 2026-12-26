@@ -19,7 +19,7 @@ export function DetailCard({ title, icon, action, className, contentClassName, c
       <header className="flex items-center justify-between gap-3 border-b border-border/60 bg-background-secondary/60 px-4 py-3">
         <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
           {icon && (
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-secondary/20 text-secondary-800 dark:text-secondary-300 [&_svg]:h-4 [&_svg]:w-4" aria-hidden="true">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-secondary/20 text-secondary [&_svg]:h-4 [&_svg]:w-4" aria-hidden="true">
               {icon}
             </span>
           )}

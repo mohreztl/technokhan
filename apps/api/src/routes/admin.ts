@@ -32,6 +32,7 @@ import {
 } from '../lib/catalog';
 import { getSettings, saveSettings } from '../lib/settings';
 import { invalidateArticleCache, invalidateCatalogCache } from '../lib/catalog-cache';
+import { invalidateAuthUserCache } from '../plugins/auth';
 import { IMAGE_MIME_TYPES, saveImage } from '../lib/uploads';
 import { sendStatusUpdate } from '../services/sms.service';
 import { notifyRestockedProducts } from '../services/stock-alerts';
@@ -65,6 +66,15 @@ function productData(input: Partial<ProductInput>) {
     features: input.features,
     tags: input.tags,
     specifications: toJson(input.specifications),
+    colors: toJson(input.colors),
+    warranties: toJson(input.warranties),
+    editorChoice: input.editorChoice,
+    dealEndsAt:
+      input.dealEndsAt === undefined
+        ? undefined
+        : input.dealEndsAt === null
+        ? null
+        : new Date(input.dealEndsAt),
   });
 }
 
@@ -214,7 +224,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
     const { id } = parse(idParamSchema, request.params);
     const product = await prisma.product.findUnique({
       where: { id },
-      include: { reviews: { orderBy: { createdAt: 'desc' } }, _count: { select: { orderItems: true } } },
+      include: { reviews: { orderBy: { createdAt: 'desc' }, take: 100 }, _count: { select: { orderItems: true } } },
     });
     if (!product) throw notFound('محصول یافت نشد');
     return apiResponse.success(reply, product);
@@ -270,7 +280,10 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
   // Image uploads (stored on the api_uploads volume, mirrored to S3)
   // ------------------------------------------------------------------
   fastify.post('/uploads', async (request, reply) => {
-    const file = await request.file().catch(() => undefined);
+    const file = await request.file().catch((err: { statusCode?: number; code?: string }) => {
+      if (err?.statusCode === 413 || err?.code === 'FST_REQ_FILE_TOO_LARGE') throw err;
+      return undefined;
+    });
     if (!file) throw badRequest('فایلی ارسال نشده است');
     if (!IMAGE_MIME_TYPES.includes(file.mimetype)) {
       throw badRequest('فقط تصویر با فرمت JPG، PNG، WebP، AVIF یا GIF مجاز است');
@@ -481,13 +494,25 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         throw conflict('وضعیت این سفارش هم‌زمان تغییر کرده است؛ لطفاً صفحه را تازه‌سازی کنید');
       }
 
-      // cancelling a live order puts the stock and coupon redemption back
+      // cancelling a live order puts the stock and coupon redemption back (sorted by productId to prevent deadlocks)
       if (input.status === 'cancelled' && existing.status !== 'cancelled') {
+        const qtyByProduct = new Map<string, number>();
         for (const item of existing.items) {
+          qtyByProduct.set(item.productId, (qtyByProduct.get(item.productId) ?? 0) + item.quantity);
+        }
+        const wasCountedInSales = existing.paymentStatus === 'paid' || existing.paymentMethod === 'cod';
+        for (const productId of [...qtyByProduct.keys()].sort()) {
+          const qty = qtyByProduct.get(productId)!;
           await tx.product.update({
-            where: { id: item.productId },
-            data: { stock: { increment: item.quantity } },
+            where: { id: productId },
+            data: { stock: { increment: qty } },
           });
+          if (wasCountedInSales) {
+            await tx.product.updateMany({
+              where: { id: productId, salesCount: { gte: qty } },
+              data: { salesCount: { decrement: qty } },
+            });
+          }
         }
         if (existing.couponCode) {
           await tx.coupon.updateMany({
@@ -496,12 +521,17 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
           });
         }
       }
-      // re-activating a cancelled order reserves stock (and coupon usage) again
+      // re-activating a cancelled order reserves stock (and coupon usage) again (sorted by productId)
       if (input.status !== 'cancelled' && existing.status === 'cancelled') {
+        const qtyByProduct = new Map<string, number>();
         for (const item of existing.items) {
+          qtyByProduct.set(item.productId, (qtyByProduct.get(item.productId) ?? 0) + item.quantity);
+        }
+        for (const productId of [...qtyByProduct.keys()].sort()) {
+          const qty = qtyByProduct.get(productId)!;
           const res = await tx.product.updateMany({
-            where: { id: item.productId, stock: { gte: item.quantity } },
-            data: { stock: { decrement: item.quantity } },
+            where: { id: productId, stock: { gte: qty } },
+            data: { stock: { decrement: qty } },
           });
           if (res.count !== 1) throw conflict('موجودی برخی محصولات برای فعال‌سازی مجدد سفارش کافی نیست');
         }
@@ -580,6 +610,43 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
     });
     if (!user) throw notFound('کاربر یافت نشد');
     return apiResponse.success(reply, user);
+  });
+
+  fastify.put('/users/:id/status', async (request, reply) => {
+    const { id } = parse(idParamSchema, request.params);
+    const body = parse(
+      z.object({
+        isActive: z.boolean().optional(),
+        role: z.enum(['admin', 'customer']).optional(),
+      }),
+      request.body
+    );
+    if (id === request.user.id && body.isActive === false) {
+      throw badRequest('نمی‌توانید حساب مدیر فعلی خود را غیرفعال کنید');
+    }
+    const updated = await prisma.user.update({
+      where: { id },
+      data: {
+        ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
+        ...(body.role !== undefined ? { role: body.role } : {}),
+        tokenVersion: { increment: 1 },
+      },
+      select: { ...userSummarySelect, role: true, isActive: true, updatedAt: true },
+    });
+    invalidateAuthUserCache(id);
+    return apiResponse.success(reply, updated);
+  });
+
+  fastify.post('/cache/flush', async (_request, reply) => {
+    invalidateCatalogCache();
+    invalidateArticleCache();
+    return apiResponse.success(reply, { flushed: true, timestamp: new Date().toISOString() });
+  });
+
+  fastify.post('/stock-alerts/notify/:id', async (request, reply) => {
+    const { id } = parse(idParamSchema, request.params);
+    const result = await notifyRestockedProducts([id]);
+    return apiResponse.success(reply, result);
   });
 
   // ------------------------------------------------------------------
@@ -666,7 +733,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
   };
 
   fastify.get('/coupons', async (_request, reply) => {
-    const coupons = await prisma.coupon.findMany({ orderBy: { createdAt: 'desc' } });
+    const coupons = await prisma.coupon.findMany({ orderBy: { createdAt: 'desc' }, take: 200 });
     return apiResponse.success(reply, coupons);
   });
 

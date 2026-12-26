@@ -102,8 +102,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className={cn(
               fieldControlClass,
               'file:border-0 file:bg-transparent file:text-sm file:font-medium',
-              startIcon && 'ps-11',
-              endIcon && 'pe-11',
+              // When an input overrides `dir="ltr"` inside our RTL shell, `startIcon` sits on
+              // physical right (`inset-s-3.5` of the RTL wrapper), so padding must match physical sides.
+              startIcon && (props.dir === 'ltr' ? 'pr-11' : 'ps-11'),
+              endIcon && (props.dir === 'ltr' ? 'pl-11' : 'pe-11'),
               error && fieldErrorClass,
               className
             )}

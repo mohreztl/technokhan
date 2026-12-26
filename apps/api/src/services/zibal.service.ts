@@ -80,7 +80,10 @@ export async function requestPayment(input: {
     logger.error({ zibal: data }, 'Zibal request rejected');
     return { ok: false, code: data.result, message: messageFor(data.result, data.message) };
   } catch (error) {
-    logger.error({ err: error }, 'Zibal request failed');
+    logger.error(
+      { code: axios.isAxiosError(error) ? error.code : undefined, status: axios.isAxiosError(error) ? error.response?.status : undefined, message: error instanceof Error ? error.message : String(error) },
+      'Zibal request failed'
+    );
     return { ok: false, code: -1, message: 'ارتباط با درگاه پرداخت برقرار نشد' };
   }
 }
@@ -116,7 +119,10 @@ export async function verifyPayment(input: { trackId: string; amount?: number })
     logger.error({ zibal: data }, 'Zibal verify rejected');
     return { ok: false, code: data.result, message: messageFor(data.result) };
   } catch (error) {
-    logger.error({ err: error }, 'Zibal verify failed');
+    logger.error(
+      { code: axios.isAxiosError(error) ? error.code : undefined, status: axios.isAxiosError(error) ? error.response?.status : undefined, message: error instanceof Error ? error.message : String(error) },
+      'Zibal verify failed'
+    );
     return { ok: false, code: -1, message: 'ارتباط با درگاه پرداخت برقرار نشد' };
   }
 }

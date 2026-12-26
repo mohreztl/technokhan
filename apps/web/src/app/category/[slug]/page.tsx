@@ -13,7 +13,8 @@ import {
   toCardProduct,
 } from '@/lib/data/repository';
 import { parseShopQuery, shopQueryToSearchParams, type ShopSearchParams } from '@/lib/shop-query';
-import { JsonLd, categoryPageJsonLd } from '@/lib/seo';
+import { JsonLd, categoryPageJsonLd, resolveCatalogIndexation } from '@/lib/seo';
+import { safeDecodeURIComponent } from '@/lib/site';
 import {
   buildCategoryFaqItems,
   clampMetaDescription,
@@ -31,48 +32,52 @@ export function generateStaticParams() {
   return STORE_CATEGORIES.map((category) => ({ slug: category.slug }));
 }
 
-/** Category-specific metadata resolved from the store taxonomy, with query-param noindex guard. */
+/** Category-specific metadata resolved from the store taxonomy, indexing pure pagination while keeping filters noindex. */
 export async function generateMetadata({ params, searchParams }: CategoryPageProps): Promise<Metadata> {
   const [{ slug }, rawQuery] = await Promise.all([params, searchParams]);
-  const index = shopQueryToSearchParams(parseShopQuery(rawQuery)) === '';
+  const decoded = safeDecodeURIComponent(slug);
+  if (!decoded) return { title: 'دسته‌بندی پیدا نشد' };
+
+  const category = findStoreCategory(decoded);
+  const basePath = category ? `/category/${category.slug}` : `/category/${encodeURIComponent(decoded)}`;
+  const { index, canonical, page } = resolveCatalogIndexation(rawQuery, basePath);
+  const pageSuffix = page > 1 ? ` — صفحه ${toPersianDigits(page)}` : '';
   const robots = {
     index,
     follow: true,
     googleBot: { index, follow: true, 'max-video-preview': -1 as const, 'max-image-preview': 'large' as const, 'max-snippet': -1 as const },
   };
 
-  const category = findStoreCategory(slug);
   if (!category) {
-    const name = decodeURIComponent(slug);
-    const { data } = await getProducts({ category: name, limit: 1 });
+    const { data } = await getProducts({ category: decoded, limit: 1 });
     if (!data.pagination?.total) return { title: 'دسته‌بندی پیدا نشد' };
     const description = clampMetaDescription(
-      `خرید ${name} اورجینال از تکنو خان با ضمانت اصالت کالا، قیمت روز، مقایسه مشخصات فنی و ارسال سریع.`,
-      136
+      `خرید ${decoded} اورجینال از تکنو خان با تضمین اصالت، قیمت روز و ارسال سریع.`,
+      122
     );
     return {
-      title: clampMetaTitle(`خرید ${name} | قیمت و مشخصات`, 46),
+      title: clampMetaTitle(`خرید ${decoded} | قیمت و مشخصات${pageSuffix}`, 46),
       description,
-      alternates: { canonical: `/category/${encodeURIComponent(name)}` },
+      alternates: { canonical },
       robots,
-      openGraph: { title: `خرید ${name} | تکنو خان`, description, url: `/category/${encodeURIComponent(name)}` },
+      openGraph: { title: `خرید ${decoded} | تکنو خان`, description, url: canonical },
     };
   }
   const description = clampMetaDescription(
-    `خرید ${category.name} با قیمت روز، ضمانت سلامت و ارسال سریع؛ ${category.description}`,
-    136
+    `خرید ${category.name} با قیمت روز و ضمانت سلامت؛ ${category.description}`,
+    122
   );
-  const title = clampMetaTitle(`خرید ${category.name} | قیمت روز و مدل‌های اصلی`, 46);
+  const title = clampMetaTitle(`خرید ${category.name}${pageSuffix} | قیمت روز`, 46);
   return {
     title,
     description,
     keywords: [...category.keywords, 'گجت اورجینال', 'تکنو خان'],
-    alternates: { canonical: `/category/${category.slug}` },
+    alternates: { canonical },
     robots,
     openGraph: {
       title: `خرید ${category.name} | تکنو خان`,
       description,
-      url: `/category/${category.slug}`,
+      url: canonical,
       ...(category.image ? { images: [{ url: category.image, alt: category.name }] } : {}),
     },
     twitter: { card: 'summary_large_image', title: `خرید ${category.name}`, description, ...(category.image ? { images: [category.image] } : {}) },
@@ -82,7 +87,8 @@ export async function generateMetadata({ params, searchParams }: CategoryPagePro
 /** Product category route backed by the store taxonomy, filter engine, multi-hub internal links, and visible FAQ schema. */
 export default async function CategoryPage({ params, searchParams }: CategoryPageProps) {
   const [{ slug }, rawQuery] = await Promise.all([params, searchParams]);
-  const decoded = decodeURIComponent(slug);
+  const decoded = safeDecodeURIComponent(slug);
+  if (!decoded) notFound();
   const category = findStoreCategory(decoded);
 
   // Legacy bundled ids and raw Sepidar Arabic/Persian category names consolidate onto the canonical Latin slug
@@ -94,6 +100,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
   const isCanonicalUnfiltered = shopQueryToSearchParams(parsedQuery) === '';
   const name = category?.name ?? decoded;
   const canonicalSlug = category?.slug ?? decoded;
+  const { canonical } = resolveCatalogIndexation(rawQuery, `/category/${canonicalSlug}`);
   const query = { ...parsedQuery, category: canonicalSlug };
   const [products, categories, brands, relatedArticles] = await Promise.all([
     getProducts(query),
@@ -263,7 +270,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
         </section>
       )}
 
-      <JsonLd data={categoryPageJsonLd(lockedCategory, products.data.items, faqItems)} />
+      <JsonLd data={categoryPageJsonLd(lockedCategory, products.data.items, faqItems, canonical)} />
     </>
   );
 }

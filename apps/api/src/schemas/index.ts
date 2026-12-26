@@ -74,8 +74,11 @@ const queryNumber = z.preprocess((v) => {
 
 export const queryStringList = z.preprocess((value) => {
   const items = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : [];
-  return items.map((item) => String(item).trim()).filter(Boolean);
-}, z.array(z.string().min(1)).optional());
+  return items
+    .map((item) => String(item).trim().slice(0, 80))
+    .filter(Boolean)
+    .slice(0, 20);
+}, z.array(z.string().min(1).max(80)).max(20).optional());
 
 export const sortOrderSchema = z.enum(['asc', 'desc']).default('desc');
 export const catalogSortBySchema = z.enum(['createdAt', 'newest', 'popular', 'price', 'rating', 'name']).default('createdAt');
@@ -83,7 +86,7 @@ export const productSortBySchema = z.enum(['createdAt', 'newest', 'popular', 'pr
 
 export const pageQuery = (defaultLimit = 12, maxLimit = 100) =>
   z.object({
-    page: z.coerce.number().int().min(1).default(1),
+    page: z.coerce.number().int().min(1).max(500).default(1),
     limit: z.coerce.number().int().min(1).max(maxLimit).default(defaultLimit),
   });
 

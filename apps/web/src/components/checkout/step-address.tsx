@@ -6,7 +6,6 @@ import type { Address, ShippingAddressInput } from '@technokhan/shared';
 import { Button } from '@/components/ui/button';
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fieldErrorClass } from '@/components/ui/input';
 import { showToast } from '@/components/ui/toaster';
 import { useAddressMutations } from '@/lib/hooks';
 import { AddressCard } from './address-card';
@@ -73,16 +72,22 @@ export function StepAddress({
           )}
         </div>
       ) : addresses.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border/70 p-6 text-center">
-          <MapPin className="h-10 w-10 text-secondary" aria-hidden="true" />
-          <div>
-            <p className="font-bold">هنوز آدرسی ثبت نکرده‌اید</p>
-            <p className="mt-1 text-sm text-muted-foreground">برای ارسال سفارش، آدرس گیرنده را وارد کنید.</p>
+        <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary/15 text-secondary">
+              <MapPin className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-bold text-foreground">ثبت آدرس ارسال سفارش</p>
+              <p className="text-xs text-muted-foreground">اطلاعات گیرنده و نشانی دقیق را وارد کنید.</p>
+            </div>
           </div>
-          <Button size="lg" onClick={() => setOpen(true)}>
-            <Plus className="h-5 w-5" aria-hidden="true" />
-            افزودن آدرس
-          </Button>
+          <AddressForm
+            mode="checkout"
+            onSubmit={handleSubmit}
+            submitting={create.isPending}
+            submitLabel="تایید و استفاده از این آدرس"
+          />
         </div>
       ) : (
         <div role="radiogroup" aria-label="آدرس ارسال" className="space-y-3">
@@ -105,7 +110,7 @@ export function StepAddress({
       )}
 
       {error && (
-        <p role="alert" className={fieldErrorClass}>
+        <p role="alert" className="text-xs font-semibold text-destructive">
           {error}
         </p>
       )}

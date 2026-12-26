@@ -26,8 +26,8 @@ export interface StatCardProps {
 }
 
 const ACCENTS: Record<NonNullable<StatCardProps['accent']>, { bar: string; icon: string }> = {
-  gold: { bar: 'from-secondary via-secondary/70 to-transparent', icon: 'bg-secondary/20 text-secondary-800 dark:text-secondary-300' },
-  navy: { bar: 'from-primary via-primary/60 to-transparent dark:from-primary-200', icon: 'bg-primary/10 text-primary dark:bg-primary-200/15 dark:text-primary-100' },
+  gold: { bar: 'from-secondary via-secondary/70 to-transparent', icon: 'bg-secondary/20 text-secondary' },
+  navy: { bar: 'from-primary via-primary/60 to-transparent dark:from-foreground/60', icon: 'bg-primary/10 text-primary dark:bg-foreground/10 dark:text-foreground' },
   success: { bar: 'from-success via-success/60 to-transparent', icon: 'bg-success/10 text-success' },
   warning: { bar: 'from-warning via-warning/60 to-transparent', icon: 'bg-warning/10 text-warning' },
 };

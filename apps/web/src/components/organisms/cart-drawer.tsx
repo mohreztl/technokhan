@@ -69,10 +69,12 @@ function CartLine({
   item,
   onRemove,
   onQuantity,
+  onNavigate,
 }: {
   item: CartItem;
   onRemove: () => void;
   onQuantity: (q: number) => void;
+  onNavigate: () => void;
 }) {
   const { product, quantity } = item;
   const unit = effectivePrice(product);
@@ -92,6 +94,7 @@ function CartLine({
     >
       <Link
         href={productHref}
+        onClick={onNavigate}
         className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-border/50 bg-white"
         aria-label={product.name}
       >
@@ -115,7 +118,7 @@ function CartLine({
         <div className="flex items-start justify-between gap-2">
           <div>
             <h4 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">
-              <Link href={productHref} className="hover:text-secondary">
+              <Link href={productHref} onClick={onNavigate} className="hover:text-secondary">
                 {product.name}
               </Link>
             </h4>
@@ -273,8 +276,10 @@ function CouponField() {
 function Totals() {
   const { totals } = useCart();
   const row = 'flex items-center justify-between text-sm';
-  const remaining = Math.max(0, SHIPPING.freeThreshold - totals.subtotal);
-  const progress = Math.min(100, Math.round((totals.subtotal / SHIPPING.freeThreshold) * 100));
+  // Match pricing engine: shipping threshold is evaluated on post-coupon net subtotal
+  const netSubtotal = Math.max(0, totals.subtotal - totals.couponDiscount);
+  const remaining = Math.max(0, SHIPPING.freeThreshold - netSubtotal);
+  const progress = Math.min(100, Math.round((netSubtotal / SHIPPING.freeThreshold) * 100));
 
   return (
     <div className="space-y-3">
@@ -444,6 +449,7 @@ function CartBody({ onClose }: { onClose: () => void }) {
             <CartLine
               key={cartItemKey(item)}
               item={item}
+              onNavigate={onClose}
               onRemove={() => {
                 removeItem(item.product.id, item.selection);
                 toast(`«${item.product.name}» از سبد حذف شد`, {

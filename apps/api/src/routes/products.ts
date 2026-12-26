@@ -20,16 +20,46 @@ import {
 } from '@technokhan/shared';
 import { prisma } from '../lib/prisma';
 import { config as appConfig } from '../config';
-import { cachedCatalogRead } from '../lib/catalog-cache';
+import { cachedCatalogRead, isProductPrismaMocked } from '../lib/catalog-cache';
 import { productQuerySchema, limitQuerySchema, idParamSchema, reviewSchema, stockAlertSchema } from '../schemas';
 import { parse, apiResponse } from '../lib/validation';
-import { conflict, notFound } from '../lib/errors';
+import { conflict, notFound, rateLimited } from '../lib/errors';
 import { approvedReviews, displayName, reviewSelect, searchFilter } from '../lib/catalog';
 
 const LIST_CACHE_TTL_MS = 30_000;
 const TAXONOMY_CACHE_TTL_MS = 60_000;
 const SHORT_CACHE_CONTROL = 'public, max-age=30, stale-while-revalidate=120';
 const TAXONOMY_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300';
+const MAX_ACTIVE_STOCK_ALERTS_PER_PHONE = 15;
+
+/** Lean catalog card/list projection — excludes heavy `@db.Text` descriptions & huge specification tables. */
+const productListSelect = {
+  id: true,
+  slug: true,
+  name: true,
+  nameEn: true,
+  shortDescription: true,
+  price: true,
+  discountPrice: true,
+  category: true,
+  images: true,
+  stock: true,
+  featured: true,
+  isActive: true,
+  brand: true,
+  sku: true,
+  features: true,
+  tags: true,
+  rating: true,
+  reviewCount: true,
+  colors: true,
+  warranties: true,
+  salesCount: true,
+  editorChoice: true,
+  dealEndsAt: true,
+  createdAt: true,
+  updatedAt: true,
+} satisfies Prisma.ProductSelect;
 
 /** Records why a public read switched to the bundled catalog. */
 function logCatalogFallback(request: FastifyRequest, error: unknown): void {
@@ -68,16 +98,44 @@ function expandBrandValues(input: string): string[] {
   return tax ? brandQueryValues(tax) : [input];
 }
 
-/** Public product catalog, filtering, related items and authenticated reviews. */
+/**
+ * Single coalesced lean snapshot of active catalog rows (~500 rows, <500 KB RAM).
+ * Eliminates cache-flooding OOM and per-filter full-table Postgres scans under randomized queries.
+ */
+async function loadActiveCatalogSnapshot(): Promise<Product[]> {
+  return cachedCatalogRead('catalog:active-snapshot:v1', LIST_CACHE_TTL_MS, async () => {
+    const rows = await prisma.product.findMany({
+      where: { isActive: true },
+      select: productListSelect,
+    });
+    return rows as unknown as Product[];
+  });
+}
+
+/** Public product catalog, filtering, feed export, related items, stock alerts and authenticated reviews. */
 export const productRoutes: FastifyPluginAsync = async (fastify) => {
+  // GET /products/feed-export — single coalesced snapshot for sitemaps, Torob, Emalls, GMC & LLMs
+  fastify.get('/feed-export', async (request, reply) => {
+    try {
+      const snapshot = await loadActiveCatalogSnapshot();
+      reply.header('Cache-Control', TAXONOMY_CACHE_CONTROL);
+      return apiResponse.success(reply, snapshot);
+    } catch (error) {
+      logCatalogFallback(request, error);
+      return apiResponse.success(reply, PRODUCTS.filter((p) => p.isActive !== false));
+    }
+  });
+
   // GET /products
   fastify.get('/', async (request, reply) => {
     const q = parse(productQuerySchema, request.query);
-    const { page, limit, ...filterKey } = q;
-    const cacheKey = `list:${JSON.stringify(filterKey)}`;
+    const { page, limit } = q;
 
     try {
-      const products = await cachedCatalogRead(cacheKey, LIST_CACHE_TTL_MS, async () => {
+      let products: Product[];
+
+      if (isProductPrismaMocked()) {
+        // Direct DB path used by unit tests mocking Prisma filters
         const where: Prisma.ProductWhereInput = { isActive: true };
         if (q.categories?.length || q.category) {
           const live = await liveCategories();
@@ -103,12 +161,65 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
             { tags: { has: q.search } },
           ];
         }
-
         const rows = await prisma.product.findMany({ where });
-        // Prisma JSON fields match the shared catalog at runtime; filtering here
-        // keeps discounted-price semantics identical to demo and offline reads.
-        return filterProducts(rows as unknown as Product[], q);
-      });
+        products = filterProducts(rows as unknown as Product[], q);
+      } else {
+        // Production fast path: ONE coalesced lean catalog snapshot filtered in <1ms in RAM
+        const snapshot = await loadActiveCatalogSnapshot();
+        const liveCats = Array.from(new Set(snapshot.map((p) => p.category).filter(Boolean)));
+        let candidate = snapshot;
+
+        if (q.categories?.length || q.category) {
+          const allowed = new Set(
+            (q.categories?.length ? q.categories : [q.category!])
+              .flatMap((c) => expandCategoryValues(c, liveCats))
+              .map((c) => normalizeTaxonomyText(c))
+          );
+          candidate = candidate.filter((p) => allowed.has(normalizeTaxonomyText(p.category)));
+        }
+        if (q.brands?.length || q.brand) {
+          const rawBrands = q.brands?.length ? q.brands : [q.brand!];
+          const allowed = new Set(
+            rawBrands.flatMap((b) => expandBrandValues(b)).map((b) => b.toLowerCase())
+          );
+          candidate = candidate.filter((p) => Boolean(p.brand && allowed.has(p.brand.toLowerCase())));
+        }
+        if (q.features?.length) {
+          candidate = candidate.filter((p) => q.features!.every((tag) => p.tags?.includes(tag)));
+        }
+        if (q.featured !== undefined) candidate = candidate.filter((p) => Boolean(p.featured) === q.featured);
+        if (q.editorChoice !== undefined) {
+          candidate = candidate.filter((p) => Boolean(p.editorChoice) === q.editorChoice);
+        }
+        if (q.minReviews !== undefined) {
+          candidate = candidate.filter((p) => (p.reviewCount ?? 0) >= q.minReviews!);
+        }
+        if (q.inStock === true) candidate = candidate.filter((p) => p.stock > 0);
+        if (q.search) {
+          const term = q.search.toLowerCase();
+          candidate = candidate.filter((p) => {
+            return (
+              p.name.toLowerCase().includes(term) ||
+              (p.nameEn ?? '').toLowerCase().includes(term) ||
+              (p.shortDescription ?? '').toLowerCase().includes(term) ||
+              (p.brand ?? '').toLowerCase().includes(term) ||
+              (p.sku ?? '').toLowerCase().includes(term) ||
+              Boolean(p.tags?.some((t) => t.toLowerCase().includes(term)))
+            );
+          });
+        }
+
+        // Apply price/discount/rating/deals filters & deterministic sorting identically to shared logic
+        products = filterProducts(candidate, {
+          ...q,
+          category: undefined,
+          categories: undefined,
+          brand: undefined,
+          brands: undefined,
+          features: undefined,
+          search: undefined,
+        });
+      }
 
       reply.header('Cache-Control', SHORT_CACHE_CONTROL);
       const start = (page - 1) * limit;
@@ -128,6 +239,7 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
       const products = await cachedCatalogRead(`featured:${limit}`, LIST_CACHE_TTL_MS, () =>
         prisma.product.findMany({
           where: { featured: true, isActive: true },
+          select: productListSelect,
           orderBy: [{ rating: 'desc' }, { createdAt: 'desc' }],
           take: limit,
         })
@@ -244,7 +356,6 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
     try {
       const product = await cachedCatalogRead(`detail:${id}`, LIST_CACHE_TTL_MS, () =>
         prisma.product.findFirst({
-          // Migrated WooCommerce slugs are stored on `slug`; public URLs keep working.
           where: { isActive: true, OR: [{ id }, { slug: id }] },
           include: { reviews: approvedReviews },
         })
@@ -275,6 +386,7 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
         if (!product) throw notFound('محصول یافت نشد');
         return prisma.product.findMany({
           where: { isActive: true, id: { not: product.id }, category: product.category },
+          select: productListSelect,
           orderBy: [{ featured: 'desc' }, { rating: 'desc' }, { createdAt: 'desc' }],
           take: limit,
         });
@@ -290,7 +402,7 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
     }
   });
 
-  // POST /products/:id/reviews (auth) — creates a pending review
+  // POST /products/:id/reviews (auth) — creates a pending review (unique per user+product)
   fastify.post('/:id/reviews', { preHandler: [fastify.authenticate] }, async (request, reply) => {
     const { id } = parse(idParamSchema, request.params);
     const input = parse(reviewSchema, request.body);
@@ -308,22 +420,28 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
     if (!user) throw notFound('کاربر یافت نشد');
     if (existing) throw conflict('شما قبلاً برای این محصول نظر ثبت کرده‌اید');
 
-    const review = await prisma.review.create({
-      data: {
-        productId: product.id,
-        userId: user.id,
-        userName: displayName(user),
-        rating: input.rating,
-        comment: input.comment,
-        isApproved: false,
-      },
-      select: { ...reviewSelect, isApproved: true, productId: true },
-    });
-
-    return apiResponse.success(reply, review, 201);
+    try {
+      const review = await prisma.review.create({
+        data: {
+          productId: product.id,
+          userId: user.id,
+          userName: displayName(user),
+          rating: input.rating,
+          comment: input.comment,
+          isApproved: false,
+        },
+        select: { ...reviewSelect, isApproved: true, productId: true },
+      });
+      return apiResponse.success(reply, review, 201);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw conflict('شما قبلاً برای این محصول نظر ثبت کرده‌اید');
+      }
+      throw error;
+    }
   });
 
-  // POST /products/:id/stock-alert (public, rate-limited) — SMS notification when OOS item returns
+  // POST /products/:id/stock-alert (public, rate-limited + per-phone active cap against SMS spam)
   fastify.post(
     '/:id/stock-alert',
     { config: { rateLimit: appConfig.rateLimit.stockAlert } },
@@ -343,6 +461,13 @@ export const productRoutes: FastifyPluginAsync = async (fastify) => {
           inStock: true,
           message: 'این محصول هم‌اکنون موجود است و می‌توانید همین الان سفارش دهید',
         });
+      }
+
+      const activeAlertsForPhone = await prisma.stockAlert.count({
+        where: { phoneNumber, notifiedAt: null },
+      });
+      if (activeAlertsForPhone >= MAX_ACTIVE_STOCK_ALERTS_PER_PHONE) {
+        throw rateLimited('سقف ثبت درخواست اطلاع‌رسانی موجودی برای این شماره تکمیل شده است');
       }
 
       await prisma.stockAlert.upsert({

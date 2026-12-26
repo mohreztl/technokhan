@@ -5,14 +5,14 @@ import { ArrowLeft, LayoutGrid } from 'lucide-react';
 import { toPersianDigits } from '@technokhan/shared';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { getStoreCategories } from '@/lib/data/repository';
-import { breadcrumbJsonLd, JsonLd } from '@/lib/seo';
+import { categoriesIndexJsonLd, JsonLd } from '@/lib/seo';
 
 const PLACEHOLDER = '/images/placeholder-product.webp';
 
 export const metadata: Metadata = {
   title: 'دسته‌بندی لوازم جانبی موبایل و گجت هوشمند',
   description:
-    'مرور ۲۰ دسته‌بندی تخصصی تکنو خان؛ شارژر فست‌شارژ، کابل تایپ‌سی، پاوربانک، ایرپاد، ساعت هوشمند، هولدر و فلش مموری با قیمت روز.',
+    'مرور ۲۰ دسته‌بندی تخصصی تکنو خان؛ شارژر فست‌شارژ، کابل، پاوربانک، ایرپاد، ساعت هوشمند و هولدر با قیمت روز.',
   alternates: { canonical: '/categories' },
   openGraph: {
     title: 'دسته‌بندی محصولات و لوازم جانبی دیجیتال | تکنو خان',
@@ -60,7 +60,7 @@ export default async function CategoriesPage() {
         </div>
       </section>
 
-      <JsonLd data={breadcrumbJsonLd([{ name: 'خانه', href: '/' }, { name: 'دسته‌بندی‌ها', href: '/categories' }])} />
+      <JsonLd data={categoriesIndexJsonLd(categories)} />
     </div>
   );
 }

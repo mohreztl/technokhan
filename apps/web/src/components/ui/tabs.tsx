@@ -1,8 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { motion } from 'framer-motion';
-import { useReducedMotion } from '@/lib/hooks/use-reduced-motion';
 import { cn } from '@/lib/utils';
 
 interface TabsContextType {
@@ -21,7 +19,7 @@ interface TabsProps {
   className?: string;
 }
 
-/** Controlled or uncontrolled tabs with linked tab/panel ids. */
+/** Controlled or uncontrolled tabs with linked tab/panel ids (zero framer-motion weight). */
 export function Tabs({ defaultValue, value, onValueChange, children, className }: TabsProps) {
   const baseId = React.useId();
   const [internal, setInternal] = React.useState(value ?? defaultValue);
@@ -56,7 +54,6 @@ interface TabsTriggerProps { value: string; children: React.ReactNode; className
 
 export function TabsTrigger({ value, children, className, disabled }: TabsTriggerProps) {
   const context = React.useContext(TabsContext);
-  const reduced = useReducedMotion();
   if (!context) throw new Error('TabsTrigger must be used within Tabs');
   const { activeTab, setActiveTab, baseId } = context;
   const isActive = activeTab === value;
@@ -71,42 +68,39 @@ export function TabsTrigger({ value, children, className, disabled }: TabsTrigge
       disabled={disabled}
       onClick={() => setActiveTab(value)}
       className={cn(
-        'relative inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50',
-        isActive ? 'text-foreground' : 'hover:text-foreground',
+        'relative inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-semibold transition-[color,background-color,border-color,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50',
+        isActive
+          ? 'border-secondary/35 bg-background text-foreground shadow-control'
+          : 'border-transparent hover:text-foreground',
         className
       )}
     >
-      {isActive && (
-        <motion.span
-          layoutId={`tabs-pill-${baseId}`}
-          aria-hidden="true"
-          transition={
-            reduced
-              ? { duration: 0 }
-              : { type: 'spring', stiffness: 420, damping: 32, mass: 0.8 }
-          }
-          className="absolute inset-0 rounded-lg border border-secondary/30 bg-background shadow-control"
-        />
-      )}
       <span className="relative z-10 inline-flex items-center gap-1.5">{children}</span>
     </button>
   );
 }
 
-interface TabsContentProps { value: string; children: React.ReactNode; className?: string }
+interface TabsContentProps {
+  value: string;
+  children: React.ReactNode;
+  className?: string;
+  /** Keeps inactive panels mounted in DOM for SSR/SEO visibility when needed. */
+  keepMounted?: boolean;
+}
 
-export function TabsContent({ value, children, className }: TabsContentProps) {
+export function TabsContent({ value, children, className, keepMounted }: TabsContentProps) {
   const context = React.useContext(TabsContext);
   if (!context) throw new Error('TabsContent must be used within Tabs');
   const { activeTab, baseId } = context;
-  if (activeTab !== value) return null;
+  const isActive = activeTab === value;
+  if (!isActive && !keepMounted) return null;
   return (
     <div
-      key={value}
       role="tabpanel"
       id={`${baseId}-panel-${value}`}
       aria-labelledby={`${baseId}-tab-${value}`}
-      className={cn('mt-4 animate-[slide-up_260ms_cubic-bezier(0.22,1,0.36,1)]', className)}
+      hidden={!isActive}
+      className={cn('mt-4 animate-[slide-up_220ms_cubic-bezier(0.22,1,0.36,1)]', className)}
     >
       {children}
     </div>

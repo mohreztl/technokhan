@@ -38,20 +38,32 @@ test('keeps the canonical shop indexable and marks discovery URLs noindex', asyn
   if (!seo.getShopMetadata) return;
 
   const shop = seo.getShopMetadata({});
+  const pageTwo = seo.getShopMetadata({ page: '2' });
   const filtered = seo.getShopMetadata({ minDiscount: '10', sort: 'discount' });
+  const filteredPageTwo = seo.getShopMetadata({ minDiscount: '10', page: '2' });
   const shopRobots = shop.robots && typeof shop.robots === 'object' ? shop.robots : undefined;
+  const pageTwoRobots = pageTwo.robots && typeof pageTwo.robots === 'object' ? pageTwo.robots : undefined;
   const filteredRobots = filtered.robots && typeof filtered.robots === 'object' ? filtered.robots : undefined;
+  const filteredPageTwoRobots =
+    filteredPageTwo.robots && typeof filteredPageTwo.robots === 'object' ? filteredPageTwo.robots : undefined;
   assert.equal(shop.alternates?.canonical, '/shop');
   assert.notEqual(shopRobots?.index, false);
+  assert.equal(pageTwo.alternates?.canonical, '/shop?page=2');
+  assert.notEqual(pageTwoRobots?.index, false);
   assert.equal(filteredRobots?.index, false);
   assert.equal(filteredRobots?.follow, true);
   assert.equal(filtered.alternates?.canonical, '/shop');
+  assert.equal(filteredPageTwoRobots?.index, false);
+  assert.equal(filteredPageTwo.alternates?.canonical, '/shop');
 });
 
 test('describes the gadget store rather than an automotive business', async () => {
   const seo = await import('./seo');
   const graph = seo.localBusinessJsonLd();
+  const org = seo.organizationJsonLd();
   assert.equal(graph['@type'], 'Store');
+  assert.equal(org['@type'], 'OnlineStore');
+  assert.ok(org.hasMerchantReturnPolicy);
   assert.ok((graph.image as string[]).every((image) => !image.includes('workshop')));
 });
 
@@ -77,4 +89,26 @@ test('includes complete Merchant shippingRate, deliveryTime, and brandPageJsonLd
   assert.equal(siblings.length, 4);
   assert.ok(siblings.every((c) => c.slug !== 'cables-chargers'));
   assert.ok(linking.clampMetaDescription('الف '.repeat(100), 156).length <= 156);
+});
+
+test('handles malformed URI decoding, XML control chars, and zero-price product schema safely', async () => {
+  const seo = await import('./seo');
+  const site = await import('./site');
+  const xml = await import('./xml');
+
+  assert.equal(site.safeDecodeURIComponent('%E0%A4%A'), null);
+  assert.equal(site.safeDecodeURIComponent('%D8%AA%D8%B3%D8%AA'), 'تست');
+  assert.equal(site.absoluteUrl('https://cdn.example.com/a.webp'), 'https://cdn.example.com/a.webp');
+  assert.equal(xml.escapeXml('A\u0000B<C>&"D\''), 'AB&lt;C&gt;&amp;&quot;D&apos;');
+
+  const zeroPriceProduct = {
+    ...PRODUCTS[0]!,
+    id: 'cm1234567890abcdefghij',
+    sku: undefined,
+    price: 0,
+    discountPrice: undefined,
+  };
+  const zeroGraph = seo.productJsonLd(zeroPriceProduct, 'https://technokhan.com/product/zero');
+  assert.equal(zeroGraph.offers, undefined);
+  assert.equal(zeroGraph.mpn, undefined);
 });

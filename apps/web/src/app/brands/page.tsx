@@ -5,12 +5,12 @@ import { ArrowLeft, BadgeCheck, Globe2 } from 'lucide-react';
 import { findStoreBrand, toPersianDigits } from '@technokhan/shared';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { getStoreBrands } from '@/lib/data/repository';
-import { breadcrumbJsonLd, JsonLd } from '@/lib/seo';
+import { brandsIndexJsonLd, JsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'برندهای معتبر لوازم جانبی و گجت اورجینال',
   description:
-    'مشاهده و خرید محصولات برندهای معتبر سامسونگ، اپل، شیائومی، الدینیو، مک‌دودو، ارلدام، سلبریت و هیسکا با تضمین اصالت و قیمت روز.',
+    'خرید محصولات برندهای سامسونگ، اپل، شیائومی، الدینیو، مک‌دودو، ارلدام، سلبریت و هیسکا با تضمین اصالت و قیمت روز.',
   alternates: { canonical: '/brands' },
   openGraph: {
     title: 'برندهای رسمی گجت و لوازم جانبی | تکنو خان',
@@ -112,7 +112,7 @@ export default async function BrandsPage() {
           با کلیک روی صفحه هر برند می‌توانید تمامی کالاهای موجود آن سازنده را بر اساس دسته‌بندی، قیمت روز و مشخصات فنی فیلتر کرده و مدل‌های مشابه را در جدول مقایسه تکنو خان در کنار یکدیگر ارزیابی کنید.
         </p>
       </section>
-      <JsonLd data={breadcrumbJsonLd([{ name: 'خانه', href: '/' }, { name: 'برندها', href: '/brands' }])} />
+      <JsonLd data={brandsIndexJsonLd(brands)} />
     </div>
   );
 }

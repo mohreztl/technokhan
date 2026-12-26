@@ -99,7 +99,10 @@ export async function requestPayment(input: {
     logger.error({ zarinpal: data }, 'Zarinpal request rejected');
     return { ok: false, ...err };
   } catch (error) {
-    logger.error({ err: error }, 'Zarinpal request failed');
+    logger.error(
+      { code: axios.isAxiosError(error) ? error.code : undefined, status: axios.isAxiosError(error) ? error.response?.status : undefined, message: error instanceof Error ? error.message : String(error) },
+      'Zarinpal request failed'
+    );
     return { ok: false, code: -52, message: 'ارتباط با درگاه پرداخت برقرار نشد' };
   }
 }
@@ -132,7 +135,10 @@ export async function verifyPayment(input: { amount: number; authority: string }
     logger.error({ zarinpal: data }, 'Zarinpal verify rejected');
     return { ok: false, ...err };
   } catch (error) {
-    logger.error({ err: error }, 'Zarinpal verify failed');
+    logger.error(
+      { code: axios.isAxiosError(error) ? error.code : undefined, status: axios.isAxiosError(error) ? error.response?.status : undefined, message: error instanceof Error ? error.message : String(error) },
+      'Zarinpal verify failed'
+    );
     return { ok: false, code: -52, message: 'ارتباط با درگاه پرداخت برقرار نشد' };
   }
 }

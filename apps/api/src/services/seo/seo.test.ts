@@ -26,6 +26,43 @@ describe('SEO HTML-to-blocks parser', () => {
       assert.equal(blocks[2].items.length, 2);
     }
   });
+
+  it('preserves H3 levels, structured HTML tables, and internal links while stripping external links', () => {
+    const html = `
+      <h2>مقایسه توان شارژرها</h2>
+      <h3>جزئیات فنی</h3>
+      <p>برای بررسی مدل‌ها به <a href="/category/cables-chargers">بخش شارژر و کابل</a> سر بزنید و از <a href="https://evil.example/x">لینک خارجی</a> دوری کنید.</p>
+      <table>
+        <thead><tr><th>مدل</th><th>توان</th></tr></thead>
+        <tbody><tr><td>PD 25W</td><td>۲۵ وات</td></tr><tr><td>GaN 65W</td><td>۶۵ وات</td></tr></tbody>
+      </table>
+    `;
+    const blocks = parseContentToArticleBlocks(html);
+    assert.equal(blocks[0]?.kind, 'heading');
+    if (blocks[0]?.kind === 'heading') {
+      assert.equal(blocks[0].level, 2);
+      assert.equal(blocks[0].text, 'مقایسه توان شارژرها');
+    }
+    assert.equal(blocks[1]?.kind, 'heading');
+    if (blocks[1]?.kind === 'heading') {
+      assert.equal(blocks[1].level, 3);
+      assert.equal(blocks[1].text, 'جزئیات فنی');
+    }
+    assert.equal(blocks[2]?.kind, 'paragraph');
+    if (blocks[2]?.kind === 'paragraph') {
+      assert.ok(blocks[2].text.includes('[بخش شارژر و کابل](/category/cables-chargers)'));
+      assert.ok(!blocks[2].text.includes('evil.example'));
+      assert.ok(blocks[2].text.includes('لینک خارجی'));
+    }
+    assert.equal(blocks[3]?.kind, 'table');
+    if (blocks[3]?.kind === 'table') {
+      assert.deepEqual(blocks[3].headers, ['مدل', 'توان']);
+      assert.deepEqual(blocks[3].rows, [
+        ['PD 25W', '۲۵ وات'],
+        ['GaN 65W', '۶۵ وات'],
+      ]);
+    }
+  });
 });
 
 describe('SEO rule-based product enricher', () => {

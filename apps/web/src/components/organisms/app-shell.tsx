@@ -11,6 +11,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { PwaStatusBanner } from '@/components/pwa/pwa-status-banner';
 import { SmartSupport } from '@/components/support/smart-support';
 import { ScrollToTop } from '@/components/ui/scroll-to-top';
+import { CompareTray } from '@/components/organisms/compare-tray';
 
 const SearchModal = dynamic(() => import('./search-modal').then((module) => module.SearchModal), {
   ssr: false,
@@ -60,6 +61,7 @@ export function AppShell() {
       <DeferredNotificationCenter />
       <SmartSupport />
       <ScrollToTop />
+      <CompareTray />
       <PwaStatusBanner />
       <DeferredDemoBanner />
       <Toaster />

@@ -25,7 +25,7 @@ export interface AdminNavItem {
 
 export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin', label: 'داشبورد', icon: LayoutDashboard, exact: true },
-  { href: '/admin/orders', label: 'سفارش‌ها', icon: ShoppingBag },
+  { href: '/admin/orders', label: 'سفارش‌ها', icon: ShoppingBag, badgeKey: 'pendingOrders' },
   { href: '/admin/products', label: 'محصولات', icon: Package },
   { href: '/admin/articles', label: 'مقالات', icon: Newspaper },
   { href: '/admin/seo', label: 'سئو و اتوماسیون', icon: Sparkles },

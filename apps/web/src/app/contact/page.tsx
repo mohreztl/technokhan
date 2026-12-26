@@ -1,11 +1,12 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { JsonLd, breadcrumbJsonLd } from '@/lib/seo';
+import { JsonLd, contactPageJsonLd } from '@/lib/seo';
 import { ContactForm } from './client';
 
 export const metadata: Metadata = {
   title: 'تماس با ما و پشتیبانی سفارش‌ها',
   description:
-    'ارتباط مستقیم با پشتیبانی فروشگاه تکنو خان برای مشاوره تخصصی خرید لوازم جانبی موبایل، پیگیری سفارش، گارانتی و خدمات پس از فروش.',
+    'ارتباط با پشتیبانی تکنو خان برای مشاوره خرید لوازم جانبی موبایل، پیگیری سفارش، گارانتی و خدمات پس از فروش.',
   alternates: { canonical: '/contact' },
   openGraph: {
     title: 'تماس با ما و پشتیبانی سفارش‌ها | تکنو خان',
@@ -23,13 +24,10 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <>
-      <ContactForm />
-      <JsonLd
-        data={breadcrumbJsonLd([
-          { name: 'خانه', href: '/' },
-          { name: 'تماس با ما', href: '/contact' },
-        ])}
-      />
+      <Suspense fallback={<div className="container-luxury min-h-[60vh] py-12" />}>
+        <ContactForm />
+      </Suspense>
+      <JsonLd data={contactPageJsonLd()} />
     </>
   );
 }

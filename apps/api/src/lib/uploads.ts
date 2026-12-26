@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { createReadStream, existsSync } from 'node:fs';
-import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { mkdir, realpath, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ApiError } from './errors';
 
@@ -109,17 +109,24 @@ export interface ResolvedUpload {
   size: number;
 }
 
-/** Resolve a request path inside the upload dir; null on traversal/miss. */
+/** Resolve a request path inside the upload dir; null on traversal/symlink-escape/miss. */
 export async function resolveUpload(relPath: string): Promise<ResolvedUpload | null> {
+  if (!relPath || relPath.includes('\0')) return null;
   const root = path.resolve(uploadDir());
   const abs = path.resolve(root, relPath);
   if (abs !== root && !abs.startsWith(root + path.sep)) return null;
   const ext = path.extname(abs).slice(1).toLowerCase();
   const contentType = MIME_BY_EXT[ext];
-  if (!contentType || !existsSync(abs)) return null;
-  const info = await stat(abs);
-  if (!info.isFile()) return null;
-  return { absolutePath: abs, contentType, size: info.size };
+  if (!contentType) return null;
+  try {
+    const [realRoot, realAbs] = await Promise.all([realpath(root), realpath(abs)]);
+    if (realAbs !== realRoot && !realAbs.startsWith(realRoot + path.sep)) return null;
+    const info = await stat(realAbs);
+    if (!info.isFile()) return null;
+    return { absolutePath: realAbs, contentType, size: info.size };
+  } catch {
+    return null;
+  }
 }
 
 export function streamUpload(absolutePath: string) {

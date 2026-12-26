@@ -7,6 +7,7 @@ export interface JWTPayload {
   id: string;
   phoneNumber: string;
   role: UserRole;
+  tv?: number;
   iat?: number;
   exp?: number;
 }

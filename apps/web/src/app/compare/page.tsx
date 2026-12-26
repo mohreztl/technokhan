@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { CompareClient } from '@/components/storefront/compare-client';
 
@@ -5,5 +6,9 @@ export const metadata: Metadata = { title: 'مقایسه گجت‌ها', descrip
 
 /** Product comparison route backed by the persistent four-item compare store. */
 export default function ComparePage() {
-  return <CompareClient />;
+  return (
+    <Suspense fallback={<div className="container-luxury min-h-[60vh] py-12" />}>
+      <CompareClient />
+    </Suspense>
+  );
 }
