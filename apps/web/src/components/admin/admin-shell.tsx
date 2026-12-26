@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ThemeSwitcher } from '@/components/ui/theme-switcher';
 import { useAuth } from '@/lib/store/auth-store';
 import { useUIStore } from '@/lib/store/ui-store';
+import { isDemoMode } from '@/lib/api/client';
 import { useLogout } from '@/lib/hooks/use-me';
 import { useAdminDashboard } from '@/lib/hooks/use-admin';
 import { springTab } from '@/lib/animation-variants';
@@ -284,7 +285,7 @@ function GateCard({ variant }: { variant: 'login' | 'forbidden' }) {
             <Link href={isLogin ? ROUTES.HOME : ROUTES.PROFILE}>{isLogin ? 'بازگشت به سایت' : 'مشاهده پروفایل'}</Link>
           </Button>
         </div>
-        {isLogin && (
+        {isLogin && isDemoMode() && (
           <p className="mt-5 rounded-xl bg-secondary/10 px-3 py-2 text-[12px] leading-5 text-muted-foreground">
             در حالت نمایشی، شماره{' '}
             <span className="font-bold text-foreground" dir="ltr">

@@ -17,6 +17,11 @@ export const metadata: Metadata = {
     description: 'بررسی فنی، مقایسه مدل‌ها و راهنمای انتخاب هوشمندانه تجهیزات دیجیتال.',
     url: '/blog',
   },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'مجله تکنو خان | راهنمای خرید گجت',
+    description: 'بررسی فنی، مقایسه مدل‌ها و راهنمای انتخاب تجهیزات دیجیتال.',
+  },
 };
 
 /** Magazine index loaded from Fastify (PostgreSQL + auto buying guides + bundled editorial fallback). */

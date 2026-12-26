@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 /** Canonical sitemap covering the public TechnoKhan storefront, clean taxonomy categories, brands, products, and magazine. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const now = new Date();
+  const staticEvergreenDate = new Date('2026-12-26T00:00:00Z');
   const [productsResult, categories, brands, articles] = await Promise.all([
     getAllProducts(),
     getStoreCategories(),
@@ -15,18 +15,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getArticles({ limit: 200 }),
   ]);
 
+  const latestCatalogTime = productsResult.data.reduce((max, p) => {
+    const t = p.updatedAt ? new Date(p.updatedAt).getTime() : 0;
+    return Number.isFinite(t) && t > max ? t : max;
+  }, staticEvergreenDate.getTime());
+  const catalogLastMod = new Date(latestCatalogTime);
+
   const staticPages: MetadataRoute.Sitemap = [
-    { url: `${base}/`, lastModified: now, changeFrequency: 'daily', priority: 1 },
-    { url: `${base}/shop`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
-    { url: `${base}/categories`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${base}/brands`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${base}/blog`, lastModified: now, changeFrequency: 'daily', priority: 0.85 },
-    { url: `${base}/about`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${base}/contact`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${base}/faq`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
-    { url: `${base}/track`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${base}/privacy`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
-    { url: `${base}/terms`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${base}/`, lastModified: catalogLastMod, changeFrequency: 'daily', priority: 1 },
+    { url: `${base}/shop`, lastModified: catalogLastMod, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${base}/categories`, lastModified: catalogLastMod, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${base}/brands`, lastModified: catalogLastMod, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${base}/blog`, lastModified: catalogLastMod, changeFrequency: 'daily', priority: 0.85 },
+    { url: `${base}/about`, lastModified: staticEvergreenDate, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${base}/contact`, lastModified: staticEvergreenDate, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${base}/faq`, lastModified: staticEvergreenDate, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${base}/track`, lastModified: staticEvergreenDate, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${base}/privacy`, lastModified: staticEvergreenDate, changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${base}/terms`, lastModified: staticEvergreenDate, changeFrequency: 'yearly', priority: 0.3 },
   ];
 
   // Only emit canonical Latin category slugs so raw percent-encoded Sepidar strings never pollute Search Console
@@ -34,7 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((category) => /^[a-z0-9-]+$/i.test(category.slug))
     .map((category) => ({
       url: `${base}/category/${encodeURIComponent(category.slug)}`,
-      lastModified: now,
+      lastModified: catalogLastMod,
       changeFrequency: 'weekly',
       priority: 0.8,
     }));
@@ -43,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((brand) => /^[a-z0-9-]+$/i.test(brand.id))
     .map((brand) => ({
       url: `${base}/brand/${encodeURIComponent(brand.id)}`,
-      lastModified: now,
+      lastModified: catalogLastMod,
       changeFrequency: 'weekly',
       priority: 0.75,
     }));
@@ -52,7 +58,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((product) => product.isActive !== false && !(product.slug ?? '').includes('%'))
     .map((product) => ({
       url: `${base}/product/${encodeURIComponent(product.slug ?? product.id)}`,
-      lastModified: product.updatedAt ? new Date(product.updatedAt) : now,
+      lastModified: product.updatedAt ? new Date(product.updatedAt) : catalogLastMod,
       changeFrequency: product.stock > 0 ? 'daily' : 'weekly',
       priority: product.stock > 0 ? 0.85 : 0.7,
     }));

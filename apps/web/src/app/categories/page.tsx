@@ -19,6 +19,11 @@ export const metadata: Metadata = {
     description: 'انتخاب سریع گجت و اکسسوری موردنظر از دسته‌بندی‌های تخصصی با فیلتر برند، قیمت و مشخصات فنی.',
     url: '/categories',
   },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'دسته‌بندی محصولات | تکنو خان',
+    description: 'مرور ۲۰ دسته‌بندی تخصصی لوازم جانبی موبایل و گجت هوشمند.',
+  },
 };
 
 export default async function CategoriesPage() {

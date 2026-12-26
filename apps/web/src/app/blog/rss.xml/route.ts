@@ -21,7 +21,8 @@ export async function GET() {
   const items = articles
     .map((article) => {
       const url = `${base}/blog/${encodeURIComponent(article.slug)}`;
-      const pubDate = new Date(article.publishedAt).toUTCString();
+      const parsedDate = new Date(article.publishedAt);
+      const pubDate = Number.isNaN(parsedDate.getTime()) ? new Date().toUTCString() : parsedDate.toUTCString();
       return [
         '    <item>',
         `      <title>${escapeXml(article.title)}</title>`,
@@ -35,6 +36,8 @@ export async function GET() {
     })
     .join('\n');
 
+  const lastBuildDate = new Date().toUTCString();
+
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
@@ -44,6 +47,7 @@ export async function GET() {
     <atom:link href="https://pubsubhubbub.appspot.com/" rel="hub" />
     <description>راهنمای خرید گجت، لوازم جانبی موبایل و بررسی تخصصی فناوری در مجله تکنو خان</description>
     <language>fa-IR</language>
+    <lastBuildDate>${lastBuildDate}</lastBuildDate>
 ${items}
   </channel>
 </rss>`;

@@ -23,7 +23,17 @@ import { parseShopQuery, shopQueryToSearchParams, type ShopSearchParams } from '
 export type JsonLdData = Record<string, unknown>;
 
 const ORGANIZATION_ID = () => absoluteUrl('/#organization');
+const WEBSITE_ID = () => absoluteUrl('/#website');
 const LOCAL_BUSINESS_ID = () => absoluteUrl('/#localbusiness');
+
+const RASTER_LOGO = () => ({
+  '@type': 'ImageObject',
+  url: absoluteUrl('/icons/icon-512.png'),
+  width: 512,
+  height: 512,
+});
+
+const ACTIVE_SOCIAL_LINKS = () => Object.values(SOCIAL_MEDIA).filter((u) => Boolean(u && u.trim()));
 
 /** Absolute URL for a public asset path; leaves already-absolute URLs untouched. */
 function toAbsolute(path: string): string {
@@ -78,7 +88,7 @@ export function organizationJsonLd(): JsonLdData {
     name: APP_NAME,
     alternateName: [APP_NAME_EN, 'فروشگاه اینترنتی تکنو خان', 'TechnoKhan Iran'],
     url: absoluteUrl('/'),
-    logo: absoluteUrl('/images/logo.svg'),
+    logo: RASTER_LOGO(),
     description: APP_DESCRIPTION,
     email: CONTACT.email,
     areaServed: { '@type': 'Country', name: 'IR' },
@@ -90,7 +100,7 @@ export function organizationJsonLd(): JsonLdData {
       'پاوربانک و شارژر همراه',
       'ساعت هوشمند و لوازم جانبی کامپیوتر',
     ],
-    sameAs: Object.values(SOCIAL_MEDIA),
+    sameAs: ACTIVE_SOCIAL_LINKS(),
     contactPoint: [
       {
         '@type': 'ContactPoint',
@@ -108,6 +118,7 @@ export function websiteJsonLd(): JsonLdData {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': WEBSITE_ID(),
     name: APP_NAME,
     alternateName: APP_NAME_EN,
     url: absoluteUrl('/'),
@@ -132,10 +143,9 @@ export function localBusinessJsonLd(): JsonLdData {
     description: APP_DESCRIPTION,
     url: absoluteUrl('/'),
     image: [absoluteUrl('/images/hero/hero-gadgets.webp'), absoluteUrl('/images/categories/chargers.webp')],
-    logo: absoluteUrl('/images/logo.svg'),
-    telephone: CONTACT.phoneEn,
+    logo: RASTER_LOGO(),
+    ...(CONTACT.phoneEn ? { telephone: CONTACT.phoneEn } : {}),
     email: CONTACT.email,
-    priceRange: '$$$',
     parentOrganization: { '@id': ORGANIZATION_ID() },
     address: {
       '@type': 'PostalAddress',
@@ -153,7 +163,7 @@ export function localBusinessJsonLd(): JsonLdData {
         closes: '20:00',
       },
     ],
-    sameAs: Object.values(SOCIAL_MEDIA),
+    sameAs: ACTIVE_SOCIAL_LINKS(),
   };
 }
 
@@ -163,6 +173,8 @@ export function productJsonLd(product: Product, url: string): JsonLdData {
   const knownBrand = product.brand ? findStoreBrand(product.brand) : undefined;
   const brandLabel = knownBrand ? knownBrand.name : product.brand;
   const priceValidUntil = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const images =
+    product.images.length > 0 ? product.images.map(toAbsolute) : [absoluteUrl('/og-image.png')];
   const additionalProperty =
     product.specifications && product.specifications.length > 0
       ? product.specifications.slice(0, 12).map((spec) => ({
@@ -172,6 +184,27 @@ export function productJsonLd(product: Product, url: string): JsonLdData {
         }))
       : undefined;
 
+  const reviews =
+    product.reviews && product.reviews.length > 0
+      ? product.reviews.slice(0, 10).map((review) => ({
+          '@type': 'Review',
+          author: { '@type': 'Person', name: review.userName },
+          reviewRating: {
+            '@type': 'Rating',
+            ratingValue: review.rating,
+            bestRating: 5,
+            worstRating: 1,
+          },
+          reviewBody: review.comment,
+          datePublished:
+            typeof review.createdAt === 'string'
+              ? review.createdAt.slice(0, 10)
+              : review.createdAt.toISOString().slice(0, 10),
+        }))
+      : undefined;
+
+  const hasDiscount = price > 0 && product.price > price;
+
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -179,7 +212,7 @@ export function productJsonLd(product: Product, url: string): JsonLdData {
     name: product.name,
     alternateName: product.nameEn,
     description: product.seoDescription ?? product.shortDescription ?? product.description,
-    image: product.images.map(toAbsolute),
+    image: images,
     sku: product.sku ?? product.id,
     mpn: product.sku ?? product.id,
     category: tax?.name ?? PRODUCT_CATEGORY_LABELS[product.category] ?? product.category,
@@ -194,13 +227,35 @@ export function productJsonLd(product: Product, url: string): JsonLdData {
     additionalProperty,
     url,
     aggregateRating: ratingOf(product),
+    review: reviews,
     offers: {
       '@type': 'Offer',
       url,
       priceCurrency: 'IRR',
-      price: tomanToRial(price),
+      ...(price > 0 ? { price: tomanToRial(price) } : {}),
+      ...(hasDiscount
+        ? {
+            priceSpecification: [
+              {
+                '@type': 'UnitPriceSpecification',
+                priceType: 'https://schema.org/SalePrice',
+                price: tomanToRial(price),
+                priceCurrency: 'IRR',
+              },
+              {
+                '@type': 'UnitPriceSpecification',
+                priceType: 'https://schema.org/ListPrice',
+                price: tomanToRial(product.price),
+                priceCurrency: 'IRR',
+              },
+            ],
+          }
+        : {}),
       priceValidUntil,
-      availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      availability:
+        product.stock > 0 && price > 0
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@id': ORGANIZATION_ID() },
       shippingDetails: {
@@ -229,27 +284,28 @@ export function productJsonLd(product: Product, url: string): JsonLdData {
   };
 }
 
-/** Product graph plus the visible Home → Shop → Category → Product breadcrumb. */
+/** Product graph plus the visible Home → Shop → Category → [Brand] → Product breadcrumb. */
 export function productPageJsonLd(product: Product): JsonLdData[] {
   const path = `/product/${product.slug ?? product.id}`;
   const tax = categoryForRawName(product.category) ?? findStoreCategory(product.category);
   const bundled = tax ? undefined : findCategory(product.category);
   const categoryName = tax?.name ?? bundled?.name ?? product.category;
   const categoryHref = `/category/${tax?.slug ?? bundled?.id ?? encodeURIComponent(product.category)}`;
+  const knownBrand = product.brand ? findStoreBrand(product.brand) : undefined;
   return [
     productJsonLd(product, absoluteUrl(path)),
     breadcrumbJsonLd([
       { name: 'خانه', href: '/' },
       { name: 'فروشگاه', href: '/shop' },
       { name: categoryName, href: categoryHref },
+      ...(knownBrand ? [{ name: knownBrand.nameFa, href: `/brand/${knownBrand.id}` }] : []),
       { name: product.name, href: path },
     ]),
   ];
 }
 
-export function productListJsonLd(products: Product[], path: string, name: string): JsonLdData {
+function productItemListNode(products: Product[], path: string, name: string): JsonLdData {
   return {
-    '@context': 'https://schema.org',
     '@type': 'ItemList',
     name,
     url: absoluteUrl(path),
@@ -261,6 +317,13 @@ export function productListJsonLd(products: Product[], path: string, name: strin
       name: product.name,
       image: product.images[0] ? toAbsolute(product.images[0]) : undefined,
     })),
+  };
+}
+
+export function productListJsonLd(products: Product[], path: string, name: string): JsonLdData {
+  return {
+    '@context': 'https://schema.org',
+    ...productItemListNode(products, path, name),
   };
 }
 
@@ -277,8 +340,8 @@ export function categoryPageJsonLd(
       description: category.description,
       inLanguage: 'fa-IR',
       url: absoluteUrl(`/category/${category.id}`),
-      isPartOf: { '@id': ORGANIZATION_ID() },
-      mainEntity: productListJsonLd(products, `/category/${category.id}`, category.name),
+      isPartOf: { '@id': WEBSITE_ID() },
+      mainEntity: productItemListNode(products, `/category/${category.id}`, category.name),
     },
     breadcrumbJsonLd([
       { name: 'خانه', href: '/' },
@@ -306,6 +369,7 @@ export function brandPageJsonLd(
       description: brand.description,
       inLanguage: 'fa-IR',
       url: absoluteUrl(path),
+      isPartOf: { '@id': WEBSITE_ID() },
       about: {
         '@type': 'Brand',
         name: brand.name,
@@ -313,7 +377,7 @@ export function brandPageJsonLd(
         url: absoluteUrl(path),
         ...(brand.logo ? { logo: toAbsolute(brand.logo) } : {}),
       },
-      mainEntity: productListJsonLd(products, path, `محصولات ${brand.nameFa}`),
+      mainEntity: productItemListNode(products, path, `محصولات ${brand.nameFa}`),
     },
     breadcrumbJsonLd([
       { name: 'خانه', href: '/' },
@@ -345,13 +409,16 @@ export function faqJsonLd(items: FaqItem[]): JsonLdData {
 }
 
 export function articleJsonLd(article: Article, url: string): JsonLdData {
+  const coverUrl = article.cover?.trim()
+    ? toAbsolute(article.cover)
+    : absoluteUrl('/images/blog/gan-guide.webp');
   return {
     '@context': 'https://schema.org',
     '@type': 'Article',
     '@id': `${url}#article`,
     headline: article.title,
     description: article.excerpt,
-    image: [toAbsolute(article.cover)],
+    image: [coverUrl],
     datePublished: article.publishedAt,
     dateModified: article.updatedAt ?? article.publishedAt,
     author: { '@type': 'Person', name: article.author.name, jobTitle: article.author.role },

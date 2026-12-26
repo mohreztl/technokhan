@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PRODUCTS, categoryForRawName, findCategory } from '@technokhan/shared';
+import { PRODUCTS, categoryForRawName, findCategory, findStoreBrand } from '@technokhan/shared';
 
 test('builds product and breadcrumb graphs for a product page', async () => {
   const seo = await import('./seo').catch(() => ({ productPageJsonLd: undefined }));
@@ -13,7 +13,11 @@ test('builds product and breadcrumb graphs for a product page', async () => {
   assert.equal(graphs[1]?.['@type'], 'BreadcrumbList');
   const items = graphs[1]?.itemListElement as { name: string }[];
   const expectedCategory = categoryForRawName(product.category)?.name ?? findCategory(product.category)?.name ?? product.category;
-  assert.deepEqual(items.map((item) => item.name), ['خانه', 'فروشگاه', expectedCategory, product.name]);
+  const knownBrand = product.brand ? findStoreBrand(product.brand) : undefined;
+  assert.deepEqual(
+    items.map((item) => item.name),
+    ['خانه', 'فروشگاه', expectedCategory, ...(knownBrand ? [knownBrand.nameFa] : []), product.name]
+  );
 });
 
 test('builds a category collection and item list from visible products', async () => {

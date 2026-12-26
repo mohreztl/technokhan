@@ -24,7 +24,7 @@ export async function GET() {
   ]);
 
   const activeInStock = products
-    .filter((p) => p.isActive !== false)
+    .filter((p) => p.isActive !== false && effectivePrice(p) > 0 && !(p.slug ?? '').includes('%'))
     .sort((a, b) => (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0))
     .slice(0, 250);
 

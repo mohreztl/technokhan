@@ -6,12 +6,24 @@ import { HERO_MEDIA } from '@/content/media-assets';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { SectionHeader } from '@/components/storefront/section-header';
+import { JsonLd, breadcrumbJsonLd } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'درباره تکنو خان؛ تخصص و تضمین اصالت',
   description:
     'آشنایی با فروشگاه اینترنتی تکنو خان؛ مرجع تخصصی خرید لوازم جانبی موبایل و گجت‌های هوشمند با مشخصات شفاف، قیمت روز و ضمانت سلامت.',
   alternates: { canonical: '/about' },
+  openGraph: {
+    title: 'درباره تکنو خان؛ تخصص و تضمین اصالت',
+    description:
+      'مرجع تخصصی خرید لوازم جانبی موبایل و گجت‌های هوشمند با مشخصات شفاف، قیمت روز و ضمانت سلامت.',
+    url: '/about',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'درباره تکنو خان',
+    description: 'خرید هوشمندانه لوازم جانبی موبایل و گجت اورجینال با تضمین اصالت.',
+  },
 };
 
 /** Brand story, operating principles and direct paths to catalog and magazine. */
@@ -48,6 +60,12 @@ export default function AboutPage() {
           تفاوت اصلی تجربه خرید در تکنو خان، اتصال مستقیم قیمت و موجودی فروشگاه به انبار واقعی و ارائه راهنماهای خرید بی‌طرفانه در مجله تخصصی تکنو است. هدف ما این است که هر کاربر پیش از پرداخت، دقیقاً بداند کدام توان شارژر، کدام ظرفیت پاوربانک یا کدام مدل هندزفری برای نیاز روزمره‌اش بهترین بازدهی و عمر باتری را دارد و سفارش خود را با بسته‌بندی مطمئن و کد رهگیری در کوتاه‌ترین زمان در سراسر ایران تحویل بگیرد.
         </p>
       </section>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'خانه', href: '/' },
+          { name: 'درباره ما', href: '/about' },
+        ])}
+      />
     </div>
   );
 }

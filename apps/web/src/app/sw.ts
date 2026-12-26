@@ -1,6 +1,6 @@
 import { defaultCache } from '@serwist/next/worker';
 import type { PrecacheEntry, RuntimeCaching, SerwistGlobalConfig } from 'serwist';
-import { CacheFirst, ExpirationPlugin, NetworkFirst, Serwist } from 'serwist';
+import { CacheFirst, ExpirationPlugin, NetworkFirst, NetworkOnly, Serwist } from 'serwist';
 
 /**
  * The service worker. `next-pwa` used to generate this, but it was pinned to
@@ -29,8 +29,19 @@ const navigationStrategy = new NetworkFirst({
   ],
 });
 
+const PRIVATE_ROUTE_PREFIXES = ['/admin', '/checkout', '/profile', '/orders', '/login', '/payment', '/api/'];
+
+function isPrivatePath(pathname: string): boolean {
+  return PRIVATE_ROUTE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix));
+}
+
+const privateRoutesEntry: RuntimeCaching = {
+  matcher: ({ url }) => isPrivatePath(url.pathname),
+  handler: new NetworkOnly(),
+};
+
 const navigationEntry: RuntimeCaching = {
-  matcher: ({ request }) => request.mode === 'navigate',
+  matcher: ({ request, url }) => request.mode === 'navigate' && !isPrivatePath(url.pathname),
   handler: {
     handle: async (options) => {
       try {
@@ -86,7 +97,7 @@ const serwist = new Serwist({
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
-  runtimeCaching: [navigationEntry, productImageEntry, catalogApiEntry, ...defaultCache],
+  runtimeCaching: [privateRoutesEntry, navigationEntry, productImageEntry, catalogApiEntry, ...defaultCache],
 });
 
 serwist.addEventListeners();

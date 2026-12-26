@@ -3,11 +3,19 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';
 import { clearRuntimeCatalogCache } from '@/lib/data/repository';
 
-function expectedSecret(): string {
+function expectedSecret(): string | null {
   if (process.env.REVALIDATE_SECRET) return process.env.REVALIDATE_SECRET;
+  if (process.env.JWT_SECRET) {
+    return crypto
+      .createHash('sha256')
+      .update(`tk-revalidate:${process.env.JWT_SECRET}`)
+      .digest('hex')
+      .slice(0, 32);
+  }
+  if (process.env.NODE_ENV === 'production') return null;
   return crypto
     .createHash('sha256')
-    .update(`tk-revalidate:${process.env.JWT_SECRET || 'technokhan-dev-secret'}`)
+    .update('tk-revalidate:technokhan-dev-secret')
     .digest('hex')
     .slice(0, 32);
 }
@@ -26,6 +34,10 @@ function safeEqual(a: string, b: string): boolean {
 export async function POST(request: NextRequest) {
   const supplied = request.headers.get('x-revalidate-secret') ?? '';
   const secret = expectedSecret();
+
+  if (!secret) {
+    return NextResponse.json({ ok: false, error: 'Revalidation secret is not configured' }, { status: 503 });
+  }
 
   if (!supplied || !safeEqual(supplied, secret)) {
     return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });

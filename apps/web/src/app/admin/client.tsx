@@ -3,6 +3,9 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
+  AlertTriangle,
+  BellRing,
+  CheckCircle2,
   ChevronLeft,
   Clock,
   ExternalLink,
@@ -10,6 +13,7 @@ import {
   Package,
   Plus,
   RefreshCw,
+  ShieldCheck,
   ShoppingBag,
   Users,
   Wallet,
@@ -114,6 +118,97 @@ export function AdminDashboardClient() {
           </Button>
         </div>
       </section>
+
+      {stats?.readiness && (
+        <section className="mt-6" aria-label="چک‌لیست آمادگی فروشگاه">
+          <DetailCard
+            title="وضعیت آمادگی و سلامت عملیات فروشگاه"
+            icon={<ShieldCheck />}
+            action={
+              <Link
+                href="/admin/settings"
+                className="inline-flex min-h-[44px] items-center gap-1 text-xs font-semibold text-primary hover:underline dark:text-secondary"
+              >
+                تنظیمات
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            }
+          >
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                {
+                  ok: stats.readiness.paymentConfigured,
+                  label: `درگاه پرداخت (${stats.readiness.paymentProvider === 'zibal' ? 'زیبال' : 'زرین‌پال'})`,
+                  hint: stats.readiness.paymentConfigured ? 'فعال و متصل' : 'نیاز به تنظیم کد مرچنت',
+                  href: '/admin/settings',
+                },
+                {
+                  ok: stats.readiness.smsConfigured && stats.readiness.smsPatternConfigured,
+                  label: 'سرویس پیامک و پترن OTP',
+                  hint: !stats.readiness.smsConfigured
+                    ? 'اطلاعات پنل پیامک وارد نشده'
+                    : stats.readiness.smsPatternConfigured
+                      ? 'پترن خدماتی فعال است'
+                      : 'کد پترن خدماتی OTP تنظیم شود',
+                  href: '/admin/settings',
+                },
+                {
+                  ok: stats.readiness.enamadConfigured,
+                  label: 'نماد اعتماد الکترونیکی (اینماد)',
+                  hint: stats.readiness.enamadConfigured ? 'در فوتر فعال است' : 'کد اینماد هنوز ثبت نشده',
+                  href: '/admin/settings',
+                },
+                {
+                  ok: stats.readiness.lowStockProducts === 0,
+                  label: `موجودی انبار (${toPersianDigits(stats.readiness.inStockProducts)} موجود)`,
+                  hint:
+                    stats.readiness.lowStockProducts > 0
+                      ? `${toPersianDigits(stats.readiness.lowStockProducts)} کالا رو به اتمام (۱ تا ۳ عدد)`
+                      : `${toPersianDigits(stats.readiness.outOfStockProducts)} کالای ناموجود`,
+                  href: '/admin/products?stockStatus=low_stock',
+                },
+                {
+                  ok: stats.readiness.pendingReviews === 0,
+                  label: 'نظرات در انتظار تأیید',
+                  hint:
+                    stats.readiness.pendingReviews > 0
+                      ? `${toPersianDigits(stats.readiness.pendingReviews)} نظر منتظر بررسی`
+                      : 'همه نظرات بررسی شده‌اند',
+                  href: '/admin/reviews',
+                },
+                {
+                  ok: stats.readiness.pendingStockAlerts === 0,
+                  label: 'درخواست‌های «موجود شد خبرم کن»',
+                  hint:
+                    stats.readiness.pendingStockAlerts > 0
+                      ? `${toPersianDigits(stats.readiness.pendingStockAlerts)} مشتری منتظر شارژ مجدد کالا`
+                      : 'درخواست در انتظاری نیست',
+                  href: '/admin/products?stockStatus=out_of_stock',
+                  icon: BellRing,
+                },
+              ].map((item) => {
+                const Icon = item.icon ?? (item.ok ? CheckCircle2 : AlertTriangle);
+                return (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    className="flex items-start gap-3 rounded-xl border border-border/70 bg-background/60 p-3.5 transition-colors hover:border-secondary/60 hover:bg-muted/40"
+                  >
+                    <Icon
+                      className={`mt-0.5 size-4 shrink-0 ${item.ok ? 'text-success' : 'text-amber-500'}`}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-bold text-foreground">{item.label}</p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">{item.hint}</p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </DetailCard>
+        </section>
+      )}
 
       <div className="mt-6">
         <DetailCard

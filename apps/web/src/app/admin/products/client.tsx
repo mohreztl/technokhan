@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { ExternalLink, Package, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import type { Product } from '@technokhan/shared';
-import { PRODUCT_CATEGORY_LABELS, formatToman, toPersianDigits } from '@technokhan/shared';
+import { STORE_CATEGORIES, categoryForRawName, formatToman, toPersianDigits } from '@technokhan/shared';
 import { useAdminMutations, useAdminProducts } from '@/lib/hooks/use-admin';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,13 +26,20 @@ const PLACEHOLDER = '/images/placeholder-product.webp';
 
 const CATEGORY_CHIPS = [
   { value: '', label: 'همهٔ دسته‌ها' },
-  ...Object.entries(PRODUCT_CATEGORY_LABELS).map(([value, label]) => ({ value, label })),
+  ...STORE_CATEGORIES.map((c) => ({ value: c.name, label: c.name })),
 ];
 
 const ACTIVE_OPTIONS = [
   { value: '', label: 'همه' },
   { value: 'true', label: 'فقط فعال' },
   { value: 'false', label: 'فقط غیرفعال' },
+];
+
+const STOCK_OPTIONS = [
+  { value: '', label: 'همه موجودی‌ها' },
+  { value: 'in_stock', label: 'فقط موجود' },
+  { value: 'low_stock', label: 'موجودی کم (۱ تا ۳ عدد)' },
+  { value: 'out_of_stock', label: 'ناموجود (۰)' },
 ];
 
 function Thumb({ product, size = 48 }: { product: Product; size?: number }) {
@@ -45,7 +52,7 @@ function Thumb({ product, size = 48 }: { product: Product; size?: number }) {
       height={size}
       sizes={`${size}px`}
       unoptimized={src.startsWith('http')}
-      className="shrink-0 rounded-lg border border-border/60 object-cover"
+      className="shrink-0 rounded-lg border border-border/60 bg-white object-contain p-0.5"
       style={{ width: size, height: size }}
     />
   );
@@ -71,6 +78,7 @@ export function AdminProductsClient() {
   const [search, setSearch] = React.useState('');
   const [category, setCategory] = React.useState('');
   const [active, setActive] = React.useState('');
+  const [stockStatus, setStockStatus] = React.useState(() => params.get('stockStatus') ?? '');
   const [page, setPage] = React.useState(1);
   const [editing, setEditing] = React.useState<Product | null>(null);
   const [formOpen, setFormOpen] = React.useState(() => params.get('new') === '1');
@@ -83,10 +91,11 @@ export function AdminProductsClient() {
       search: search || undefined,
       category: category || undefined,
       isActive: active || undefined,
+      stockStatus: stockStatus || undefined,
       page,
       limit: PAGE_SIZE,
     }),
-    [search, category, active, page]
+    [search, category, active, stockStatus, page]
   );
   const { data, isLoading, isFetching, isError, error, refetch } = useAdminProducts(query);
   const rows = data?.items ?? [];
@@ -140,7 +149,7 @@ export function AdminProductsClient() {
           <span className="text-muted-foreground">—</span>
         ),
     },
-    { key: 'category', header: 'دسته', cell: (p) => <span className="whitespace-nowrap">{PRODUCT_CATEGORY_LABELS[p.category] ?? p.category}</span> },
+    { key: 'category', header: 'دسته', cell: (p) => <span className="whitespace-nowrap">{categoryForRawName(p.category)?.name ?? p.category}</span> },
     { key: 'price', header: 'قیمت', cell: (p) => <Price product={p} /> },
     {
       key: 'stock',
@@ -186,7 +195,7 @@ export function AdminProductsClient() {
       cell: (p) => (
         <div className="flex items-center justify-end gap-0.5" onClick={(e) => e.stopPropagation()}>
           <IconButton asChild label={`مشاهدهٔ ${p.name} در سایت`} icon={<ExternalLink />} size="sm">
-            <Link href={`/products/${p.id}`} target="_blank" rel="noopener noreferrer" />
+            <Link href={`/product/${encodeURIComponent(p.slug ?? p.id)}`} target="_blank" rel="noopener noreferrer" />
           </IconButton>
           <IconButton label={`ویرایش ${p.name}`} icon={<Pencil />} size="sm" onClick={() => openEdit(p)} />
           <IconButton
@@ -201,7 +210,7 @@ export function AdminProductsClient() {
     },
   ];
 
-  const activeFilters = (category ? 1 : 0) + (active ? 1 : 0);
+  const activeFilters = (category ? 1 : 0) + (active ? 1 : 0) + (stockStatus ? 1 : 0);
 
   return (
     <>
@@ -229,6 +238,7 @@ export function AdminProductsClient() {
         onReset={() => {
           setCategory('');
           setActive('');
+          setStockStatus('');
           setPage(1);
         }}
         end={
@@ -242,16 +252,29 @@ export function AdminProductsClient() {
           />
         }
         extra={
-          <div className="w-full md:w-48">
-            <Select
-              label="وضعیت نمایش"
-              options={ACTIVE_OPTIONS}
-              value={active}
-              onChange={(e) => {
-                setActive(e.target.value);
-                setPage(1);
-              }}
-            />
+          <div className="flex flex-wrap gap-3">
+            <div className="w-full sm:w-44">
+              <Select
+                label="وضعیت نمایش"
+                options={ACTIVE_OPTIONS}
+                value={active}
+                onChange={(e) => {
+                  setActive(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+            <div className="w-full sm:w-48">
+              <Select
+                label="وضعیت موجودی"
+                options={STOCK_OPTIONS}
+                value={stockStatus}
+                onChange={(e) => {
+                  setStockStatus(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
           </div>
         }
       />
@@ -288,7 +311,7 @@ export function AdminProductsClient() {
                 {p.featured && <Star className="h-4 w-4 shrink-0 fill-secondary text-secondary" aria-label="ویژه" />}
               </div>
               <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>{PRODUCT_CATEGORY_LABELS[p.category] ?? p.category}</span>
+                <span>{categoryForRawName(p.category)?.name ?? p.category}</span>
                 {p.sku && (
                   <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground tabular-nums" dir="ltr">
                     #{p.sku}
@@ -310,7 +333,7 @@ export function AdminProductsClient() {
               </div>
               <div className="mt-2 flex items-center justify-end gap-0.5 border-t border-border/50 pt-1" onClick={(e) => e.stopPropagation()}>
                 <IconButton asChild label={`مشاهدهٔ ${p.name} در سایت`} icon={<ExternalLink />} size="sm">
-                  <Link href={`/products/${p.id}`} target="_blank" rel="noopener noreferrer" />
+                  <Link href={`/product/${encodeURIComponent(p.slug ?? p.id)}`} target="_blank" rel="noopener noreferrer" />
                 </IconButton>
                 <IconButton label={`ویرایش ${p.name}`} icon={<Pencil />} size="sm" onClick={() => openEdit(p)} />
                 <IconButton

@@ -20,7 +20,7 @@ function escapeXml(value: string): string {
 
 function toTorobXml(products: Product[], base: string): string {
   const items = products
-    .filter((p) => p.isActive !== false)
+    .filter((p) => p.isActive !== false && effectivePrice(p) > 0 && !(p.slug ?? '').includes('%'))
     .sort((a, b) => (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0))
     .map((p) => {
       const price = Math.round(effectivePrice(p));

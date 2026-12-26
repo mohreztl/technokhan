@@ -17,6 +17,11 @@ export const metadata: Metadata = {
     description: 'مرور و مقایسه محصولات برندهای برتر دیجیتال با ضمانت سلامت و اصالت کالا.',
     url: '/brands',
   },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'برندهای رسمی | تکنو خان',
+    description: 'محصولات برندهای معتبر دیجیتال با تضمین اصالت و قیمت روز.',
+  },
 };
 
 export default async function BrandsPage() {

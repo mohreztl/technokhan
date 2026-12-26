@@ -15,12 +15,18 @@ export const metadata: Metadata = {
   },
   description:
     'خرید اینترنتی لوازم جانبی موبایل، شارژر فست‌شارژ، کابل تایپ‌سی، ایرپاد، پاوربانک و گجت اورجینال با قیمت روز و ضمانت سلامت از تکنو خان.',
-  alternates: { canonical: 'https://technokhan.com/' },
+  alternates: { canonical: '/' },
   openGraph: {
     title: 'تکنو خان | خرید لوازم جانبی موبایل و گجت اورجینال',
     description:
       'بررسی مشخصات فنی و خرید شارژر سریع، کابل شارژ، هندزفری بلوتوثی، پاوربانک و اکسسوری دیجیتال با قیمت روز و ارسال سریع.',
     url: '/',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'تکنو خان | خرید لوازم جانبی موبایل و گجت اورجینال',
+    description:
+      'بررسی مشخصات فنی و خرید شارژر سریع، کابل شارژ، هندزفری بلوتوثی، پاوربانک و اکسسوری دیجیتال با قیمت روز و ارسال سریع.',
   },
 };
 
@@ -28,7 +34,7 @@ export const metadata: Metadata = {
 export default async function Page() {
   const [inStockResult, newestResult, articles, brands, categories] = await Promise.all([
     getProducts({ inStock: true, limit: 32, sortBy: 'popular' }),
-    getProducts({ limit: 12, sortBy: 'newest' }),
+    getProducts({ inStock: true, limit: 12, sortBy: 'newest' }),
     getArticles({ limit: 3 }),
     getStoreBrands(),
     getStoreCategories(),

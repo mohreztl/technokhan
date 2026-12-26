@@ -4,7 +4,7 @@ import * as React from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { PRODUCT_CATEGORY_LABELS, adminProductSchema, toPersianDigits } from '@technokhan/shared';
+import { STORE_CATEGORIES, adminProductSchema, categoryForRawName, toPersianDigits } from '@technokhan/shared';
 import type { Product, ProductCategory } from '@technokhan/shared';
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
 import { Button } from '@/components/ui/button';
@@ -68,13 +68,14 @@ export interface ProductFormValues {
   isActive: boolean;
 }
 
-const CATEGORY_OPTIONS = Object.entries(PRODUCT_CATEGORY_LABELS).map(([value, label]) => ({ value, label }));
+const STORE_CATEGORY_OPTIONS = STORE_CATEGORIES.map((c) => ({ value: c.name, label: c.name }));
 
 function toValues(p?: Product | null): ProductFormValues {
+  const mappedCategory = p?.category ? (categoryForRawName(p.category)?.name ?? p.category) : undefined;
   return {
     name: p?.name ?? '',
     nameEn: p?.nameEn ?? '',
-    category: p?.category ?? CATEGORY_OPTIONS[0]?.value ?? 'detailing',
+    category: mappedCategory ?? STORE_CATEGORY_OPTIONS[0]?.value ?? 'آداپتور و شارژر دیواری',
     price: p ? toPersianDigits(p.price) : '',
     discountPrice: p?.discountPrice ? toPersianDigits(p.discountPrice) : '',
     stock: p ? toPersianDigits(p.stock) : '۰',
@@ -125,8 +126,27 @@ export function ProductFormDialog({ open, onOpenChange, product, onSaved }: Prod
     .split('\n')
     .map((s) => s.trim())
     .filter(Boolean);
+  const currentCategory = watch('category');
+  const categoryOptions = React.useMemo(() => {
+    if (!currentCategory || STORE_CATEGORY_OPTIONS.some((o) => o.value === currentCategory)) {
+      return STORE_CATEGORY_OPTIONS;
+    }
+    return [{ value: currentCategory, label: currentCategory }, ...STORE_CATEGORY_OPTIONS];
+  }, [currentCategory]);
+
   const appendImage = (url: string) =>
     setValue('images', [...imageLines, url].join('\n'), { shouldDirty: true });
+  const removeImage = (index: number) =>
+    setValue(
+      'images',
+      imageLines.filter((_, i) => i !== index).join('\n'),
+      { shouldDirty: true }
+    );
+  const setPrimaryImage = (index: number) => {
+    if (index <= 0 || index >= imageLines.length) return;
+    const next = [imageLines[index]!, ...imageLines.filter((_, i) => i !== index)];
+    setValue('images', next.join('\n'), { shouldDirty: true });
+  };
 
   const submit = async (out: ProductFormOutput) => {
     const patch: Partial<Product> = {
@@ -188,7 +208,7 @@ export function ProductFormDialog({ open, onOpenChange, product, onSaved }: Prod
       <form id={formId} onSubmit={handleSubmit(submit)} noValidate className="grid gap-4 pt-1 sm:grid-cols-2">
         <Input label="نام محصول" error={errors.name?.message} autoComplete="off" {...register('name')} />
         <Input label="نام انگلیسی" dir="ltr" className="text-start" error={errors.nameEn?.message} {...register('nameEn')} />
-        <Select label="دسته‌بندی" options={CATEGORY_OPTIONS} error={errors.category?.message} {...register('category')} />
+        <Select label="دسته‌بندی" options={categoryOptions} error={errors.category?.message} {...register('category')} />
         <Input label="برند" error={errors.brand?.message} {...register('brand')} />
         <Input label="قیمت (تومان)" inputMode="decimal" error={errors.price?.message} {...register('price')} />
         <Input label="قیمت با تخفیف (اختیاری)" inputMode="decimal" error={errors.discountPrice?.message} {...register('discountPrice')} />
@@ -199,7 +219,12 @@ export function ProductFormDialog({ open, onOpenChange, product, onSaved }: Prod
             <span className="text-sm font-medium">تصاویر محصول</span>
             <ImageUploadButton onUploaded={appendImage} label="آپلود تصویر از سیستم" />
           </div>
-          <ImagePreviewStrip images={imageLines} className="mb-2" />
+          <ImagePreviewStrip
+            images={imageLines}
+            className="mb-2"
+            onRemove={removeImage}
+            onSetPrimary={setPrimaryImage}
+          />
           <Textarea
             label="مسیر تصاویر (هر مسیر در یک خط)"
             dir="ltr"

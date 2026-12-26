@@ -1,4 +1,4 @@
-import { APP_DESCRIPTION, APP_NAME, categoryForRawName, effectivePrice, type Product } from '@technokhan/shared';
+import { APP_DESCRIPTION, APP_NAME, SHIPPING, categoryForRawName, effectivePrice, type Product } from '@technokhan/shared';
 import { getAllProducts } from '@/lib/data/repository';
 import { siteUrl } from '@/lib/site';
 
@@ -20,15 +20,20 @@ function escapeXml(value: string): string {
 
 function toMerchantXml(products: Product[], base: string): string {
   const items = products
-    .filter((p) => p.isActive !== false && p.price > 0)
+    .filter((p) => p.isActive !== false && p.price > 0 && !(p.slug ?? '').includes('%'))
     .map((p) => {
       const rialPrice = Math.round(effectivePrice(p) * 10);
       const rialListPrice = Math.round(p.price * 10);
+      const shippingRial = effectivePrice(p) >= SHIPPING.freeThreshold ? 0 : Math.round(SHIPPING.cost * 10);
       const image = p.images[0]?.trim() ?? '';
       const absoluteImage = image ? (image.startsWith('http') ? image : `${base}${image}`) : `${base}/og-image.png`;
       const categoryLabel = categoryForRawName(p.category)?.name ?? p.category;
       const url = `${base}/product/${encodeURIComponent(p.slug ?? p.id)}`;
-      const desc = (p.seoDescription ?? p.shortDescription ?? p.description).slice(0, 500);
+      const desc = (p.seoDescription ?? p.shortDescription ?? p.description)
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 500);
 
       return [
         '    <item>',
@@ -43,7 +48,12 @@ function toMerchantXml(products: Product[], base: string): string {
         ...(rialPrice < rialListPrice ? [`      <g:sale_price>${rialPrice} IRR</g:sale_price>`] : []),
         `      <g:brand>${escapeXml(p.brand || 'TechnoKhan')}</g:brand>`,
         `      <g:mpn>${escapeXml(p.sku ?? p.id)}</g:mpn>`,
+        `      <g:identifier_exists>no</g:identifier_exists>`,
         `      <g:product_type>${escapeXml(categoryLabel)}</g:product_type>`,
+        '      <g:shipping>',
+        '        <g:country>IR</g:country>',
+        `        <g:price>${shippingRial} IRR</g:price>`,
+        '      </g:shipping>',
         '    </item>',
       ].join('\n');
     })
