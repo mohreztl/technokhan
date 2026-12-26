@@ -12,6 +12,7 @@ import { useCompare } from '@/lib/store/compare-store';
 import { recentProducts, useRecentlyViewed } from '@/lib/store/recently-viewed-store';
 import { useUIStore } from '@/lib/store/ui-store';
 import { getRelatedCategoriesForSlug } from '@/lib/seo-linking';
+import { ecommerce } from '@/lib/services/analytics';
 import { cn } from '@/lib/utils';
 import { ProductGallery } from './product-gallery';
 import { ProductGrid } from './product-grid';
@@ -55,6 +56,13 @@ export function ProductDetailsClient({
   }, [recentSnapshots, recentIds, product.id]);
   React.useEffect(() => {
     addProduct(product);
+    ecommerce.viewItem({
+      id: product.sku ?? product.id,
+      name: product.name,
+      category: product.category,
+      brand: product.brand ?? undefined,
+      price: effectivePrice(product) * 10,
+    });
   }, [product, addProduct]);
 
   const copySku = async () => {
@@ -76,6 +84,14 @@ export function ProductDetailsClient({
     const warrantyDelta = warranty?.priceDelta ?? 0;
     const selectedProduct = { ...product, price: product.price + warrantyDelta, discountPrice: product.discountPrice ? product.discountPrice + warrantyDelta : undefined };
     addItem(selectedProduct, quantity, { colorName: color?.name, warrantyId: warranty?.id, warrantyTitle: warranty?.title });
+    ecommerce.addToCart({
+      id: product.sku ?? product.id,
+      name: product.name,
+      category: product.category,
+      brand: product.brand ?? undefined,
+      price: unitPrice * 10,
+      quantity,
+    });
     toast.success(`${toPersianDigits(quantity)} عدد به سبد اضافه شد`, { description: `${product.name}${color ? ` · ${color.name}` : ''}${warranty ? ` · ${warranty.title}` : ''}` });
     openCart();
   };

@@ -16,6 +16,7 @@ import { HomeProductTabs } from './home-product-tabs';
 import { BentoCategories } from './bento-categories';
 import { FlashDeals } from './flash-deals';
 import { GadgetFinder } from './gadget-finder';
+import { HomeConversionCta } from './home-conversion-cta';
 import { SectionHeader } from '@/components/storefront/section-header';
 import { ArticleCard } from '@/components/blog/article-card';
 
@@ -52,24 +53,44 @@ export function HomePage({
       <HeroShowcase />
 
       {/* Storefront trust & live-inventory value strip */}
-      <div className="border-b border-border bg-card/70">
-        <div className="container-custom grid grid-cols-2 gap-2 py-3 text-center sm:grid-cols-4 sm:gap-1 sm:divide-x sm:divide-x-reverse sm:divide-border">
-          <span className="flex min-h-11 items-center justify-center gap-2 text-xs font-semibold sm:text-sm">
-            <ShieldCheck className="size-4 shrink-0 text-secondary" aria-hidden="true" />
-            <span>ضمانت اصالت و سلامت</span>
-          </span>
-          <span className="flex min-h-11 items-center justify-center gap-2 text-xs font-semibold sm:text-sm">
-            <Truck className="size-4 shrink-0 text-secondary" aria-hidden="true" />
-            <span>ارسال سریع سراسری</span>
-          </span>
-          <span className="flex min-h-11 items-center justify-center gap-2 text-xs font-semibold sm:text-sm">
-            <RotateCcw className="size-4 shrink-0 text-secondary" aria-hidden="true" />
-            <span>۷ روز فرصت بازگشت</span>
-          </span>
-          <span className="flex min-h-11 items-center justify-center gap-2 text-xs font-semibold sm:text-sm">
-            <RefreshCw className="size-4 shrink-0 text-secondary" aria-hidden="true" />
-            <span>بروزرسانی روزانه قیمت</span>
-          </span>
+      <div className="border-b border-border bg-card/85">
+        <div className="container-custom grid grid-cols-2 gap-2.5 py-4 sm:gap-3 lg:grid-cols-4">
+          <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background/70 px-3.5 py-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary/12 text-secondary">
+              <ShieldCheck className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <span className="block text-xs font-black text-foreground sm:text-sm">ضمانت اصالت و سلامت</span>
+              <span className="block truncate text-[11px] text-muted-foreground">بررسی فنی پیش از ارسال</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background/70 px-3.5 py-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary/12 text-secondary">
+              <Truck className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <span className="block text-xs font-black text-foreground sm:text-sm">ارسال سریع سراسری</span>
+              <span className="block truncate text-[11px] text-muted-foreground">بسته‌بندی ایمن با رهگیری</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background/70 px-3.5 py-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary/12 text-secondary">
+              <RotateCcw className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <span className="block text-xs font-black text-foreground sm:text-sm">۷ روز فرصت بازگشت</span>
+              <span className="block truncate text-[11px] text-muted-foreground">تضمین آرامش خرید آنلاین</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background/70 px-3.5 py-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary/12 text-secondary">
+              <RefreshCw className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <span className="block text-xs font-black text-foreground sm:text-sm">بروزرسانی روزانه قیمت</span>
+              <span className="block truncate text-[11px] text-muted-foreground">همگام با موجودی انبار</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -152,6 +173,8 @@ export function HomePage({
       <section className="deferred-section container-custom py-10">
         <GadgetFinder products={spotlightSource} />
       </section>
+
+      <HomeConversionCta inStockCount={inStockProducts?.length} />
 
       <section className="deferred-section container-custom py-10">
         <SectionHeader

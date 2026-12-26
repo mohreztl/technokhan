@@ -19,6 +19,7 @@ import { useReducedMotion } from '@/lib/hooks/use-reduced-motion';
 import { useAuth } from '@/lib/store/auth-store';
 import { useCart, useCartStore } from '@/lib/store/cart-store';
 import { useHydrated } from '@/lib/store/hydration';
+import { ecommerce } from '@/lib/services/analytics';
 import { savePendingPayment } from './pending-payment';
 import { CheckoutSummary } from './checkout-summary';
 import { StepAddress } from './step-address';
@@ -127,11 +128,27 @@ export function CheckoutFlow() {
   const [submitting, setSubmitting] = useState(false);
   const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
   const topRef = useRef<HTMLDivElement>(null);
+  const trackedBeginCheckout = useRef(false);
 
   const isAuthenticated = status === 'authenticated';
   // memoised so the preselect effect below does not re-run on every render
   const savedAddresses = useMemo(() => addresses.data ?? [], [addresses.data]);
   const allAddresses = useMemo(() => [...savedAddresses, ...localAddresses], [savedAddresses, localAddresses]);
+
+  /* Track GA4 begin_checkout once per checkout session */
+  useEffect(() => {
+    if (!cartHydrated || !isAuthenticated || items.length === 0 || trackedBeginCheckout.current) return;
+    trackedBeginCheckout.current = true;
+    ecommerce.beginCheckout(
+      items.map((i) => ({
+        id: i.product.sku ?? i.product.id,
+        name: i.product.name,
+        price: effectivePrice(i.product) * 10,
+        quantity: i.quantity,
+      })),
+      totals.total * 10
+    );
+  }, [cartHydrated, isAuthenticated, items, totals.total]);
 
   /* empty cart → back to the cart page (never while idle / submitting) */
   useEffect(() => {
@@ -209,6 +226,17 @@ export function CheckoutFlow() {
         return; // keep the busy state while the browser navigates
       }
 
+      ecommerce.purchase(
+        orderId,
+        items.map((i) => ({
+          id: i.product.sku ?? i.product.id,
+          name: i.product.name,
+          price: effectivePrice(i.product) * 10,
+          quantity: i.quantity,
+        })),
+        totals.total * 10,
+        totals.shipping * 10
+      );
       clearCart();
       showToast.orderSuccess(orderId);
       router.replace(`${ROUTES.ORDERS}/${orderId}?new=1`);

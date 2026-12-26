@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { PriceTag } from '@/components/ui/price-tag';
 import { RatingStars } from '@/components/ui/rating-stars';
 import { handleImageError } from '@/lib/image-fallback';
+import { ecommerce } from '@/lib/services/analytics';
 
 export interface ProductCardProps {
   product: Product;
@@ -41,6 +42,14 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
 
   const add = () => {
     addItem(product);
+    ecommerce.addToCart({
+      id: product.sku ?? product.id,
+      name: product.name,
+      category: product.category,
+      brand: product.brand ?? undefined,
+      price: effectivePrice(product) * 10,
+      quantity: 1,
+    });
     toast.success('به سبد خرید اضافه شد', { description: product.name });
   };
 
@@ -52,7 +61,19 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
         </Link>
         <div className="absolute inset-s-3 top-3 flex flex-col items-start gap-2">
           {percent > 0 && <Badge variant="deal">{toPersianDigits(percent)}٪ تخفیف</Badge>}
-          {product.stock === 0 ? <Badge variant="muted">ناموجود</Badge> : product.stock <= 5 ? <Badge variant="warning">تنها {toPersianDigits(product.stock)} عدد</Badge> : null}
+          {product.stock === 0 ? (
+            <Badge variant="muted">ناموجود</Badge>
+          ) : product.stock <= 5 ? (
+            <Badge variant="warning">تنها {toPersianDigits(product.stock)} عدد</Badge>
+          ) : (
+            <Badge
+              variant="stock"
+              className="border-emerald-500/30 bg-[#090b0c]/75 text-[#c8f45a] backdrop-blur-md"
+            >
+              <span className="size-1.5 rounded-full bg-[#c8f45a]" aria-hidden="true" />
+              آماده ارسال
+            </Badge>
+          )}
         </div>
         <div className="absolute inset-e-3 top-3 flex gap-2">
           <Button size="icon-sm" variant="glass" aria-label={wished ? `حذف ${product.name} از علاقه‌مندی‌ها` : `افزودن ${product.name} به علاقه‌مندی‌ها`} aria-pressed={wished} onClick={() => toggleWishlist(product.id)}><Heart className={cn('size-4', wished && 'fill-accent text-accent')} aria-hidden="true" /></Button>

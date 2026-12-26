@@ -12,6 +12,7 @@ import { useUIStore } from '@/lib/store/ui-store';
 import { useSearchState } from '@/lib/hooks/use-search';
 import { productsApi } from '@/lib/api/endpoints';
 import { handleImageError } from '@/lib/image-fallback';
+import { userEvents } from '@/lib/services/analytics';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -85,6 +86,7 @@ export function SearchModal() {
 
   const navigate = (href: string) => {
     addRecentSearch(query);
+    if (query.trim()) userEvents.search(query.trim());
     close();
     router.push(href);
   };

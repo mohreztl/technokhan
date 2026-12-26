@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { ShieldCheck, Truck } from 'lucide-react';
+import { RotateCcw, ShieldCheck, Truck } from 'lucide-react';
 import type { OrderTotals } from '@technokhan/shared';
 import { SHIPPING, formatToman, toPersianDigits } from '@technokhan/shared';
 import { RollingNumber } from '@/components/creative';
@@ -65,14 +65,18 @@ export function CheckoutSummary({ items, totals, className }: CheckoutSummaryPro
         </div>
       </dl>
 
-      <ul className="space-y-1.5 text-xs text-muted-foreground">
+      <ul className="space-y-2 rounded-xl border border-border/60 bg-background/60 p-3 text-xs text-muted-foreground">
         <li className="flex items-center gap-2">
-          <Truck className="h-4 w-4 text-secondary" aria-hidden="true" />
-          تحویل {SHIPPING.estimate}
+          <Truck className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
+          ارسال امن و سریع ({SHIPPING.estimate}) با کد رهگیری
         </li>
         <li className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-secondary" aria-hidden="true" />
-          پرداخت امن و ضمانت اصالت کالا
+          <ShieldCheck className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
+          پرداخت امن بانکی (شتاب) و ضمانت اصالت کالا
+        </li>
+        <li className="flex items-center gap-2">
+          <RotateCcw className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
+          ۷ روز فرصت بررسی فنی و بازگشت کالا
         </li>
       </ul>
     </div>

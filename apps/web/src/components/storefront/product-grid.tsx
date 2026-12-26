@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { PriceTag } from '@/components/ui/price-tag';
 import { Badge } from '@/components/ui/badge';
 import { useCartStore } from '@/lib/store/cart-store';
+import { ecommerce } from '@/lib/services/analytics';
 
 export interface ProductGridProps {
   products: Product[];
@@ -143,6 +144,14 @@ export function ProductGrid({ products, layout = 'grid', className, priorityCoun
                     disabled={quickView.stock === 0}
                     onClick={() => {
                       addItem(quickView, qty);
+                      ecommerce.addToCart({
+                        id: quickView.sku ?? quickView.id,
+                        name: quickView.name,
+                        category: quickView.category,
+                        brand: quickView.brand ?? undefined,
+                        price: effectivePrice(quickView) * 10,
+                        quantity: qty,
+                      });
                       toast.success('به سبد خرید اضافه شد', { description: quickView.name });
                       setQuickView(null);
                       openCart();

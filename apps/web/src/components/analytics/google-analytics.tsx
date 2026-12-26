@@ -14,7 +14,7 @@ function GaRouteTracker({ measurementId }: { measurementId: string }) {
   useEffect(() => {
     if (!measurementId) return;
     const url = pathname + (searchParams?.toString() ? `?${searchParams.toString()}` : '');
-    pageView(url);
+    pageView(url, undefined, measurementId);
   }, [measurementId, pathname, searchParams]);
 
   return null;

@@ -40,10 +40,11 @@ export const initGA = (): void => {
 };
 
 // Track page view
-export const pageView = (url: string, title?: string): void => {
-  if (!isGAAvailable()) return;
+export const pageView = (url: string, title?: string, measurementId?: string): void => {
+  const id = (measurementId || GA_MEASUREMENT_ID).trim();
+  if (!id || !isGAAvailable()) return;
 
-  window.gtag('config', GA_MEASUREMENT_ID, {
+  window.gtag('config', id, {
     page_path: url,
     page_title: title,
   });

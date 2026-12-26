@@ -31,6 +31,7 @@ import {
 import { useRequestPayment, useVerifyPayment } from '@/lib/hooks';
 import { useReducedMotion } from '@/lib/hooks/use-reduced-motion';
 import { useCartStore } from '@/lib/store/cart-store';
+import { ecommerce } from '@/lib/services/analytics';
 import { cn } from '@/lib/utils';
 
 type CallbackState =
@@ -148,6 +149,13 @@ export function PaymentCallbackClient() {
       .mutateAsync({ authority, status: statusParam })
       .then((result) => {
         if (result.success) {
+          const txId = result.refId || result.orderId || pending?.orderId || authority;
+          const paidAmount = typeof result.amount === 'number' ? result.amount : (pending?.amount ?? 0);
+          ecommerce.purchase(
+            txId,
+            [{ id: result.orderId ?? pending?.orderId ?? txId, name: 'سفارش تکنو خان', price: paidAmount * 10, quantity: 1 }],
+            paidAmount * 10
+          );
           if (result.orderId ?? pending?.orderId) clearCart();
           clearPendingPayment();
           setState({ kind: 'success', result });
