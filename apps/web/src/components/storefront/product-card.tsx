@@ -55,9 +55,9 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
 
   return (
     <article className={cn('group relative flex h-full w-full flex-col overflow-hidden rounded-3xl border border-border/80 bg-card transition-transform duration-300 hover:-translate-y-1 hover:border-secondary/45 hover:shadow-luxury', layout === 'list' && 'sm:grid sm:grid-cols-[240px_1fr]', className)} style={deferred ? { contentVisibility: 'auto', containIntrinsicSize: 'auto 680px' } : undefined}>
-      <div className="relative aspect-[4/3] overflow-hidden bg-[#e3e6e2] sm:aspect-[1/1.04]">
-        <Link href={href} aria-label={`مشاهده ${product.name}`} className="relative block h-full w-full">
-          <Image src={image} alt={media?.alt ?? product.name} fill loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} sizes={layout === 'list' ? '(max-width: 639px) calc(100vw - 2rem), 240px' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1024px) 33vw, 25vw'} onError={handleImageError} className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+      <div className="relative aspect-square overflow-hidden bg-white">
+        <Link href={href} aria-label={`مشاهده ${product.name}`} className="relative block h-full w-full p-2">
+          <Image src={image} alt={media?.alt ?? product.name} fill loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} sizes={layout === 'list' ? '(max-width: 639px) calc(100vw - 2rem), 240px' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1024px) 33vw, 25vw'} onError={handleImageError} className="object-contain p-1.5 transition-transform duration-500 group-hover:scale-[1.03]" />
         </Link>
         <div className="absolute inset-s-3 top-3 flex flex-col items-start gap-2">
           {percent > 0 && <Badge variant="deal">{toPersianDigits(percent)}٪ تخفیف</Badge>}

@@ -74,7 +74,7 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
           onClick={() => setZoom(true)}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
-          className="group relative block aspect-square w-full overflow-hidden rounded-3xl border border-border bg-[#e3e6e2] text-start"
+          className="group relative block aspect-square w-full overflow-hidden rounded-3xl border border-border bg-white text-start"
           aria-label={`بزرگ‌نمایی تصویر ${product.name}`}
         >
           <Image
@@ -85,7 +85,7 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
             loading="eager"
             sizes="(max-width: 1024px) 100vw, 50vw"
             onError={handleImageError}
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.025]"
+            className="object-contain p-3 transition-transform duration-500 group-hover:scale-[1.025]"
           />
           {sources.length > 1 && (
             <span className="absolute inset-s-4 bottom-4 rounded-full bg-black/65 px-3 py-1 text-xs font-bold text-white backdrop-blur tabular-nums">
@@ -129,11 +129,11 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
               aria-pressed={currentIndex === index}
               onClick={() => setSelected(index)}
               className={cn(
-                'relative size-16 shrink-0 overflow-hidden rounded-xl border-2 bg-[#e3e6e2] transition-opacity sm:size-20',
-                currentIndex === index ? 'border-secondary opacity-100' : 'border-transparent opacity-70 hover:opacity-100'
+                'relative size-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white transition-opacity sm:size-20',
+                currentIndex === index ? 'border-secondary opacity-100' : 'border-border/60 opacity-75 hover:opacity-100'
               )}
             >
-              <Image src={src} alt="" fill sizes="80px" onError={handleImageError} className="object-cover" />
+              <Image src={src} alt="" fill sizes="80px" onError={handleImageError} className="object-contain p-1" />
             </button>
           ))}
         </div>
@@ -145,7 +145,7 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
           <DialogDescription className="sr-only">
             نمایش بزرگ و با کیفیت تصویر محصول برای بررسی جزئیات
           </DialogDescription>
-          <div className="relative mt-2 aspect-square max-h-[70dvh] w-full overflow-hidden rounded-2xl bg-[#e3e6e2]">
+          <div className="relative mt-2 aspect-square max-h-[70dvh] w-full overflow-hidden rounded-2xl bg-white">
             <Image
               src={current}
               alt={media?.alt ?? product.name}
@@ -188,11 +188,11 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
                   aria-pressed={currentIndex === index}
                   onClick={() => setSelected(index)}
                   className={cn(
-                    'relative size-14 shrink-0 overflow-hidden rounded-lg border-2 bg-[#e3e6e2]',
-                    currentIndex === index ? 'border-secondary' : 'border-transparent opacity-65 hover:opacity-100'
+                    'relative size-14 shrink-0 overflow-hidden rounded-lg border-2 bg-white',
+                    currentIndex === index ? 'border-secondary' : 'border-border/60 opacity-65 hover:opacity-100'
                   )}
                 >
-                  <Image src={src} alt="" fill sizes="56px" onError={handleImageError} className="object-cover" />
+                  <Image src={src} alt="" fill sizes="56px" onError={handleImageError} className="object-contain p-0.5" />
                 </button>
               ))}
             </div>
