@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { BrandLogo } from '@/components/ui/brand-logo';
 import { ThemeSwitcher } from '@/components/ui/theme-switcher';
 import { InstallAppButton } from '@/components/pwa/install-app-button';
+import { CART_BUMP_EVENT } from '@/components/creative/fly-to-cart';
 import { cn } from '@/lib/utils';
 
 const BottomSheet = dynamic(() => import('@/components/ui/bottom-sheet').then((m) => m.BottomSheet), {
@@ -37,6 +38,9 @@ export function Navbar() {
   const [menuRendered, setMenuRendered] = React.useState(false);
   const [megaLoaded, setMegaLoaded] = React.useState(false);
   const [megaOpen, setMegaOpen] = React.useState(false);
+  const [scrolled, setScrolled] = React.useState(false);
+  const [cartBumping, setCartBumping] = React.useState(false);
+  const cartButtonRef = React.useRef<HTMLButtonElement>(null);
   const openCart = useCartStore((state) => state.openCart);
   const totalItems = useCartCount();
   const wishlistCount = useWishlistStore((state) => state.ids.length);
@@ -47,6 +51,33 @@ export function Navbar() {
   React.useEffect(() => {
     setMegaOpen(false);
   }, [pathname]);
+
+  // Subtle depth elevation and Volt bottom hairline once the user scrolls past the fold top.
+  React.useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 18);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Physical spring bump whenever a flying product lands on the desktop cart button.
+  React.useEffect(() => {
+    const el = cartButtonRef.current;
+    if (!el) return;
+    let timer: number | undefined;
+    const onBump = () => {
+      setCartBumping(false);
+      window.requestAnimationFrame(() => {
+        setCartBumping(true);
+        timer = window.setTimeout(() => setCartBumping(false), 450);
+      });
+    };
+    el.addEventListener(CART_BUMP_EVENT, onBump);
+    return () => {
+      el.removeEventListener(CART_BUMP_EVENT, onBump);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, []);
 
   if (pathname.startsWith('/admin')) return null;
 
@@ -66,7 +97,21 @@ export function Navbar() {
     );
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-border/70 bg-background/85 pt-safe backdrop-blur-xl">
+    <header
+      className={cn(
+        'fixed inset-x-0 top-0 z-40 border-b pt-safe transition-[background-color,box-shadow,border-color] duration-300 backdrop-blur-2xl backdrop-saturate-150',
+        scrolled
+          ? 'border-border/90 bg-background/92 shadow-[0_12px_36px_-18px_rgba(9,11,12,0.35)]'
+          : 'border-border/60 bg-background/80'
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute inset-x-16 bottom-0 h-px bg-gradient-to-l from-transparent via-secondary/60 to-transparent transition-opacity duration-300',
+          scrolled ? 'opacity-100' : 'opacity-0'
+        )}
+      />
       <div className="container-custom flex h-16 items-center gap-2.5 lg:h-20 lg:gap-4">
         <Link href="/" className="group/logo flex shrink-0 items-center" aria-label="تکنو خان، صفحه اصلی">
           <BrandLogo size="md" subtitle="PRECISION TECH" />
@@ -246,9 +291,10 @@ export function Navbar() {
             </Link>
           </Button>
           <Button
+            ref={cartButtonRef}
             size="icon"
             variant="ghost"
-            className="relative"
+            className={cn('relative', cartBumping && 'animate-cart-bump text-secondary')}
             data-cart-target="desktop"
             aria-label={`سبد خرید، ${toPersianDigits(totalItems)} کالا`}
             onClick={openCart}

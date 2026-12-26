@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/hooks/use-reduced-motion';
 import { cn } from '@/lib/utils';
 
 interface TabsContextType {
@@ -54,6 +56,7 @@ interface TabsTriggerProps { value: string; children: React.ReactNode; className
 
 export function TabsTrigger({ value, children, className, disabled }: TabsTriggerProps) {
   const context = React.useContext(TabsContext);
+  const reduced = useReducedMotion();
   if (!context) throw new Error('TabsTrigger must be used within Tabs');
   const { activeTab, setActiveTab, baseId } = context;
   const isActive = activeTab === value;
@@ -68,12 +71,24 @@ export function TabsTrigger({ value, children, className, disabled }: TabsTrigge
       disabled={disabled}
       onClick={() => setActiveTab(value)}
       className={cn(
-        'relative inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50',
-        isActive ? 'bg-background text-foreground shadow-control' : 'hover:text-foreground',
+        'relative inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50',
+        isActive ? 'text-foreground' : 'hover:text-foreground',
         className
       )}
     >
-      <span className="relative">{children}</span>
+      {isActive && (
+        <motion.span
+          layoutId={`tabs-pill-${baseId}`}
+          aria-hidden="true"
+          transition={
+            reduced
+              ? { duration: 0 }
+              : { type: 'spring', stiffness: 420, damping: 32, mass: 0.8 }
+          }
+          className="absolute inset-0 rounded-lg border border-secondary/30 bg-background shadow-control"
+        />
+      )}
+      <span className="relative z-10 inline-flex items-center gap-1.5">{children}</span>
     </button>
   );
 }
@@ -85,5 +100,15 @@ export function TabsContent({ value, children, className }: TabsContentProps) {
   if (!context) throw new Error('TabsContent must be used within Tabs');
   const { activeTab, baseId } = context;
   if (activeTab !== value) return null;
-  return <div role="tabpanel" id={`${baseId}-panel-${value}`} aria-labelledby={`${baseId}-tab-${value}`} className={cn('mt-4 animate-fade-in', className)}>{children}</div>;
+  return (
+    <div
+      key={value}
+      role="tabpanel"
+      id={`${baseId}-panel-${value}`}
+      aria-labelledby={`${baseId}-tab-${value}`}
+      className={cn('mt-4 animate-[slide-up_260ms_cubic-bezier(0.22,1,0.36,1)]', className)}
+    >
+      {children}
+    </div>
+  );
 }

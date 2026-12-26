@@ -1,6 +1,6 @@
 'use client';
 
-import type { Product } from '@technokhan/shared';
+import { toPersianDigits, type Product } from '@technokhan/shared';
 import { ProductGrid } from '@/components/storefront/product-grid';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
@@ -30,7 +30,14 @@ export function HomeProductTabs({ products, inStockProducts, newestProducts }: H
   return (
     <Tabs defaultValue={ready.length > 0 ? 'instock' : 'popular'}>
       <TabsList label="ویترین محصولات منتخب">
-        {ready.length > 0 && <TabsTrigger value="instock">آماده ارسال</TabsTrigger>}
+        {ready.length > 0 && (
+          <TabsTrigger value="instock">
+            آماده ارسال
+            <span className="rounded-full bg-secondary/15 px-1.5 py-0.5 text-[10px] font-black text-secondary tabular-nums">
+              {toPersianDigits(ready.length)}
+            </span>
+          </TabsTrigger>
+        )}
         <TabsTrigger value="popular">پرفروش‌ترین‌ها</TabsTrigger>
         <TabsTrigger value="newest">جدیدترین‌ها</TabsTrigger>
         <TabsTrigger value="editors">منتخب تکنو خان</TabsTrigger>

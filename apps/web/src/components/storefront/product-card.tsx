@@ -44,6 +44,8 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
   const media = PRODUCT_MEDIA[product.id as keyof typeof PRODUCT_MEDIA];
   const percent = discountPercent(product);
   const image = product.images[0] ?? media?.src ?? '/images/placeholder-product.webp';
+  const secondaryImage =
+    product.images[1] && product.images[1] !== image ? product.images[1] : undefined;
   const hasRating = (product.reviewCount ?? 0) > 0 && (product.rating ?? 0) > 0;
 
   const href = `/product/${encodeURIComponent(product.slug ?? product.id)}`;
@@ -63,10 +65,46 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
   };
 
   return (
-    <article className={cn('group relative flex h-full w-full flex-col overflow-hidden rounded-3xl border border-border/80 bg-card transition-transform duration-300 hover:-translate-y-1 hover:border-secondary/45 hover:shadow-luxury', layout === 'list' && 'sm:grid sm:grid-cols-[240px_1fr]', className)} style={deferred ? { contentVisibility: 'auto', containIntrinsicSize: 'auto 680px' } : undefined}>
+    <article
+      className={cn(
+        'group relative flex h-full w-full flex-col overflow-hidden rounded-3xl border border-border/80 bg-card transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1.5 hover:border-secondary/55 hover:shadow-luxury',
+        layout === 'list' && 'sm:grid sm:grid-cols-[240px_1fr]',
+        className
+      )}
+      style={deferred ? { contentVisibility: 'auto', containIntrinsicSize: 'auto 680px' } : undefined}
+    >
+      {/* Luminous Volt specular hairline across top edge on hover */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-8 top-0 z-20 h-[2px] rounded-full bg-gradient-to-l from-transparent via-secondary to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+      />
       <div ref={imgBoxRef} className="relative aspect-square overflow-hidden bg-white">
         <Link href={href} aria-label={`مشاهده ${product.name}`} className="relative block h-full w-full p-2">
-          <Image src={image} alt={media?.alt ?? product.name} fill loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} sizes={layout === 'list' ? '(max-width: 639px) calc(100vw - 2rem), 240px' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1024px) 33vw, 25vw'} onError={handleImageError} className="object-contain p-1.5 transition-transform duration-500 group-hover:scale-[1.03]" />
+          <Image
+            src={image}
+            alt={media?.alt ?? product.name}
+            fill
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : undefined}
+            sizes={layout === 'list' ? '(max-width: 639px) calc(100vw - 2rem), 240px' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1024px) 33vw, 25vw'}
+            onError={handleImageError}
+            className={cn(
+              'object-contain p-1.5 transition-[transform,opacity] duration-500 ease-out',
+              secondaryImage ? 'group-hover:scale-95 group-hover:opacity-0' : 'group-hover:scale-[1.05]'
+            )}
+          />
+          {secondaryImage && (
+            <Image
+              src={secondaryImage}
+              alt=""
+              aria-hidden="true"
+              fill
+              loading="lazy"
+              sizes={layout === 'list' ? '(max-width: 639px) calc(100vw - 2rem), 240px' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1024px) 33vw, 25vw'}
+              onError={handleImageError}
+              className="object-contain p-1.5 opacity-0 scale-105 transition-[transform,opacity] duration-500 ease-out group-hover:scale-[1.02] group-hover:opacity-100"
+            />
+          )}
         </Link>
         <div className="absolute inset-s-3 top-3 flex flex-col items-start gap-2">
           {percent > 0 && <Badge variant="deal">{toPersianDigits(percent)}٪ تخفیف</Badge>}
@@ -98,18 +136,18 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
           <Button
             size="icon-sm"
             variant="ghost"
-            className="border border-black/10 bg-white/90 text-[#111315] shadow-xs backdrop-blur hover:border-black/20 hover:bg-white"
+            className="border border-black/10 bg-white/90 text-[#111315] shadow-xs backdrop-blur transition-transform duration-200 hover:scale-105 hover:border-black/20 hover:bg-white active:scale-75"
             aria-label={wished ? `حذف ${product.name} از علاقه‌مندی‌ها` : `افزودن ${product.name} به علاقه‌مندی‌ها`}
             aria-pressed={wished}
             onClick={() => toggleWishlist(product.id)}
           >
-            <Heart className={cn('size-4', wished && 'fill-accent text-accent')} aria-hidden="true" />
+            <Heart className={cn('size-4 transition-transform duration-200', wished && 'scale-110 fill-accent text-accent')} aria-hidden="true" />
           </Button>
           <Button
             size="icon-sm"
             variant="ghost"
             className={cn(
-              'border border-black/10 bg-white/90 text-[#111315] shadow-xs backdrop-blur hover:border-black/20 hover:bg-white',
+              'border border-black/10 bg-white/90 text-[#111315] shadow-xs backdrop-blur transition-transform duration-200 hover:scale-105 hover:border-black/20 hover:bg-white active:scale-90',
               compared && 'border-secondary bg-secondary/20 text-[#111315]'
             )}
             aria-label={compared ? `حذف ${product.name} از مقایسه` : `افزودن ${product.name} به مقایسه`}
@@ -184,7 +222,7 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
               </Button>
             </div>
           ) : (
-            <Button className="min-h-12 flex-1" size="sm" disabled={product.stock === 0} onClick={add}>
+            <Button className="volt-sheen min-h-12 flex-1" size="sm" disabled={product.stock === 0} onClick={add}>
               <ShoppingBag className="size-4" aria-hidden="true" />
               {product.stock === 0 ? 'ناموجود' : <><span className="sm:hidden">افزودن به سبد</span><span className="hidden sm:inline">افزودن</span></>}
             </Button>

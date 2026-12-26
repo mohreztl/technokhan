@@ -19,6 +19,18 @@ import { GadgetFinder } from './gadget-finder';
 import { HomeConversionCta } from './home-conversion-cta';
 import { SectionHeader } from '@/components/storefront/section-header';
 import { ArticleCard } from '@/components/blog/article-card';
+import { Reveal, SpecTicker, SpotlightSurface } from '@/components/creative';
+
+const MARQUEE_SPECS = [
+  'شارژرهای فست‌شارژ GaN و PD',
+  'تضمین اصالت و بررسی سریال',
+  'بروزرسانی روزانه قیمت از انبار',
+  'ارسال سریع تهران و سراسر ایران',
+  '۷ روز فرصت بررسی فنی و بازگشت',
+  'ارسال رایگان سفارش‌های بالای ۳ میلیون',
+  'پشتیبانی هوشمند انتخاب گجت سازگار',
+  'کابل‌های پرقدرت Type-C و Lightning',
+];
 
 export interface HomePageProps {
   products: Product[];
@@ -52,54 +64,60 @@ export function HomePage({
     <>
       <HeroShowcase />
 
+      {/* Kinetic technical marquee ribbon */}
+      <SpecTicker items={MARQUEE_SPECS} />
+
       {/* Storefront trust & live-inventory value strip */}
-      <div className="border-b border-border bg-card/85">
-        <div className="container-custom grid grid-cols-2 gap-2.5 py-4 sm:gap-3 lg:grid-cols-4">
-          <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background/70 px-3.5 py-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary/12 text-secondary">
+      <div className="border-b border-border/80 bg-card/60 backdrop-blur-sm">
+        <div className="container-custom grid grid-cols-2 gap-2.5 py-5 sm:gap-3.5 lg:grid-cols-4">
+          <SpotlightSurface className="group flex items-center gap-3 rounded-2xl border border-border/80 bg-background/85 px-3.5 py-3.5 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-secondary/50 hover:shadow-luxury">
+            <span className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary/12 text-secondary ring-1 ring-secondary/20 transition-transform duration-300 group-hover:scale-105">
               <ShieldCheck className="size-5" aria-hidden="true" />
             </span>
-            <div className="min-w-0">
+            <div className="relative z-10 min-w-0">
               <span className="block text-xs font-black text-foreground sm:text-sm">ضمانت اصالت و سلامت</span>
               <span className="block truncate text-[11px] text-muted-foreground">بررسی فنی پیش از ارسال</span>
             </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background/70 px-3.5 py-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary/12 text-secondary">
+          </SpotlightSurface>
+          <SpotlightSurface className="group flex items-center gap-3 rounded-2xl border border-border/80 bg-background/85 px-3.5 py-3.5 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-secondary/50 hover:shadow-luxury">
+            <span className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary/12 text-secondary ring-1 ring-secondary/20 transition-transform duration-300 group-hover:scale-105">
               <Truck className="size-5" aria-hidden="true" />
             </span>
-            <div className="min-w-0">
+            <div className="relative z-10 min-w-0">
               <span className="block text-xs font-black text-foreground sm:text-sm">ارسال سریع سراسری</span>
               <span className="block truncate text-[11px] text-muted-foreground">بسته‌بندی ایمن با رهگیری</span>
             </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background/70 px-3.5 py-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary/12 text-secondary">
+          </SpotlightSurface>
+          <SpotlightSurface className="group flex items-center gap-3 rounded-2xl border border-border/80 bg-background/85 px-3.5 py-3.5 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-secondary/50 hover:shadow-luxury">
+            <span className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary/12 text-secondary ring-1 ring-secondary/20 transition-transform duration-300 group-hover:scale-105">
               <RotateCcw className="size-5" aria-hidden="true" />
             </span>
-            <div className="min-w-0">
+            <div className="relative z-10 min-w-0">
               <span className="block text-xs font-black text-foreground sm:text-sm">۷ روز فرصت بازگشت</span>
               <span className="block truncate text-[11px] text-muted-foreground">تضمین آرامش خرید آنلاین</span>
             </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background/70 px-3.5 py-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary/12 text-secondary">
-              <RefreshCw className="size-5" aria-hidden="true" />
+          </SpotlightSurface>
+          <SpotlightSurface className="group flex items-center gap-3 rounded-2xl border border-border/80 bg-background/85 px-3.5 py-3.5 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-secondary/50 hover:shadow-luxury">
+            <span className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary/12 text-secondary ring-1 ring-secondary/20 transition-transform duration-300 group-hover:scale-105">
+              <RefreshCw className="size-5 transition-transform duration-500 group-hover:rotate-180" aria-hidden="true" />
+              <span aria-hidden="true" className="absolute -end-0.5 -top-0.5 size-2.5 rounded-full bg-success ring-2 ring-background" />
             </span>
-            <div className="min-w-0">
+            <div className="relative z-10 min-w-0">
               <span className="block text-xs font-black text-foreground sm:text-sm">بروزرسانی روزانه قیمت</span>
               <span className="block truncate text-[11px] text-muted-foreground">همگام با موجودی انبار</span>
             </div>
-          </div>
+          </SpotlightSurface>
         </div>
       </div>
 
       <section className="deferred-section container-custom py-10">
-        <SectionHeader
-          title="دنیای گجت، دسته‌بندی‌شده برای انتخاب سریع"
-          description="از شارژر فست‌شارژ و کابل تا ایرپاد و هولدر خودرو؛ هر دسته با تعداد کالای زنده و مشخصات فنی شفاف."
-          href="/categories"
-        />
+        <Reveal>
+          <SectionHeader
+            title="دنیای گجت، دسته‌بندی‌شده برای انتخاب سریع"
+            description="از شارژر فست‌شارژ و کابل تا ایرپاد و هولدر خودرو؛ هر دسته با تعداد کالای زنده و مشخصات فنی شفاف."
+            href="/categories"
+          />
+        </Reveal>
         <BentoCategories liveCategories={categories} />
       </section>
 
@@ -138,9 +156,13 @@ export function HomePage({
               <Link
                 key={brand.id}
                 href={`/brand/${encodeURIComponent(canonicalId)}`}
-                className="group flex w-36 shrink-0 snap-start flex-col items-center justify-between rounded-2xl border border-border bg-card p-3 text-center transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-secondary/60 hover:shadow-sm sm:w-auto"
+                className="group relative flex w-36 shrink-0 snap-start flex-col items-center justify-between overflow-hidden rounded-2xl border border-border/80 bg-card p-3 text-center transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-1 hover:border-secondary/65 hover:shadow-luxury sm:w-auto"
               >
-                <span className="flex h-20 w-full items-center justify-center overflow-hidden rounded-xl bg-white p-2.5 ring-1 ring-black/5">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-4 top-0 h-[1.5px] bg-gradient-to-l from-transparent via-secondary/75 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                />
+                <span className="flex h-20 w-full items-center justify-center overflow-hidden rounded-xl bg-white p-2.5 ring-1 ring-black/5 transition-shadow duration-300 group-hover:shadow-sm">
                   {logo ? (
                     <Image
                       src={logo}
@@ -148,7 +170,7 @@ export function HomePage({
                       width={240}
                       height={144}
                       sizes="(min-width: 1024px) 150px, 144px"
-                      className="max-h-14 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+                      className="max-h-14 w-auto object-contain transition-transform duration-300 group-hover:scale-110"
                     />
                   ) : (
                     <span className="text-lg font-black text-neutral-900" dir="ltr">
@@ -156,11 +178,11 @@ export function HomePage({
                     </span>
                   )}
                 </span>
-                <span className="mt-2.5 block text-xs font-bold text-foreground group-hover:text-secondary">
+                <span className="mt-2.5 block text-xs font-bold text-foreground transition-colors group-hover:text-secondary">
                   {brand.nameFa}
                 </span>
                 {brand.productCount > 0 && (
-                  <span className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+                  <span className="mt-1 rounded-full bg-muted/70 px-2 py-0.5 text-[10.5px] font-semibold text-muted-foreground tabular-nums transition-colors group-hover:bg-secondary/15 group-hover:text-secondary">
                     {toPersianDigits(brand.productCount)} کالا
                   </span>
                 )}

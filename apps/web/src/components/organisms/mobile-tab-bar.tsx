@@ -11,6 +11,7 @@ import { useReducedMotion } from '@/lib/hooks/use-reduced-motion';
 import { useCartCount } from '@/lib/store/cart-store';
 import { useWishlistStore } from '@/lib/store/wishlist-store';
 import { useUIStore } from '@/lib/store/ui-store';
+import { CART_BUMP_EVENT } from '@/components/creative/fly-to-cart';
 import { cn } from '@/lib/utils';
 
 type DockTab = 'home' | 'shop' | 'cart' | 'profile' | null;
@@ -214,8 +215,30 @@ function TabLink({
   reduced,
   spring,
 }: TabLinkProps) {
+  const linkRef = React.useRef<HTMLAnchorElement>(null);
+  const [bumping, setBumping] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = linkRef.current;
+    if (!el || !cartTarget) return;
+    let timer: number | undefined;
+    const onBump = () => {
+      setBumping(false);
+      window.requestAnimationFrame(() => {
+        setBumping(true);
+        timer = window.setTimeout(() => setBumping(false), 450);
+      });
+    };
+    el.addEventListener(CART_BUMP_EVENT, onBump);
+    return () => {
+      el.removeEventListener(CART_BUMP_EVENT, onBump);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [cartTarget]);
+
   return (
     <Link
+      ref={linkRef}
       href={href}
       data-cart-target={cartTarget}
       aria-current={active ? 'page' : undefined}
@@ -224,7 +247,8 @@ function TabLink({
         'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
         active
           ? 'text-[#090b0c] dark:text-[#c8f45a]'
-          : 'text-muted-foreground hover:text-foreground'
+          : 'text-muted-foreground hover:text-foreground',
+        bumping && 'animate-cart-bump'
       )}
     >
       {active && (

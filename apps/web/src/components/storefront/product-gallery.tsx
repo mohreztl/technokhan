@@ -2,9 +2,11 @@
 
 import * as React from 'react';
 import Image from 'next/image';
-import { ChevronLeft, ChevronRight, Expand } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ChevronLeft, ChevronRight, Expand, ZoomIn } from 'lucide-react';
 import { toPersianDigits, type Product, type ProductColor } from '@technokhan/shared';
 import { PRODUCT_MEDIA } from '@/content/media-assets';
+import { useReducedMotion } from '@/lib/hooks/use-reduced-motion';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { handleImageError } from '@/lib/image-fallback';
@@ -14,10 +16,16 @@ export interface ProductGalleryProps {
   color?: ProductColor;
 }
 
-/** Product image gallery with touch swipe, prev/next controls, scrollable thumbnails and interactive zoom lightbox. */
+/** Product image gallery with desktop cursor-tracking zoom loupe, smooth crossfade, touch swipe and lightbox. */
 export function ProductGallery({ product, color }: ProductGalleryProps) {
+  const reduced = useReducedMotion();
   const [selected, setSelected] = React.useState(0);
   const [zoom, setZoom] = React.useState(false);
+  const [loupe, setLoupe] = React.useState<{ active: boolean; x: number; y: number }>({
+    active: false,
+    x: 50,
+    y: 50,
+  });
   const touchStartX = React.useRef<number | null>(null);
   const media = PRODUCT_MEDIA[product.id as keyof typeof PRODUCT_MEDIA];
   const sources = React.useMemo(() => {
@@ -66,33 +74,69 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
     else goPrev();
   };
 
+  const onMouseMove = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
+    setLoupe({ active: true, x, y });
+  };
+
+  const onMouseLeave = () => {
+    setLoupe((prev) => (prev.active ? { ...prev, active: false } : prev));
+  };
+
   return (
     <div>
       <div className="relative">
         <button
           type="button"
           onClick={() => setZoom(true)}
+          onMouseMove={onMouseMove}
+          onMouseLeave={onMouseLeave}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
-          className="group relative block aspect-square w-full overflow-hidden rounded-3xl border border-border bg-white text-start"
+          className="group relative block aspect-square w-full overflow-hidden rounded-3xl border border-border/80 bg-white text-start shadow-xs transition-[border-color,box-shadow] duration-300 hover:border-secondary/50 hover:shadow-luxury lg:cursor-zoom-in"
           aria-label={`بزرگ‌نمایی تصویر ${product.name}`}
         >
-          <Image
-            src={current}
-            alt={media?.alt ?? product.name}
-            fill
-            priority
-            loading="eager"
-            sizes="(max-width: 1024px) 100vw, 50vw"
-            onError={handleImageError}
-            className="object-contain p-3 transition-transform duration-500 group-hover:scale-[1.025]"
-          />
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={current}
+              initial={reduced ? undefined : { opacity: 0.35, scale: 0.985 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={reduced ? undefined : { opacity: 0.35 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="relative h-full w-full"
+            >
+              <Image
+                src={current}
+                alt={media?.alt ?? product.name}
+                fill
+                priority
+                loading="eager"
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                onError={handleImageError}
+                style={
+                  loupe.active
+                    ? {
+                        transformOrigin: `${loupe.x}% ${loupe.y}%`,
+                        transform: 'scale(1.95)',
+                      }
+                    : undefined
+                }
+                className="object-contain p-3 transition-transform duration-150 ease-out"
+              />
+            </motion.div>
+          </AnimatePresence>
           {sources.length > 1 && (
-            <span className="absolute inset-s-4 bottom-4 rounded-full bg-black/65 px-3 py-1 text-xs font-bold text-white backdrop-blur tabular-nums">
+            <span className="absolute inset-s-4 bottom-4 z-10 rounded-full bg-black/70 px-3 py-1 text-xs font-bold text-white backdrop-blur tabular-nums">
               {toPersianDigits(currentIndex + 1)} / {toPersianDigits(sources.length)}
             </span>
           )}
-          <span className="absolute inset-e-4 bottom-4 flex size-11 items-center justify-center rounded-xl border border-black/10 bg-white/80 text-[#111315] shadow-xs backdrop-blur transition-transform group-hover:scale-105">
+          <span className="absolute inset-e-4 top-4 z-10 hidden items-center gap-1 rounded-full border border-black/10 bg-white/85 px-2.5 py-1 text-[11px] font-bold text-[#111315] opacity-0 shadow-xs backdrop-blur transition-opacity duration-200 group-hover:opacity-100 lg:inline-flex">
+            <ZoomIn className="size-3.5 text-secondary" aria-hidden="true" />
+            {loupe.active ? 'بزرگ‌نمایی فعال' : 'کلیک برای تمام‌صفحه'}
+          </span>
+          <span className="absolute inset-e-4 bottom-4 z-10 flex size-11 items-center justify-center rounded-xl border border-black/10 bg-white/85 text-[#111315] shadow-xs backdrop-blur transition-transform duration-200 group-hover:scale-105">
             <Expand className="size-5" aria-hidden="true" />
           </span>
         </button>
@@ -129,8 +173,10 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
               aria-pressed={currentIndex === index}
               onClick={() => setSelected(index)}
               className={cn(
-                'relative size-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white transition-opacity sm:size-20',
-                currentIndex === index ? 'border-secondary opacity-100' : 'border-border/60 opacity-75 hover:opacity-100'
+                'relative size-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white transition-all duration-200 sm:size-20',
+                currentIndex === index
+                  ? 'border-secondary opacity-100 ring-2 ring-secondary/35'
+                  : 'border-border/60 opacity-70 hover:scale-[1.03] hover:opacity-100'
               )}
             >
               <Image src={src} alt="" fill sizes="80px" onError={handleImageError} className="object-contain p-1" />

@@ -155,11 +155,14 @@ export function HeroShowcase() {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInteracting(false);
       }}
     >
+      <div className={styles.ambientOrbA} aria-hidden="true" />
+      <div className={styles.ambientOrbB} aria-hidden="true" />
       <div className={styles.backdropWord} aria-hidden="true">TECHNOKHAN</div>
 
       <header className={styles.header}>
-        <Badge variant="original" className="border-white/20 bg-white/10 text-white">
-          <ShieldCheck className="size-3.5" aria-hidden="true" /> ضمانت اصالت و بررسی سریال
+        <Badge variant="original" className="border-[#c8f45a]/30 bg-white/10 text-white backdrop-blur-md">
+          <span className="size-1.5 rounded-full bg-[#c8f45a] shadow-[0_0_8px_#c8f45a]" aria-hidden="true" />
+          <ShieldCheck className="size-3.5 text-[#c8f45a]" aria-hidden="true" /> ضمانت اصالت و بررسی سریال
         </Badge>
         <h1 className={styles.title}>گجت درست، انتخاب دقیق.</h1>
         <p className={styles.lead}>منتخب گجت‌های اورجینال؛ با گارانتی معتبر و ارسال سریع.</p>
@@ -254,16 +257,21 @@ export function HeroShowcase() {
         <Button
           asChild
           size="lg"
-          className="border border-[#c8f45a] bg-[#c8f45a] font-black text-[#111315] shadow-[0_14px_32px_-10px_rgba(200,244,90,0.48)] hover:bg-[#d8ff72] hover:text-[#090b0c]"
+          className="volt-sheen border border-[#c8f45a] bg-[#c8f45a] font-black text-[#111315] shadow-[0_14px_32px_-10px_rgba(200,244,90,0.48)] transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5 hover:bg-[#d8ff72] hover:text-[#090b0c] hover:shadow-[0_18px_40px_-8px_rgba(200,244,90,0.62)]"
         >
           <Link href={`/category/${activeSlide.slug}`}>دیدن {activeSlide.name} <ArrowLeft className="size-4" aria-hidden="true" /></Link>
         </Button>
-        <Button asChild size="lg" variant="glass" className="border-white/25 bg-white/12 text-white hover:bg-white/20">
+        <Button asChild size="lg" variant="glass" className="border-white/25 bg-white/12 text-white backdrop-blur-xl transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-white/20">
           <Link href="/shop?inStock=true">کالاهای آماده ارسال</Link>
         </Button>
       </div>
 
       <div className={styles.controlBar}>
+        <span className={styles.slideCounter} dir="ltr" aria-hidden="true">
+          <span className={styles.slideCounterCurrent}>{toPersianDigits(String(active + 1).padStart(2, '0'))}</span>
+          <span className="opacity-35">/</span>
+          <span className="opacity-55">{toPersianDigits(String(CATEGORIES.length).padStart(2, '0'))}</span>
+        </span>
         <div className={styles.controls} role="group" aria-label="انتخاب دسته روی قفسه">
           {CATEGORIES.map((category, index) => {
             const slide = resolveSlide(category);

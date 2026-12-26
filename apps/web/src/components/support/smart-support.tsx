@@ -56,11 +56,17 @@ export function SmartSupport() {
         onFocus={() => void loadDialog()}
         onClick={toggle}
         className={cn(
-          'fixed left-3 z-40 flex size-11 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-[#151a1b]/95 text-white shadow-panel backdrop-blur-md transition-[transform,bottom] duration-200 hover:-translate-y-0.5 sm:left-6 sm:h-12 sm:w-auto sm:gap-2 sm:px-4 sm:text-sm sm:font-bold',
+          'group fixed left-3 z-40 flex size-12 cursor-pointer items-center justify-center rounded-full border border-[#c8f45a]/35 bg-[#121718]/95 text-white shadow-[0_14px_34px_-8px_rgba(9,11,12,0.72),0_0_22px_-8px_rgba(200,244,90,0.35)] backdrop-blur-xl transition-[transform,bottom,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[#c8f45a]/75 hover:shadow-[0_18px_40px_-8px_rgba(9,11,12,0.8),0_0_28px_-4px_rgba(200,244,90,0.5)] active:scale-95 sm:left-6 sm:h-12 sm:w-auto sm:gap-2.5 sm:px-4 sm:text-sm sm:font-bold',
           bottomOffsetClass
         )}
       >
-        <Sparkles className="size-4 shrink-0 text-[#c8f45a]" aria-hidden="true" />
+        <span
+          aria-hidden="true"
+          className="animate-orbital-pulse pointer-events-none absolute -inset-1 -z-10 rounded-full bg-[#c8f45a]/25 blur-md"
+        />
+        <span className="relative flex size-6 items-center justify-center rounded-full bg-[#c8f45a]/15">
+          <Sparkles className="size-3.5 shrink-0 text-[#c8f45a] transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" aria-hidden="true" />
+        </span>
         <span className="hidden sm:inline">پشتیبانی هوشمند</span>
       </button>
 
