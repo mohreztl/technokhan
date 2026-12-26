@@ -4,6 +4,7 @@ import { findStoreBrand, findStoreCategory, type SiteSettings } from '@technokha
 import { BrandLogo } from '@/components/ui/brand-logo';
 import { apiFetch } from '@/lib/api/client';
 import { TOP_SEO_BRAND_IDS, TOP_SEO_CATEGORY_SLUGS } from '@/lib/seo-linking';
+import { FooterVisibility } from './footer-visibility';
 
 const guarantees = [
   { icon: ShieldCheck, title: 'ضمانت اصالت', text: 'سریال و منشأ کالا بررسی می‌شود' },
@@ -133,7 +134,11 @@ export async function FooterWithLicenses() {
   } catch {
     // no badges rather than a broken footer
   }
-  return <Footer licenses={licenses} />;
+  return (
+    <FooterVisibility>
+      <Footer licenses={licenses} />
+    </FooterVisibility>
+  );
 }
 
 interface FooterLinksProps { title: string; links: [string, string][] }

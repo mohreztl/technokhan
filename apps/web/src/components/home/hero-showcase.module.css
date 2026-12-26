@@ -290,11 +290,11 @@
 }
 
 .navPrev {
-  left: clamp(1rem, 3vw, 3rem);
+  right: clamp(1rem, 3vw, 3rem);
 }
 
 .navNext {
-  left: calc(clamp(1rem, 3vw, 3rem) + 3.4rem);
+  left: clamp(1rem, 3vw, 3rem);
 }
 
 .controlBar {

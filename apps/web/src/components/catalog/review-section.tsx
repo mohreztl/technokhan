@@ -80,27 +80,38 @@ export function ReviewSection({ targetId, reviews, rating, reviewCount, classNam
       <div className="space-y-6">
         {/* Summary */}
         <div className="rounded-2xl border border-border bg-card p-5">
-          <div className="flex items-center gap-4">
-            <span className="text-5xl font-black text-foreground tabular-nums">{toPersianDigits(average.toFixed(1))}</span>
-            <div>
-              <RatingStars value={average} showValue={false} size="lg" />
-              <p className="mt-1 text-sm text-muted-foreground">بر اساس {toPersianDigits(total)} نظر</p>
+          {total > 0 ? (
+            <>
+              <div className="flex items-center gap-4">
+                <span className="text-5xl font-black text-foreground tabular-nums">{toPersianDigits(average.toFixed(1))}</span>
+                <div>
+                  <RatingStars value={average} showValue={false} size="lg" />
+                  <p className="mt-1 text-sm text-muted-foreground">بر اساس {toPersianDigits(total)} نظر</p>
+                </div>
+              </div>
+              <ul className="mt-5 space-y-2" aria-label="توزیع امتیازها">
+                {distribution.map(({ star, count }) => {
+                  const width = reviews.length ? (count / reviews.length) * 100 : 0;
+                  return (
+                    <li key={star} className="flex items-center gap-3 text-xs">
+                      <span className="w-10 shrink-0 text-muted-foreground tabular-nums">{toPersianDigits(star)} ستاره</span>
+                      <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                        <span className="block h-full rounded-full bg-secondary" style={{ width: `${width}%` }} />
+                      </span>
+                      <span className="w-6 text-end text-muted-foreground tabular-nums">{toPersianDigits(count)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          ) : (
+            <div className="py-2">
+              <p className="text-base font-bold text-foreground">هنوز امتیازی برای این کالا ثبت نشده</p>
+              <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
+                اگر تجربه خرید یا استفاده از این محصول را دارید، اولین نفری باشید که دیدگاه و امتیاز خود را ثبت می‌کند.
+              </p>
             </div>
-          </div>
-          <ul className="mt-5 space-y-2" aria-label="توزیع امتیازها">
-            {distribution.map(({ star, count }) => {
-              const width = reviews.length ? (count / reviews.length) * 100 : 0;
-              return (
-                <li key={star} className="flex items-center gap-3 text-xs">
-                  <span className="w-10 shrink-0 text-muted-foreground tabular-nums">{toPersianDigits(star)} ستاره</span>
-                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                    <span className="block h-full rounded-full bg-secondary" style={{ width: `${width}%` }} />
-                  </span>
-                  <span className="w-6 text-end text-muted-foreground tabular-nums">{toPersianDigits(count)}</span>
-                </li>
-              );
-            })}
-          </ul>
+          )}
         </div>
 
         {/* Form */}

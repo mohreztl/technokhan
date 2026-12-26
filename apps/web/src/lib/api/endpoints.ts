@@ -21,6 +21,7 @@ import type {
   RegisterInput,
   Review,
   SiteSettings,
+  StockAlertItem,
   TrackInput,
   TrackResult,
   User,
@@ -146,6 +147,19 @@ export const productsApi = {
     withDemoFallback<Review>(
       () => apiPost(`/products/${encodeURIComponent(id)}/reviews`, input),
       ({ demoProducts }) => demoProducts.addReview(id, input)
+    ),
+  subscribeStockAlert: (id: string, phoneNumber: string) =>
+    withDemoFallback<{ subscribed: boolean; inStock: boolean; message: string }>(
+      () => apiPost(`/products/${encodeURIComponent(id)}/stock-alert`, { phoneNumber }, pub),
+      async () => ({
+        ok: true,
+        status: 201,
+        data: {
+          subscribed: true,
+          inStock: false,
+          message: 'شماره شما ثبت شد. به محض موجود شدن این کالا اطلاع‌رسانی می‌شود',
+        },
+      })
     ),
 };
 
@@ -318,6 +332,10 @@ export const adminApi = {
       () => apiGet('/admin/dashboard'),
       ({ demoAdmin }) => demoAdmin.dashboard()
     ),
+  stockAlerts: {
+    list: (q: AdminQuery = {}) =>
+      apiGet<StockAlertItem[]>(`/admin/stock-alerts${buildQuery(q)}`),
+  },
   products: {
     list: (q: AdminQuery = {}) =>
       withDemoFallback<Product[]>(

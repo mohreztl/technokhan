@@ -9,6 +9,6 @@ test('routes order and returns questions to the right self-service flow', () => 
 
 test('returns real in-stock category recommendations', () => {
   const reply = getSupportReply('یک شارژر خوب می‌خواهم');
-  assert.equal(reply.href, '/category/chargers');
+  assert.equal(reply.href, '/category/cables-chargers');
   assert.match(reply.text, /تومان/);
 });

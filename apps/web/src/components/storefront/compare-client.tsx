@@ -147,7 +147,7 @@ export function CompareClient() {
           <caption className="sr-only">مقایسه قیمت، موجودی و مشخصات فنی محصولات انتخاب‌شده</caption>
           <thead>
             <tr className="border-b border-border">
-              <th scope="col" className="w-44 bg-muted/40 p-4 text-start align-middle font-bold">
+              <th scope="col" className="sticky start-0 z-10 w-36 bg-card/95 p-4 text-start align-middle font-bold backdrop-blur-sm shadow-[-4px_0_12px_-8px_rgba(0,0,0,0.2)] sm:w-44">
                 محصول
               </th>
               {products.map((product) => {
@@ -170,7 +170,7 @@ export function CompareClient() {
                       </Button>
                       <Link
                         href={href}
-                        className="relative block size-28 overflow-hidden rounded-2xl bg-[#e3e6e2] ring-1 ring-border/60"
+                        className="relative block size-28 overflow-hidden rounded-2xl bg-white ring-1 ring-border/60"
                       >
                         <Image
                           src={product.images[0] ?? '/images/placeholder-product.webp'}
@@ -178,7 +178,7 @@ export function CompareClient() {
                           fill
                           sizes="112px"
                           onError={handleImageError}
-                          className="object-cover"
+                          className="object-contain p-2"
                         />
                       </Link>
                       <h2 className="mt-3 line-clamp-2 text-sm font-bold leading-6 text-foreground">
@@ -322,7 +322,7 @@ function CompareRow({
 }) {
   return (
     <tr className={cn('border-b border-border last:border-0', highlight && 'bg-secondary/[0.03]')}>
-      <th scope="row" className="w-44 bg-muted/40 p-4 text-start align-top font-semibold">
+      <th scope="row" className="sticky start-0 z-10 w-36 bg-card/95 p-4 text-start align-top font-semibold backdrop-blur-sm shadow-[-4px_0_12px_-8px_rgba(0,0,0,0.2)] sm:w-44">
         {label}
       </th>
       {children}

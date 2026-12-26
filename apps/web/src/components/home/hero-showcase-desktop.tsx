@@ -175,6 +175,15 @@ export function HeroShowcase() {
           aria-label="اسلایدهای دسته‌بندی"
           tabIndex={0}
           onScroll={handleShelfScroll}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowLeft') {
+              event.preventDefault();
+              selectCategory(active + 1);
+            } else if (event.key === 'ArrowRight') {
+              event.preventDefault();
+              selectCategory(active - 1);
+            }
+          }}
         >
           <div className={`${styles.rail} ${styles.railTop}`} aria-hidden="true" />
           <div className={`${styles.rail} ${styles.railBottom}`} aria-hidden="true" />
@@ -242,10 +251,14 @@ export function HeroShowcase() {
       </div>
 
       <div className={styles.actions}>
-        <Button asChild size="lg">
+        <Button
+          asChild
+          size="lg"
+          className="border border-[#c8f45a] bg-[#c8f45a] font-black text-[#111315] shadow-[0_14px_32px_-10px_rgba(200,244,90,0.48)] hover:bg-[#d8ff72] hover:text-[#090b0c]"
+        >
           <Link href={`/category/${activeSlide.slug}`}>دیدن {activeSlide.name} <ArrowLeft className="size-4" aria-hidden="true" /></Link>
         </Button>
-        <Button asChild size="lg" variant="glass" className="border-white/20 bg-white/10 text-white hover:bg-white/15">
+        <Button asChild size="lg" variant="glass" className="border-white/25 bg-white/12 text-white hover:bg-white/20">
           <Link href="/shop?inStock=true">کالاهای آماده ارسال</Link>
         </Button>
       </div>

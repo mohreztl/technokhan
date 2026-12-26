@@ -60,16 +60,14 @@ export function StepReview({ items, address, method, totals, accepted, onAccepte
         <ul className="divide-y divide-border/50">
           {items.map((item) => {
             const { product, quantity, selection } = item;
-            const warrantyDelta = selection?.warrantyId
-              ? (product.warranties?.find((w) => w.id === selection.warrantyId)?.priceDelta ?? 0)
-              : 0;
-            const unit = effectivePrice(product) + warrantyDelta;
+            // Warranty surcharge is already baked into `product.price` / `discountPrice` when added to cart.
+            const unit = effectivePrice(product);
             const variantLabel = [selection?.colorName, selection?.warrantyTitle].filter(Boolean).join(' · ');
             return (
               <li key={cartItemKey(item)} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border/50 bg-white">
                   {product.images[0] && (
-                    <Image src={product.images[0]} alt="" fill sizes="56px" className="object-cover" />
+                    <Image src={product.images[0]} alt="" fill sizes="56px" className="object-contain p-1" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">

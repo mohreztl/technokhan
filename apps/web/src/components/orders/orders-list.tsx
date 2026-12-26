@@ -91,7 +91,7 @@ export function OrdersList({ limit, showFilters = true, className }: OrdersListP
           <PackageOpen className="h-12 w-12 text-secondary" aria-hidden="true" />
           <div>
             <p className="font-bold">{filter === 'all' ? 'هنوز سفارشی ثبت نکرده‌اید' : 'سفارشی با این وضعیت ندارید'}</p>
-            <p className="mt-1 text-sm text-muted-foreground">محصولات حرفه‌ای نگهداری خودرو را ببینید.</p>
+            <p className="mt-1 text-sm text-muted-foreground">لوازم جانبی موبایل، شارژرهای فست‌شارژ و گجت‌های اورجینال تکنو خان را ببینید.</p>
           </div>
           <Button size="lg" asChild>
             <Link href={ROUTES.PRODUCTS}>

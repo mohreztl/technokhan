@@ -18,6 +18,7 @@ import { RangeSlider } from '@/components/ui/range-slider';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
+import { Pagination } from '@/components/ui/pagination';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const BottomSheet = dynamic(() => import('@/components/ui/bottom-sheet').then((m) => m.BottomSheet), {
@@ -317,31 +318,21 @@ export function ShopClient({ initialProducts, categories, brands, initialQuery, 
             <div className={cn('transition-opacity', result.isFetching && 'opacity-55')} aria-busy={result.isFetching}><ProductGrid products={result.products} layout={layout} priorityCount={2} /></div>
           )}
           {result.pagination && result.pagination.totalPages > 1 && (
-            <nav className="mt-8 flex items-center justify-center gap-2" aria-label="صفحه‌بندی محصولات">
-              <Button
-                variant="outline"
-                disabled={!result.pagination.hasPrev}
-                onClick={() => {
-                  update({ page: (query.page ?? 1) - 1 });
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              >
-                قبلی
-              </Button>
-              <span className="px-4 text-sm font-semibold tabular-nums">
-                صفحه {toPersianDigits(result.pagination.page)} از {toPersianDigits(result.pagination.totalPages)}
-              </span>
-              <Button
-                variant="outline"
-                disabled={!result.pagination.hasNext}
-                onClick={() => {
-                  update({ page: (query.page ?? 1) + 1 });
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              >
-                بعدی
-              </Button>
-            </nav>
+            <Pagination
+              className="mt-8"
+              currentPage={result.pagination.page}
+              totalPages={result.pagination.totalPages}
+              hrefFor={(page) =>
+                `${pathname}${shopQueryToSearchParams(
+                  { ...query, page },
+                  { skipCategory: Boolean(lockedCategory), skipBrands: Boolean(lockedBrand) }
+                )}`
+              }
+              onPageChange={(page) => {
+                update({ page });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
           )}
         </div>
       </div>
@@ -362,45 +353,124 @@ interface FilterPanelProps {
   clear: () => void;
 }
 
+const PRICE_PRESETS = [
+  { label: 'تا ۵۰۰ هزار', max: 500_000 },
+  { label: 'تا ۱ میلیون', max: 1_000_000 },
+  { label: 'تا ۲ میلیون', max: 2_000_000 },
+  { label: 'تا ۵ میلیون', max: 5_000_000 },
+] as const;
+
 /** Controlled filter form shared by the desktop sidebar and mobile sheet. */
 function FilterPanel({ categories, brands, query, lockedCategory, lockedBrand, update, clear }: FilterPanelProps) {
+  const [showAllBrands, setShowAllBrands] = React.useState(false);
+  const [brandQuery, setBrandQuery] = React.useState('');
+
   const toggleFeature = (feature: string, checked: boolean) => {
     const current = query.features ?? [];
     update({ features: checked ? [...current, feature] : current.filter((item) => item !== feature) });
   };
+
+  const filteredBrands = React.useMemo(() => {
+    const q = brandQuery.trim().toLowerCase();
+    if (!q) return brands;
+    return brands.filter(
+      (b) => b.nameFa.toLowerCase().includes(q) || b.name.toLowerCase().includes(q)
+    );
+  }, [brandQuery, brands]);
+  const visibleBrands = showAllBrands || brandQuery.trim() ? filteredBrands : filteredBrands.slice(0, 8);
 
   return (
     <search aria-label="فیلتر محصولات">
       <div className="space-y-5">
         <div className="flex items-center justify-between"><h2 className="font-black">فیلترهای دقیق</h2><Button variant="ghost" size="sm" onClick={clear}><RotateCcw className="size-3.5" aria-hidden="true" /> پاک کردن</Button></div>
         <Input name="search" label="جستجو" type="search" value={query.search ?? ''} maxLength={100} enterKeyHint="search" onChange={(event) => update({ search: event.target.value || undefined })} placeholder="نام یا مشخصه محصول" />
+
+        {/* Highest-value quick toggles surfaced at the top */}
+        <div className="space-y-2 rounded-xl border border-border/70 bg-muted/30 p-3">
+          <div className="flex min-h-9 items-center justify-between"><span className="text-sm font-semibold">فقط کالاهای موجود</span><Switch checked={query.inStock ?? false} onCheckedChange={(inStock) => update({ inStock: inStock || undefined })} label="فقط کالاهای موجود" /></div>
+          <div className="flex min-h-9 items-center justify-between"><span className="text-sm font-semibold">فقط تخفیف‌دار</span><Switch checked={query.deals ?? false} onCheckedChange={(deals) => update({ deals: deals || undefined })} label="فقط تخفیف‌دار" /></div>
+        </div>
+
         {!lockedCategory && <Select name="category" label="دسته‌بندی" value={query.category ?? ''} onChange={(event) => update({ category: event.target.value || undefined })} options={[{ value: '', label: 'همه دسته‌ها' }, ...categories.map((category) => ({ value: category.id, label: category.name }))]} />}
-        {!lockedBrand && <fieldset><legend className="mb-2 text-sm font-semibold">برند</legend><div className="space-y-1">{brands.map((brand) => <Checkbox key={brand.id} label={brand.nameFa} checked={query.brands?.includes(brand.name) ?? false} onChange={(event) => {
-          const current = query.brands ?? [];
-          update({ brands: event.target.checked ? [...current, brand.name] : current.filter((item) => item !== brand.name) });
-        }} />)}</div></fieldset>}
+
         <div>
+          <p className="mb-2 text-sm font-semibold">بازه قیمت (تومان)</p>
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {PRICE_PRESETS.map((preset) => {
+              const active = query.minPrice === undefined && query.maxPrice === preset.max;
+              return (
+                <button
+                  key={preset.max}
+                  type="button"
+                  onClick={() => update(active ? { minPrice: undefined, maxPrice: undefined } : { minPrice: undefined, maxPrice: preset.max })}
+                  className={cn(
+                    'rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                    active ? 'border-secondary bg-secondary/15 text-foreground' : 'border-border text-muted-foreground hover:border-secondary/60 hover:text-foreground'
+                  )}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
           <div className="mb-3 grid grid-cols-2 gap-2">
-            <Input name="minPrice" label="حداقل قیمت" type="number" inputMode="numeric" min={0} max={SHOP_PRICE_LIMIT} step={500_000} value={query.minPrice ?? ''} onChange={(event) => {
+            <Input name="minPrice" label="حداقل" type="number" inputMode="numeric" min={0} max={SHOP_PRICE_LIMIT} step={100_000} value={query.minPrice ?? ''} onChange={(event) => {
               if (!event.target.value) return update({ minPrice: undefined });
               update({ minPrice: Math.max(0, Math.min(Number(event.target.value), query.maxPrice ?? SHOP_PRICE_LIMIT)) });
             }} />
-            <Input name="maxPrice" label="حداکثر قیمت" type="number" inputMode="numeric" min={0} max={SHOP_PRICE_LIMIT} step={500_000} value={query.maxPrice ?? ''} onChange={(event) => {
+            <Input name="maxPrice" label="حداکثر" type="number" inputMode="numeric" min={0} max={SHOP_PRICE_LIMIT} step={100_000} value={query.maxPrice ?? ''} onChange={(event) => {
               if (!event.target.value) return update({ maxPrice: undefined });
               update({ maxPrice: Math.max(query.minPrice ?? 0, Math.min(Number(event.target.value), SHOP_PRICE_LIMIT)) });
             }} />
           </div>
-          <RangeSlider label="بازه قیمت (تومان)" min={0} max={SHOP_PRICE_LIMIT} step={500_000} minGap={500_000} value={[query.minPrice ?? 0, query.maxPrice ?? SHOP_PRICE_LIMIT]} onValueChange={([minPrice, maxPrice]) => update({ minPrice, maxPrice })} />
+          <RangeSlider label="تنظیم دقیق بازه قیمت" min={0} max={SHOP_PRICE_LIMIT} step={100_000} minGap={100_000} value={[query.minPrice ?? 0, query.maxPrice ?? SHOP_PRICE_LIMIT]} onValueChange={([minPrice, maxPrice]) => update({ minPrice, maxPrice })} />
         </div>
+
+        {!lockedBrand && (
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">برند</legend>
+            {brands.length > 8 && (
+              <Input
+                type="search"
+                value={brandQuery}
+                onChange={(e) => setBrandQuery(e.target.value)}
+                placeholder="جستجوی برند..."
+                aria-label="جستجوی برند"
+                className="mb-2 h-9 text-xs"
+              />
+            )}
+            <div className="space-y-1">
+              {visibleBrands.map((brand) => (
+                <Checkbox
+                  key={brand.id}
+                  label={brand.nameFa}
+                  checked={query.brands?.includes(brand.name) ?? false}
+                  onChange={(event) => {
+                    const current = query.brands ?? [];
+                    update({ brands: event.target.checked ? [...current, brand.name] : current.filter((item) => item !== brand.name) });
+                  }}
+                />
+              ))}
+            </div>
+            {!brandQuery.trim() && filteredBrands.length > 8 && (
+              <button
+                type="button"
+                onClick={() => setShowAllBrands((v) => !v)}
+                className="mt-2 text-xs font-bold text-secondary hover:underline"
+              >
+                {showAllBrands ? 'نمایش کمتر' : `مشاهده همه ${toPersianDigits(filteredBrands.length)} برند`}
+              </button>
+            )}
+          </fieldset>
+        )}
+
         <Select name="minRating" label="حداقل امتیاز خریداران" value={String(query.minRating ?? '')} onChange={(event) => update({ minRating: event.target.value ? Number(event.target.value) : undefined })} options={[{ value: '', label: 'همه امتیازها' }, { value: '4', label: '۴ ستاره و بیشتر' }, { value: '4.5', label: '۴٫۵ ستاره و بیشتر' }]} />
         <Select name="minDiscount" label="حداقل درصد تخفیف" value={String(query.minDiscount ?? '')} onChange={(event) => update({ minDiscount: event.target.value ? Number(event.target.value) : undefined })} options={[{ value: '', label: 'همه تخفیف‌ها' }, { value: '5', label: '۵٪ و بیشتر' }, { value: '10', label: '۱۰٪ و بیشتر' }, { value: '15', label: '۱۵٪ و بیشتر' }]} />
-        <Select name="minReviews" label="حداقل نظر خریداران" value={String(query.minReviews ?? '')} onChange={(event) => update({ minReviews: event.target.value ? Number(event.target.value) : undefined })} options={[{ value: '', label: 'هر تعداد نظر' }, { value: '50', label: '۵۰ نظر و بیشتر' }, { value: '100', label: '۱۰۰ نظر و بیشتر' }, { value: '150', label: '۱۵۰ نظر و بیشتر' }, { value: '200', label: '۲۰۰ نظر و بیشتر' }]} />
+        <Select name="minReviews" label="حداقل نظر خریداران" value={String(query.minReviews ?? '')} onChange={(event) => update({ minReviews: event.target.value ? Number(event.target.value) : undefined })} options={[{ value: '', label: 'هر تعداد نظر' }, { value: '1', label: '۱ نظر و بیشتر' }, { value: '3', label: '۳ نظر و بیشتر' }, { value: '5', label: '۵ نظر و بیشتر' }, { value: '10', label: '۱۰ نظر و بیشتر' }]} />
         {FEATURE_GROUPS.map((group) => (
           <fieldset key={group.label}><legend className="mb-2 text-sm font-semibold">{group.label}</legend><div className="space-y-1">{group.options.map((feature) => <Checkbox key={feature} label={feature} checked={query.features?.includes(feature) ?? false} onChange={(event) => toggleFeature(feature, event.target.checked)} />)}</div></fieldset>
         ))}
-        <div className="flex min-h-11 items-center justify-between border-t border-border pt-4"><span className="text-sm font-semibold">فقط کالاهای موجود</span><Switch checked={query.inStock ?? false} onCheckedChange={(inStock) => update({ inStock: inStock || undefined })} label="فقط کالاهای موجود" /></div>
-        <div className="flex min-h-11 items-center justify-between"><span className="text-sm font-semibold">فقط تخفیف‌دار</span><Switch checked={query.deals ?? false} onCheckedChange={(deals) => update({ deals: deals || undefined })} label="فقط تخفیف‌دار" /></div>
-        <div className="flex min-h-11 items-center justify-between"><span className="text-sm font-semibold">محصولات ویژه</span><Switch checked={query.featured ?? false} onCheckedChange={(featured) => update({ featured: featured || undefined })} label="فقط محصولات ویژه فروشگاه" /></div>
+        <div className="flex min-h-11 items-center justify-between border-t border-border pt-4"><span className="text-sm font-semibold">محصولات ویژه</span><Switch checked={query.featured ?? false} onCheckedChange={(featured) => update({ featured: featured || undefined })} label="فقط محصولات ویژه فروشگاه" /></div>
         <div className="flex min-h-11 items-center justify-between"><span className="text-sm font-semibold">انتخاب سردبیر</span><Switch checked={query.editorChoice ?? false} onCheckedChange={(editorChoice) => update({ editorChoice: editorChoice || undefined })} label="فقط محصولات منتخب سردبیر" /></div>
       </div>
     </search>

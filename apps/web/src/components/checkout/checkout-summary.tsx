@@ -28,8 +28,8 @@ export function CheckoutSummary({ items, totals, className }: CheckoutSummaryPro
 
       <div className="flex items-center gap-2">
         {visible.map(({ product }) => (
-          <div key={product.id} className="relative h-12 w-12 overflow-hidden rounded-lg border border-border/60 bg-muted">
-            {product.images[0] && <Image src={product.images[0]} alt={product.name} fill sizes="48px" className="object-cover" />}
+          <div key={product.id} className="relative h-12 w-12 overflow-hidden rounded-lg border border-border/60 bg-white">
+            {product.images[0] && <Image src={product.images[0]} alt={product.name} fill sizes="48px" className="object-contain p-1" />}
           </div>
         ))}
         {extra > 0 && (

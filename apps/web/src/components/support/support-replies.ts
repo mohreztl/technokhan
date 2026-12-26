@@ -6,13 +6,13 @@ export interface SupportReply {
   linkLabel?: string;
 }
 
-const CATEGORY_KEYWORDS: { keywords: string[]; category: string }[] = [
-  { keywords: ['شارژر', 'شارژ'], category: 'chargers' },
-  { keywords: ['هدفون', 'ایرباد', 'اسپیکر', 'موسیقی'], category: 'headphones' },
-  { keywords: ['پاوربانک', 'مگ سیف', 'مگ‌سیف'], category: 'powerbanks' },
-  { keywords: ['کیبورد', 'ماوس', 'گیم', 'دسکتاپ'], category: 'gaming' },
-  { keywords: ['ساعت', 'پوشیدنی'], category: 'wearables' },
-  { keywords: ['کابل', 'هاب', 'مبدل'], category: 'cables' },
+const CATEGORY_KEYWORDS: { keywords: string[]; category: string; canonicalSlug: string }[] = [
+  { keywords: ['شارژر', 'شارژ'], category: 'chargers', canonicalSlug: 'cables-chargers' },
+  { keywords: ['هدفون', 'ایرباد', 'اسپیکر', 'موسیقی'], category: 'headphones', canonicalSlug: 'headphones' },
+  { keywords: ['پاوربانک', 'مگ سیف', 'مگ‌سیف'], category: 'powerbanks', canonicalSlug: 'powerbank' },
+  { keywords: ['کیبورد', 'ماوس', 'گیم', 'دسکتاپ'], category: 'gaming', canonicalSlug: 'gaming' },
+  { keywords: ['ساعت', 'پوشیدنی'], category: 'wearables', canonicalSlug: 'smartwatch' },
+  { keywords: ['کابل', 'هاب', 'مبدل'], category: 'cables', canonicalSlug: 'phone-cables' },
 ];
 
 export function getSupportReply(input: string): SupportReply {
@@ -31,7 +31,7 @@ export function getSupportReply(input: string): SupportReply {
       .slice(0, 2);
     if (suggestions.length) {
       const list = suggestions.map((product) => `«${product.name}» با قیمت ${formatToman(effectivePrice(product))}`).join(' و ');
-      return { text: `برای شروع، ${list} را پیشنهاد می‌کنم. در صفحه دسته می‌توانید برند، بودجه، امتیاز و ویژگی فنی را هم فیلتر کنید.`, href: `/category/${matched.category}`, linkLabel: 'مشاهده و مقایسه پیشنهادها' };
+      return { text: `برای شروع، ${list} را پیشنهاد می‌کنم. در صفحه دسته می‌توانید برند، بودجه، امتیاز و ویژگی فنی را هم فیلتر کنید.`, href: `/category/${matched.canonicalSlug}`, linkLabel: 'مشاهده و مقایسه پیشنهادها' };
     }
   }
 

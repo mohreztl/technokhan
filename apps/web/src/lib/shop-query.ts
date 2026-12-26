@@ -2,7 +2,7 @@ import type { ProductListQuery } from '@technokhan/shared';
 
 export type ShopSearchParams = Record<string, string | string[] | undefined>;
 
-export const SHOP_PRICE_LIMIT = 100_000_000;
+export const SHOP_PRICE_LIMIT = 20_000_000;
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;

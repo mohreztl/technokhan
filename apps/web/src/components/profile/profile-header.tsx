@@ -37,7 +37,7 @@ export function ProfileHeader({ onEdit }: ProfileHeaderProps) {
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-lg font-black sm:text-xl">{name}</h1>
         {phone && (
-          <p dir="ltr" className="text-end text-sm text-muted-foreground tabular-nums sm:text-start">
+          <p dir="ltr" className="text-end text-sm text-muted-foreground tabular-nums">
             {toPersianDigits(phone)}
           </p>
         )}

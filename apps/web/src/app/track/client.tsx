@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Check, CircleSlash, PackageSearch, Search, Truck } from 'lucide-react';
+import { ArrowLeft, Check, CircleSlash, Copy, ExternalLink, PackageSearch, Search, Truck } from 'lucide-react';
 import {
   PAYMENT_STATUS_LABELS,
   ROUTES,
@@ -15,11 +15,12 @@ import {
 import type { TrackResult } from '@technokhan/shared';
 import { cn } from '@/lib/utils';
 import { demoTrack } from '@/lib/api/demo';
-import { formatJalali, formatJalaliDateTime } from '@/lib/jalali';
+import { formatJalaliDateTime } from '@/lib/jalali';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SectionHeading } from '@/components/ui/premium-components';
 import { StatusBadge } from '@/components/admin/status-badge';
+import { showToast } from '@/components/ui/toaster';
 import { lookupTrackAction } from './actions';
 import type { TrackState } from './actions';
 
@@ -61,8 +62,8 @@ export function TrackPageClient({ initialCode = '' }: { initialCode?: string }) 
       <SectionHeading
         as="h1"
         eyebrow="پیگیری"
-        title="سفارش یا نوبت خود را دنبال کنید"
-        subtitle="کد پیگیری‌ای که پس از ثبت برایتان پیامک شد را همراه با شمارهٔ موبایل وارد کنید. نیازی به ورود به حساب کاربری نیست."
+        title="سفارش خود را لحظه‌ای دنبال کنید"
+        subtitle="کد پیگیری‌ای که پس از ثبت سفارش برایتان پیامک شد را همراه با شمارهٔ موبایل وارد کنید. نیازی به ورود به حساب کاربری نیست."
       />
 
       <form
@@ -99,15 +100,11 @@ export function TrackPageClient({ initialCode = '' }: { initialCode?: string }) 
           پیگیری
         </Button>
         <p className="text-xs leading-6 text-muted-foreground">
-          کد سفارش‌ها با{' '}
-          <span dir="ltr" className="font-mono">
+          کد پیگیری سفارش‌های تکنو خان با پیشوند{' '}
+          <span dir="ltr" className="font-mono font-bold text-foreground">
             OR-
           </span>{' '}
-          و کد نوبت‌ها با{' '}
-          <span dir="ltr" className="font-mono">
-            BK-
-          </span>{' '}
-          شروع می‌شود.
+          شروع می‌شود (مثلاً <span dir="ltr" className="font-mono">OR-9726DQ</span>).
         </p>
       </form>
 
@@ -180,16 +177,34 @@ function TrackResultCard({ result }: { result: TrackResult }) {
   const steps = trackingTimeline(result.kind, result.status);
   const cancelled = result.status === 'cancelled';
   const done = isTerminalStatus(result.kind, result.status);
-  const noun = result.kind === 'order' ? 'سفارش' : 'نوبت';
+  const noun = 'سفارش';
+  const copyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast.copySuccess(text);
+    } catch {
+      showToast.error('کپی انجام نشد');
+    }
+  };
 
   return (
     <section className="mx-auto w-full max-w-2xl space-y-5 rounded-3xl border border-border/60 bg-card p-5 shadow-sm sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground">{noun}</p>
-          <p dir="ltr" className="font-mono text-lg font-black tracking-wider text-foreground">
-            {result.code}
-          </p>
+          <div className="flex items-center gap-2">
+            <p dir="ltr" className="font-mono text-lg font-black tracking-wider text-foreground">
+              {result.code}
+            </p>
+            <button
+              type="button"
+              onClick={() => void copyText(result.code)}
+              aria-label="کپی کد سفارش"
+              className="inline-flex size-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <Copy className="size-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
         <StatusBadge kind={result.kind} status={result.status} />
       </header>
@@ -240,13 +255,37 @@ function TrackResultCard({ result }: { result: TrackResult }) {
       </dl>
 
       {result.shipmentCode && (
-        <p className="flex flex-wrap items-center gap-2 rounded-2xl bg-background-secondary/70 p-3.5 text-sm">
-          <Truck className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
-          <span className="text-muted-foreground">کد رهگیری مرسولهٔ پستی:</span>
-          <span dir="ltr" className="font-mono font-bold text-foreground">
-            {result.shipmentCode}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-background-secondary/70 p-3.5 text-sm">
+          <span className="flex flex-wrap items-center gap-2">
+            <Truck className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
+            <span className="text-muted-foreground">کد رهگیری مرسولهٔ پستی:</span>
+            <span dir="ltr" className="font-mono font-bold text-foreground">
+              {result.shipmentCode}
+            </span>
           </span>
-        </p>
+          <span className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1 px-2.5 text-xs"
+              onClick={() => void copyText(result.shipmentCode!)}
+            >
+              <Copy className="size-3.5" aria-hidden="true" />
+              کپی
+            </Button>
+            <Button asChild variant="secondary" size="sm" className="h-8 gap-1 px-2.5 text-xs">
+              <a
+                href={`https://tracking.post.ir/?id=${encodeURIComponent(result.shipmentCode)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                رهگیری در پست
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+              </a>
+            </Button>
+          </span>
+        </div>
       )}
 
       {!done && (
@@ -256,9 +295,9 @@ function TrackResultCard({ result }: { result: TrackResult }) {
       )}
 
       <Button asChild variant="outline" size="sm" className="gap-2">
-        <Link href={result.kind === 'order' ? ROUTES.ORDERS : ROUTES.PROFILE}>
+        <Link href={ROUTES.ORDERS}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {result.kind === 'order' ? 'سفارش‌های من' : 'نوبت‌های من'}
+          سفارش‌های من
         </Link>
       </Button>
     </section>

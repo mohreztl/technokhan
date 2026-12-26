@@ -43,11 +43,17 @@ const DemoBanner = dynamic(() => import('./demo-banner').then((module) => module
   ssr: false,
 });
 
+const FlyToCartLayer = dynamic(
+  () => import('@/components/creative/fly-to-cart').then((module) => module.FlyToCartLayer),
+  { ssr: false }
+);
+
 /** Global overlays, mobile navigation, search, cart and account feedback. */
 export function AppShell() {
   return (
     <>
       <MobileTabBar />
+      <FlyToCartLayer />
       <DeferredCartDrawer />
       <DeferredSearchModal />
       <DeferredLoginSheet />

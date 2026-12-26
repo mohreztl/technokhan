@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Copy,
   CreditCard,
+  ExternalLink,
   FileText,
   MapPin,
   Package,
@@ -181,13 +182,25 @@ export function OrderDetail({ id }: OrderDetailProps) {
       <section className="glass-effect-strong space-y-4 rounded-2xl p-4 sm:p-5">
         <OrderStatusStepper status={data.status} />
         {data.shipmentCode && (
-          <p className="flex flex-wrap items-center gap-2 border-t border-border/50 pt-4 text-sm">
-            <Truck className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
-            <span className="text-muted-foreground">کد رهگیری مرسولهٔ پستی:</span>
-            <span dir="ltr" className="font-mono font-bold">
-              {data.shipmentCode}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/50 pt-4 text-sm">
+            <span className="flex flex-wrap items-center gap-2">
+              <Truck className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
+              <span className="text-muted-foreground">کد رهگیری مرسولهٔ پستی:</span>
+              <span dir="ltr" className="font-mono font-bold">
+                {data.shipmentCode}
+              </span>
             </span>
-          </p>
+            <Button asChild variant="outline" size="sm" className="h-8 gap-1 px-2.5 text-xs">
+              <a
+                href={`https://tracking.post.ir/?id=${encodeURIComponent(data.shipmentCode)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                رهگیری در پست
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+              </a>
+            </Button>
+          </div>
         )}
       </section>
 
@@ -196,12 +209,12 @@ export function OrderDetail({ id }: OrderDetailProps) {
           {data.items.map((item, i) => (
             <li key={item.id ?? `${item.productId}-${i}`} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
               <Link
-                href={`${ROUTES.PRODUCTS}/${item.productId}`}
-                className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted"
+                href={`/product/${encodeURIComponent(item.productId)}`}
+                className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-border/50 bg-white"
                 aria-label={item.product?.name ?? 'محصول'}
               >
                 {item.product?.images?.[0] && (
-                  <Image src={item.product.images[0]} alt="" fill sizes="64px" className="object-cover" />
+                  <Image src={item.product.images[0]} alt="" fill sizes="64px" className="object-contain p-1" />
                 )}
               </Link>
               <div className="min-w-0 flex-1">

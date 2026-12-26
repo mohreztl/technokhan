@@ -1,15 +1,17 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
+import { toast } from 'sonner';
 import {
   ArrowLeft,
   Check,
   Minus,
   Plus,
   ShoppingBag,
+  Sparkles,
   Ticket,
   Trash2,
   Truck,
@@ -25,6 +27,7 @@ import {
 } from '@technokhan/shared';
 import { cn } from '@/lib/utils';
 import { cartItemKey, useCart, type CartItem } from '@/lib/store/cart-store';
+import { useProducts } from '@/lib/hooks/use-products';
 import { useValidateCoupon } from '@/lib/hooks/use-orders';
 import { useIsMobile } from '@/lib/hooks/use-media-query';
 import { useBodyScrollLock } from '@/lib/hooks/use-body-scroll-lock';
@@ -89,7 +92,7 @@ function CartLine({
     >
       <Link
         href={productHref}
-        className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-muted"
+        className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-border/50 bg-white"
         aria-label={product.name}
       >
         {product.images[0] ? (
@@ -99,7 +102,7 @@ function CartLine({
             fill
             sizes="80px"
             onError={handleImageError}
-            className="object-cover"
+            className="object-contain p-1.5"
           />
         ) : (
           <span className="flex h-full w-full items-center justify-center">
@@ -339,22 +342,97 @@ function Totals() {
 
 function CartActions({ onClose }: { onClose: () => void }) {
   return (
-    <div className="grid grid-cols-2 gap-2">
-      <Button variant="outline" className="h-12" onClick={onClose}>
-        ادامه خرید
-      </Button>
-      <Button asChild variant="secondary" className="h-12 gap-2 shadow-glow-secondary">
-        <Link href={ROUTES.CHECKOUT} onClick={onClose}>
-          تسویه حساب
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </Button>
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        <Button asChild variant="outline" className="h-12">
+          <Link href={ROUTES.CART} onClick={onClose}>
+            مشاهده سبد کامل
+          </Link>
+        </Button>
+        <Button asChild variant="secondary" className="h-12 gap-2 shadow-glow-secondary">
+          <Link href={ROUTES.CHECKOUT} onClick={onClose}>
+            تسویه حساب
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** In-stock affordable accessories suggested to help the shopper unlock free shipping. */
+function FreeShippingGapFiller() {
+  const { items, totals, addItem } = useCart();
+  const remaining = Math.max(0, SHIPPING.freeThreshold - totals.subtotal);
+  const needsGapFiller = remaining > 0 && remaining <= SHIPPING.freeThreshold;
+  const { products } = useProducts(
+    { inStock: true, limit: 12, sortBy: 'price', sortOrder: 'asc' },
+    { enabled: needsGapFiller }
+  );
+
+  const suggestions = useMemo(() => {
+    if (!needsGapFiller) return [];
+    const inCartIds = new Set(items.map((i) => i.product.id));
+    return products
+      .filter((p) => p.stock > 0 && effectivePrice(p) > 0 && !inCartIds.has(p.id))
+      .sort((a, b) => Math.abs(effectivePrice(a) - remaining) - Math.abs(effectivePrice(b) - remaining))
+      .slice(0, 2);
+  }, [items, needsGapFiller, products, remaining]);
+
+  if (suggestions.length === 0) return null;
+
+  return (
+    <div className="rounded-2xl border border-secondary/30 bg-secondary/[0.05] p-3">
+      <p className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-foreground">
+        <Sparkles className="size-3.5 text-secondary" aria-hidden="true" />
+        تکمیل سبد برای ارسال رایگان ({formatToman(remaining)} مانده)
+      </p>
+      <ul className="space-y-2">
+        {suggestions.map((product) => (
+          <li
+            key={product.id}
+            className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-background/85 p-2"
+          >
+            <div className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-border/50 bg-white">
+              {product.images[0] && (
+                <Image
+                  src={product.images[0]}
+                  alt=""
+                  fill
+                  sizes="44px"
+                  onError={handleImageError}
+                  className="object-contain p-1"
+                />
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-foreground">{product.name}</p>
+              <p className="text-[11px] font-bold text-secondary tabular-nums">
+                {formatToman(effectivePrice(product))}
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-8 shrink-0 px-2.5 text-xs"
+              onClick={() => {
+                addItem(product, 1);
+                toast.success('به سبد اضافه شد', { description: product.name });
+              }}
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              افزودن
+            </Button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
 
 function CartBody({ onClose }: { onClose: () => void }) {
-  const { items, removeItem, updateQuantity } = useCart();
+  const { items, removeItem, updateQuantity, addItem } = useCart();
 
   if (items.length === 0) return <EmptyCart onClose={onClose} />;
 
@@ -368,13 +446,19 @@ function CartBody({ onClose }: { onClose: () => void }) {
               item={item}
               onRemove={() => {
                 removeItem(item.product.id, item.selection);
-                showToast.removedFromCart(item.product.name);
+                toast(`«${item.product.name}» از سبد حذف شد`, {
+                  action: {
+                    label: 'بازگردانی',
+                    onClick: () => addItem(item.product, item.quantity, item.selection),
+                  },
+                });
               }}
               onQuantity={(q) => updateQuantity(item.product.id, q, item.selection)}
             />
           ))}
         </AnimatePresence>
       </ul>
+      <FreeShippingGapFiller />
       <CouponField />
     </div>
   );

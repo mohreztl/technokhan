@@ -3,13 +3,14 @@
 import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Check, Eye, GitCompareArrows, Heart, ShoppingBag } from 'lucide-react';
+import { Check, Eye, GitCompareArrows, Heart, Minus, Plus, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import { discountPercent, effectivePrice, toPersianDigits, type Product } from '@technokhan/shared';
 import { PRODUCT_MEDIA } from '@/content/media-assets';
 import { useCartStore } from '@/lib/store/cart-store';
 import { useWishlistStore } from '@/lib/store/wishlist-store';
 import { COMPARE_LIMIT, useCompareStore } from '@/lib/store/compare-store';
+import { useFlyToCart } from '@/components/creative/fly-to-cart';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,17 +31,25 @@ export interface ProductCardProps {
 /** Interactive catalog card with persistent cart, wishlist, compare and quick-view actions. */
 export const ProductCard = React.memo(function ProductCard({ product, priority = false, deferred = false, layout = 'grid', onQuickView, className }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
+  const updateQuantity = useCartStore((state) => state.updateQuantity);
+  const inCartQty = useCartStore(
+    (state) => state.items.find((item) => item.product.id === product.id && !item.selection)?.quantity ?? 0
+  );
   const wished = useWishlistStore((state) => state.ids.includes(product.id));
   const toggleWishlist = useWishlistStore((state) => state.toggle);
   const compared = useCompareStore((state) => state.ids.includes(product.id));
   const toggleCompare = useCompareStore((state) => state.toggle);
+  const flyToCart = useFlyToCart();
+  const imgBoxRef = React.useRef<HTMLDivElement>(null);
   const media = PRODUCT_MEDIA[product.id as keyof typeof PRODUCT_MEDIA];
   const percent = discountPercent(product);
   const image = product.images[0] ?? media?.src ?? '/images/placeholder-product.webp';
+  const hasRating = (product.reviewCount ?? 0) > 0 && (product.rating ?? 0) > 0;
 
   const href = `/product/${encodeURIComponent(product.slug ?? product.id)}`;
 
   const add = () => {
+    flyToCart(imgBoxRef.current, image);
     addItem(product);
     ecommerce.addToCart({
       id: product.sku ?? product.id,
@@ -55,7 +64,7 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
 
   return (
     <article className={cn('group relative flex h-full w-full flex-col overflow-hidden rounded-3xl border border-border/80 bg-card transition-transform duration-300 hover:-translate-y-1 hover:border-secondary/45 hover:shadow-luxury', layout === 'list' && 'sm:grid sm:grid-cols-[240px_1fr]', className)} style={deferred ? { contentVisibility: 'auto', containIntrinsicSize: 'auto 680px' } : undefined}>
-      <div className="relative aspect-square overflow-hidden bg-white">
+      <div ref={imgBoxRef} className="relative aspect-square overflow-hidden bg-white">
         <Link href={href} aria-label={`مشاهده ${product.name}`} className="relative block h-full w-full p-2">
           <Image src={image} alt={media?.alt ?? product.name} fill loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} sizes={layout === 'list' ? '(max-width: 639px) calc(100vw - 2rem), 240px' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1024px) 33vw, 25vw'} onError={handleImageError} className="object-contain p-1.5 transition-transform duration-500 group-hover:scale-[1.03]" />
         </Link>
@@ -85,14 +94,35 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
             </Badge>
           )}
         </div>
-        <div className="absolute inset-e-3 top-3 flex gap-2">
-          <Button size="icon-sm" variant="glass" aria-label={wished ? `حذف ${product.name} از علاقه‌مندی‌ها` : `افزودن ${product.name} به علاقه‌مندی‌ها`} aria-pressed={wished} onClick={() => toggleWishlist(product.id)}><Heart className={cn('size-4', wished && 'fill-accent text-accent')} aria-hidden="true" /></Button>
-          <Button size="icon-sm" variant="glass" aria-label={compared ? `حذف ${product.name} از مقایسه` : `افزودن ${product.name} به مقایسه`} aria-pressed={compared} onClick={() => {
-            const selected = toggleCompare(product.id);
-            if (!selected && !compared && useCompareStore.getState().ids.length >= COMPARE_LIMIT) {
-              toast.error('امکان مقایسه هم‌زمان بیش از ۴ محصول نیست');
-            }
-          }}><GitCompareArrows className="size-4" aria-hidden="true" /></Button>
+        <div className="absolute inset-e-3 top-3 flex gap-1.5">
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            className="border border-black/10 bg-white/90 text-[#111315] shadow-xs backdrop-blur hover:border-black/20 hover:bg-white"
+            aria-label={wished ? `حذف ${product.name} از علاقه‌مندی‌ها` : `افزودن ${product.name} به علاقه‌مندی‌ها`}
+            aria-pressed={wished}
+            onClick={() => toggleWishlist(product.id)}
+          >
+            <Heart className={cn('size-4', wished && 'fill-accent text-accent')} aria-hidden="true" />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            className={cn(
+              'border border-black/10 bg-white/90 text-[#111315] shadow-xs backdrop-blur hover:border-black/20 hover:bg-white',
+              compared && 'border-secondary bg-secondary/20 text-[#111315]'
+            )}
+            aria-label={compared ? `حذف ${product.name} از مقایسه` : `افزودن ${product.name} به مقایسه`}
+            aria-pressed={compared}
+            onClick={() => {
+              const selected = toggleCompare(product.id);
+              if (!selected && !compared && useCompareStore.getState().ids.length >= COMPARE_LIMIT) {
+                toast.error('امکان مقایسه هم‌زمان بیش از ۴ محصول نیست');
+              }
+            }}
+          >
+            <GitCompareArrows className="size-4" aria-hidden="true" />
+          </Button>
         </div>
       </div>
 
@@ -112,10 +142,53 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
           <Link href={href} className="transition-colors hover:text-secondary">{product.name}</Link>
         </h3>
         <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground sm:hidden">{product.shortDescription}</p>
-        <div className="mt-3"><RatingStars value={product.rating ?? 0} count={product.reviewCount} size="sm" showValue={false} /></div>
+        <div className="mt-3 min-h-5">
+          {hasRating ? (
+            <RatingStars value={product.rating ?? 0} count={product.reviewCount} size="sm" showValue={false} />
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+              <ShieldCheck className="size-3.5 text-secondary" aria-hidden="true" />
+              ضمانت اصالت و سلامت فنی
+            </span>
+          )}
+        </div>
         <div className="mt-auto pt-4"><PriceTag price={effectivePrice(product)} originalPrice={product.discountPrice ? product.price : undefined} size="md" showDiscount={false} /></div>
         <div className="mt-4 flex gap-2">
-          <Button className="min-h-12 flex-1" size="sm" disabled={product.stock === 0} onClick={add}><ShoppingBag className="size-4" aria-hidden="true" />{product.stock === 0 ? 'ناموجود' : <><span className="sm:hidden">افزودن به سبد</span><span className="hidden sm:inline">افزودن</span></>}</Button>
+          {inCartQty > 0 && product.stock > 0 ? (
+            <div
+              className="flex min-h-12 flex-1 items-center justify-between rounded-xl border border-secondary/60 bg-secondary/10 px-1"
+              role="group"
+              aria-label={`تعداد ${product.name} در سبد خرید`}
+            >
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="کاهش تعداد در سبد"
+                onClick={() => updateQuantity(product.id, inCartQty - 1)}
+              >
+                <Minus className="size-4" aria-hidden="true" />
+              </Button>
+              <span className="text-sm font-black text-foreground tabular-nums">
+                {toPersianDigits(inCartQty)} در سبد
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="افزایش تعداد در سبد"
+                disabled={inCartQty >= product.stock}
+                onClick={() => updateQuantity(product.id, inCartQty + 1)}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
+          ) : (
+            <Button className="min-h-12 flex-1" size="sm" disabled={product.stock === 0} onClick={add}>
+              <ShoppingBag className="size-4" aria-hidden="true" />
+              {product.stock === 0 ? 'ناموجود' : <><span className="sm:hidden">افزودن به سبد</span><span className="hidden sm:inline">افزودن</span></>}
+            </Button>
+          )}
           {onQuickView && <Button size="icon" variant="outline" aria-label={`مشاهده سریع ${product.name}`} onClick={() => onQuickView(product)}><Eye className="size-4" aria-hidden="true" /></Button>}
         </div>
       </div>

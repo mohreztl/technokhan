@@ -11,6 +11,12 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'پیگیری سفارش | تکنو خان',
     description: 'کد پیگیری و شمارهٔ موبایل را وارد کنید تا وضعیت سفارش خود را آنلاین ببینید.',
+    url: ROUTES.TRACK,
+  },
+  twitter: {
+    card: 'summary',
+    title: 'پیگیری سفارش | تکنو خان',
+    description: 'پیگیری آنلاین وضعیت ارسال و کد رهگیری مرسوله در تکنو خان.',
   },
 };
 

@@ -3,16 +3,19 @@
 import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, BookOpen, Check, Copy, GitCompareArrows, Headphones, Heart, MessageCircleQuestion, Minus, PackageCheck, Plus, RotateCcw, ShieldCheck, ShoppingBag, Sparkles, Truck } from 'lucide-react';
+import { ArrowLeft, BellRing, BookOpen, Check, Clock, Copy, GitCompareArrows, Headphones, Heart, MessageCircleQuestion, Minus, PackageCheck, Plus, RotateCcw, ShieldCheck, ShoppingBag, Sparkles, Truck } from 'lucide-react';
 import { toast } from 'sonner';
-import { PRODUCTS, categoryForRawName, effectivePrice, findStoreBrand, findStoreCategory, toPersianDigits, type Article, type Product } from '@technokhan/shared';
+import { PRODUCTS, SHIPPING, categoryForRawName, effectivePrice, findStoreBrand, findStoreCategory, formatToman, phoneSchema, toPersianDigits, type Article, type Product } from '@technokhan/shared';
+import { productsApi } from '@/lib/api/endpoints';
+import { useAuth } from '@/lib/store/auth-store';
 import { useCart } from '@/lib/store/cart-store';
 import { useWishlist } from '@/lib/store/wishlist-store';
-import { useCompare } from '@/lib/store/compare-store';
+import { COMPARE_LIMIT, useCompare, useCompareStore } from '@/lib/store/compare-store';
 import { recentProducts, useRecentlyViewed } from '@/lib/store/recently-viewed-store';
 import { useUIStore } from '@/lib/store/ui-store';
 import { getRelatedCategoriesForSlug } from '@/lib/seo-linking';
 import { ecommerce } from '@/lib/services/analytics';
+import { handleImageError } from '@/lib/image-fallback';
 import { cn } from '@/lib/utils';
 import { ProductGallery } from './product-gallery';
 import { ProductGrid } from './product-grid';
@@ -22,6 +25,7 @@ import { ShareButton } from '@/components/catalog/share-button';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
+import { Input } from '@/components/ui/input';
 import { PriceTag } from '@/components/ui/price-tag';
 import { RatingStars } from '@/components/ui/rating-stars';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -44,10 +48,48 @@ export function ProductDetailsClient({
   const [warrantyId, setWarrantyId] = React.useState(product.warranties?.[0]?.id);
   const [quantity, setQuantity] = React.useState(1);
   const [skuCopied, setSkuCopied] = React.useState(false);
+  const { user } = useAuth();
+  const [alertPhone, setAlertPhone] = React.useState('');
+  const [alertSubmitting, setAlertSubmitting] = React.useState(false);
+  const [alertDone, setAlertDone] = React.useState<string | null>(null);
+  const [alertError, setAlertError] = React.useState<string | null>(null);
+  const alertInputRef = React.useRef<HTMLInputElement>(null);
   const { addItem, openCart } = useCart();
   const wishlist = useWishlist();
   const compare = useCompare();
   const setSupportOpen = useUIStore((state) => state.setSupportOpen);
+
+  React.useEffect(() => {
+    if (user?.phoneNumber && !alertPhone) setAlertPhone(user.phoneNumber);
+  }, [user?.phoneNumber, alertPhone]);
+
+  const submitStockAlert = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const parsed = phoneSchema.safeParse(alertPhone);
+    if (!parsed.success) {
+      setAlertError(parsed.error.issues[0]?.message ?? 'شماره موبایل معتبر وارد کنید');
+      return;
+    }
+    setAlertError(null);
+    setAlertSubmitting(true);
+    const res = await productsApi.subscribeStockAlert(product.id, parsed.data);
+    setAlertSubmitting(false);
+    if (!res.ok) {
+      setAlertError(res.error);
+      toast.error('ثبت درخواست ناموفق بود', { description: res.error });
+      return;
+    }
+    setAlertDone(res.data.message);
+    toast.success('اطلاع‌رسانی موجودی فعال شد', { description: res.data.message });
+  };
+
+  const companionProduct = React.useMemo(
+    () =>
+      product.stock > 0
+        ? related.find((item) => item.id !== product.id && item.stock > 0 && effectivePrice(item) > 0)
+        : undefined,
+    [product.id, product.stock, related]
+  );
   const { ids: recentIds, items: recentSnapshots, addProduct } = useRecentlyViewed();
   const recentlyViewed = React.useMemo(() => {
     const live = recentSnapshots.filter((item) => item.id !== product.id);
@@ -181,7 +223,30 @@ export function ProductDetailsClient({
           <div className="mt-4"><RatingStars value={product.rating ?? 0} count={product.reviewCount} /></div>
           <p className="mt-5 max-w-xl text-sm leading-8 text-muted-foreground">{product.shortDescription ?? product.description}</p>
           {product.features && product.features.length > 0 && <ul className="mt-5 grid gap-2 sm:grid-cols-2">{product.features.slice(0, 4).map((feature) => <li key={feature} className="flex items-start gap-2 text-xs leading-6"><Check className="mt-1 size-3.5 shrink-0 text-secondary" aria-hidden="true" />{feature}</li>)}</ul>}
-          <div className="mt-6 rounded-2xl border border-secondary/25 bg-secondary/[0.06] p-5"><p className="mb-2 text-xs text-muted-foreground">قیمت با انتخاب گارانتی</p><PriceTag price={unitPrice} originalPrice={originalPrice} size="lg" /></div>
+          <div className="mt-6 rounded-2xl border border-secondary/25 bg-secondary/[0.06] p-5">
+            <p className="mb-2 text-xs text-muted-foreground">
+              {product.warranties?.length ? 'قیمت با انتخاب گارانتی' : 'قیمت روز محصول'}
+            </p>
+            <PriceTag price={unitPrice} originalPrice={originalPrice} size="lg" />
+            {product.stock > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 pt-3 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                  <Clock className="size-3.5 text-secondary" aria-hidden="true" />
+                  تهران: ارسال سریع ۱ روز کاری · شهرستان: {SHIPPING.estimate}
+                </span>
+                {unitPrice * quantity >= SHIPPING.freeThreshold ? (
+                  <span className="inline-flex items-center gap-1 font-bold text-success">
+                    <Truck className="size-3.5" aria-hidden="true" />
+                    ارسال رایگان شامل این خرید می‌شود
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">
+                    ارسال رایگان بالای {formatToman(SHIPPING.freeThreshold)}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center text-[11px] text-muted-foreground">
             <span className="flex min-h-16 flex-col items-center justify-center gap-1 border-x border-border px-1"><PackageCheck className="size-4 text-secondary" aria-hidden="true" />بسته‌بندی امن</span>
             <span className="flex min-h-16 flex-col items-center justify-center gap-1 border-x border-border px-1"><RotateCcw className="size-4 text-secondary" aria-hidden="true" />۷ روز فرصت بازگشت</span>
@@ -191,6 +256,54 @@ export function ProductDetailsClient({
           {product.colors && <fieldset className="mt-5"><legend className="mb-3 text-sm font-bold">رنگ: <span className="font-normal text-muted-foreground">{color?.name}</span></legend><div className="flex flex-wrap gap-2">{product.colors.map((item) => <button key={item.id} type="button" aria-label={`رنگ ${item.name}`} aria-pressed={colorId === item.id} onClick={() => setColorId(item.id)} className={cn('flex min-h-11 items-center gap-2 rounded-xl border px-3 text-xs', colorId === item.id ? 'border-secondary bg-secondary/10' : 'border-border')}><span className="size-5 rounded-full border border-foreground/15" style={{ backgroundColor: item.hex }} aria-hidden="true" />{item.name}</button>)}</div></fieldset>}
 
           {product.warranties && <fieldset className="mt-5"><legend className="mb-3 text-sm font-bold">گارانتی</legend><div className="grid gap-2">{product.warranties.map((item) => <label key={item.id} className={cn('flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm', warrantyId === item.id ? 'border-secondary bg-secondary/10' : 'border-border')}><input type="radio" name="warranty" value={item.id} checked={warrantyId === item.id} onChange={() => setWarrantyId(item.id)} /><span className="flex-1">{item.title}</span>{item.priceDelta > 0 && <span className="text-xs text-muted-foreground tabular-nums">+ {toPersianDigits(item.priceDelta)} تومان</span>}</label>)}</div></fieldset>}
+
+          {product.stock === 0 && (
+            <div
+              id="stock-alert-box"
+              className="mt-5 scroll-mt-24 rounded-2xl border border-secondary/35 bg-card p-4 shadow-xs"
+            >
+              <div className="flex items-start gap-2.5">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary/15 text-secondary">
+                  <BellRing className="size-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-sm font-black text-foreground">موجود شد خبرم کن</h2>
+                  <p className="mt-0.5 text-xs leading-6 text-muted-foreground">
+                    شماره موبایل خود را ثبت کنید تا به محض شارژ مجدد انبار، پیامک اطلاع‌رسانی برایتان ارسال شود.
+                  </p>
+                </div>
+              </div>
+              {alertDone ? (
+                <p role="status" className="mt-3 flex items-center gap-2 rounded-xl border border-success/40 bg-success/10 px-3 py-2.5 text-xs font-semibold text-success">
+                  <Check className="size-4 shrink-0" aria-hidden="true" />
+                  {alertDone}
+                </p>
+              ) : (
+                <form onSubmit={submitStockAlert} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-start">
+                  <Input
+                    ref={alertInputRef}
+                    type="tel"
+                    inputMode="numeric"
+                    dir="ltr"
+                    value={alertPhone}
+                    onChange={(e) => {
+                      setAlertPhone(e.target.value);
+                      setAlertError(null);
+                    }}
+                    placeholder="09123456789"
+                    aria-label="شماره موبایل برای اطلاع‌رسانی موجودی"
+                    error={alertError ?? undefined}
+                    containerClassName="flex-1"
+                    className="h-11 text-start font-mono"
+                  />
+                  <Button type="submit" variant="secondary" className="min-h-11 shrink-0 px-5" loading={alertSubmitting}>
+                    <BellRing className="size-4" aria-hidden="true" />
+                    ثبت اطلاع‌رسانی
+                  </Button>
+                </form>
+              )}
+            </div>
+          )}
 
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
             {product.stock > 0 ? (
@@ -222,18 +335,115 @@ export function ProductDetailsClient({
                   onClick={() => setSupportOpen(true)}
                 >
                   <MessageCircleQuestion className="size-4" aria-hidden="true" />
-                  استعلام موجودی
+                  مشاوره انتخاب جایگزین
                 </Button>
               </>
             )}
-            <Button size="icon" variant="outline" aria-label="افزودن به علاقه‌مندی‌ها" aria-pressed={wishlist.has(product.id)} onClick={() => wishlist.toggle(product.id)}><Heart className={cn('size-5', wishlist.has(product.id) && 'fill-accent text-accent')} aria-hidden="true" /></Button>
-            <Button size="icon" variant="outline" aria-label="افزودن به مقایسه" aria-pressed={compare.has(product.id)} onClick={() => compare.toggle(product.id)}><GitCompareArrows className={cn('size-5', compare.has(product.id) && 'text-secondary')} aria-hidden="true" /></Button>
+            <Button
+              size="icon"
+              variant="outline"
+              aria-label="افزودن به علاقه‌مندی‌ها"
+              aria-pressed={wishlist.has(product.id)}
+              onClick={() => {
+                const added = !wishlist.has(product.id);
+                wishlist.toggle(product.id);
+                toast.success(added ? 'به علاقه‌مندی‌ها اضافه شد' : 'از علاقه‌مندی‌ها حذف شد');
+              }}
+            >
+              <Heart className={cn('size-5', wishlist.has(product.id) && 'fill-accent text-accent')} aria-hidden="true" />
+            </Button>
+            <Button
+              size="icon"
+              variant="outline"
+              aria-label="افزودن به مقایسه"
+              aria-pressed={compare.has(product.id)}
+              onClick={() => {
+                const wasCompared = compare.has(product.id);
+                const selected = compare.toggle(product.id);
+                if (!selected && !wasCompared && useCompareStore.getState().ids.length >= COMPARE_LIMIT) {
+                  toast.error('امکان مقایسه هم‌زمان بیش از ۴ محصول نیست');
+                } else {
+                  toast.success(selected ? 'به فهرست مقایسه اضافه شد' : 'از فهرست مقایسه حذف شد');
+                }
+              }}
+            >
+              <GitCompareArrows className={cn('size-5', compare.has(product.id) && 'text-secondary')} aria-hidden="true" />
+            </Button>
             <ShareButton
               payload={{ title: product.name, text: product.shortDescription ?? product.name }}
               size="md"
               className="size-11 rounded-xl"
             />
           </div>
+
+          {companionProduct && (
+            <div className="mt-6 rounded-2xl border border-border bg-card p-4">
+              <p className="mb-3 flex items-center gap-1.5 text-xs font-black text-secondary">
+                <Sparkles className="size-3.5" aria-hidden="true" />
+                همراه این کالا بخرید (پیشنهاد مکمل موجود)
+              </p>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <div className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border/60 bg-white">
+                    <Image
+                      src={product.images[0] ?? '/images/placeholder-product.webp'}
+                      alt=""
+                      fill
+                      sizes="56px"
+                      onError={handleImageError}
+                      className="object-contain p-1"
+                    />
+                  </div>
+                  <Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <Link
+                    href={`/product/${encodeURIComponent(companionProduct.slug ?? companionProduct.id)}`}
+                    className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border/60 bg-white"
+                    aria-label={companionProduct.name}
+                  >
+                    <Image
+                      src={companionProduct.images[0] ?? '/images/placeholder-product.webp'}
+                      alt=""
+                      fill
+                      sizes="56px"
+                      onError={handleImageError}
+                      className="object-contain p-1"
+                    />
+                  </Link>
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`/product/${encodeURIComponent(companionProduct.slug ?? companionProduct.id)}`}
+                      className="line-clamp-1 text-xs font-bold text-foreground hover:text-secondary"
+                    >
+                      {companionProduct.name}
+                    </Link>
+                    <p className="mt-0.5 text-xs font-black text-secondary tabular-nums">
+                      جمع دو کالا: {formatToman(unitPrice + effectivePrice(companionProduct))}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0 gap-1.5 border-secondary/50 hover:bg-secondary/10"
+                  onClick={() => {
+                    const warrantyDelta = warranty?.priceDelta ?? 0;
+                    const selectedProduct = {
+                      ...product,
+                      price: product.price + warrantyDelta,
+                      discountPrice: product.discountPrice ? product.discountPrice + warrantyDelta : undefined,
+                    };
+                    addItem(selectedProduct, 1, { colorName: color?.name, warrantyId: warranty?.id, warrantyTitle: warranty?.title });
+                    addItem(companionProduct, 1);
+                    toast.success('هر دو کالا به سبد خرید اضافه شدند');
+                    openCart();
+                  }}
+                >
+                  <ShoppingBag className="size-3.5" aria-hidden="true" />
+                  افزودن هر دو
+                </Button>
+              </div>
+            </div>
+          )}
         </section>
       </div>
 
@@ -360,7 +570,24 @@ export function ProductDetailsClient({
           className="min-w-0 flex-1 flex-col items-start gap-y-0 whitespace-nowrap [&_span]:text-sm [&_del]:text-[11px]"
         />
         <Button size="icon" variant="outline" className="shrink-0" aria-label="افزودن به علاقه‌مندی‌ها" aria-pressed={wishlist.has(product.id)} onClick={() => wishlist.toggle(product.id)}><Heart className={cn('size-5', wishlist.has(product.id) && 'fill-accent text-accent')} aria-hidden="true" /></Button>
-        <Button className="min-h-11 shrink-0 px-4 text-sm" disabled={product.stock === 0} onClick={add}><ShoppingBag className="size-4" aria-hidden="true" />{product.stock === 0 ? 'ناموجود' : 'افزودن به سبد'}</Button>
+        {product.stock > 0 ? (
+          <Button className="min-h-11 shrink-0 px-4 text-sm" onClick={add}>
+            <ShoppingBag className="size-4" aria-hidden="true" />
+            افزودن به سبد
+          </Button>
+        ) : (
+          <Button
+            variant="secondary"
+            className="min-h-11 shrink-0 px-4 text-sm"
+            onClick={() => {
+              document.getElementById('stock-alert-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              window.setTimeout(() => alertInputRef.current?.focus(), 350);
+            }}
+          >
+            <BellRing className="size-4" aria-hidden="true" />
+            موجود شد خبرم کن
+          </Button>
+        )}
       </div>
     </div>
   );

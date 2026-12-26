@@ -57,14 +57,14 @@ export function ProductGrid({ products, layout = 'grid', className, priorityCoun
         <Dialog open onOpenChange={(open) => { if (!open) setQuickView(null); }}>
           <DialogContent className="max-w-3xl p-4 sm:p-6">
             <div className="grid gap-6 md:grid-cols-[260px_1fr] md:items-start">
-              <div className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-[#e3e6e2]">
+              <div className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-white">
                 <Image
                   src={quickView.images[0] ?? '/images/placeholder-product.webp'}
                   alt={quickView.name}
                   fill
                   sizes="(max-width: 768px) 100vw, 260px"
                   onError={handleImageError}
-                  className="object-cover"
+                  className="object-contain p-3"
                 />
               </div>
 

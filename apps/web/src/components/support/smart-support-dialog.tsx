@@ -98,7 +98,7 @@ export function SmartSupportDialog({ open, onOpenChange }: SmartSupportDialogPro
             ))}
           </div>
           <div className="border-t border-border p-3">
-            <div className="hide-scrollbar mb-2 flex gap-2 overflow-x-auto overflow-y-hidden py-0.5 touch-pan-x overscroll-x-contain" aria-label="پرسش‌های پیشنهادی">
+            <div className="hide-scrollbar mb-2 flex gap-2 overflow-x-auto overflow-y-hidden py-1.5 touch-pan-x overscroll-x-contain" aria-label="پرسش‌های پیشنهادی">
               {QUICK_PROMPTS.map((prompt) => <button key={prompt} type="button" onClick={() => send(prompt)} className="min-h-11 shrink-0 cursor-pointer rounded-full border border-border px-3 text-xs hover:border-secondary">{prompt}</button>)}
             </div>
             <form onSubmit={(event) => { event.preventDefault(); send(input); }} className="flex items-end gap-2">

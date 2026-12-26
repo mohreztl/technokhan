@@ -37,7 +37,7 @@ export function ProfileTabs({ tab, onSelect }: ProfileTabsProps) {
       <div
         role="tablist"
         aria-label="بخش‌های پروفایل"
-        className="hide-scrollbar -mx-4 mb-6 flex snap-x gap-2 overflow-x-auto overflow-y-hidden px-4 py-1 touch-pan-x overscroll-x-contain lg:hidden"
+        className="hide-scrollbar -mx-4 mb-6 flex snap-x gap-2 overflow-x-auto overflow-y-hidden px-4 py-1.5 touch-pan-x overscroll-x-contain lg:hidden"
       >
         {PROFILE_TABS.map(({ key, label, icon: Icon }) => {
           const active = key === tab;

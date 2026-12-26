@@ -36,11 +36,18 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [menuRendered, setMenuRendered] = React.useState(false);
   const [megaLoaded, setMegaLoaded] = React.useState(false);
+  const [megaOpen, setMegaOpen] = React.useState(false);
   const openCart = useCartStore((state) => state.openCart);
   const totalItems = useCartCount();
   const wishlistCount = useWishlistStore((state) => state.ids.length);
   const compareCount = useCompareStore((state) => state.ids.length);
   const setSearchOpen = useUIStore((state) => state.setSearchOpen);
+
+  // Close the desktop mega-menu whenever the route changes so it never stays stuck open.
+  React.useEffect(() => {
+    setMegaOpen(false);
+  }, [pathname]);
+
   if (pathname.startsWith('/admin')) return null;
 
   const megaFeatured = MEGA_FEATURED_SLUGS.map((slug) =>
@@ -67,9 +74,21 @@ export function Navbar() {
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="ناوبری اصلی">
           <div
-            className="group relative"
-            onPointerEnter={() => setMegaLoaded(true)}
-            onFocus={() => setMegaLoaded(true)}
+            className="relative"
+            onPointerEnter={() => {
+              setMegaLoaded(true);
+              setMegaOpen(true);
+            }}
+            onPointerLeave={() => setMegaOpen(false)}
+            onFocus={() => {
+              setMegaLoaded(true);
+              setMegaOpen(true);
+            }}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setMegaOpen(false);
+              }
+            }}
           >
             <Link
               href="/shop"
@@ -78,7 +97,13 @@ export function Navbar() {
             >
               فروشگاه
             </Link>
-            <div className="invisible absolute inset-x-auto start-0 top-full w-[min(86vw,64rem)] translate-y-2 rounded-2xl border border-border bg-popover p-5 opacity-0 shadow-panel transition-[opacity,transform,visibility] group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+            <div
+              className={cn(
+                'absolute inset-x-auto start-0 top-full w-[min(86vw,64rem)] rounded-2xl border border-border bg-popover p-5 shadow-panel transition-[opacity,transform,visibility]',
+                megaOpen ? 'visible translate-y-0 opacity-100' : 'invisible translate-y-2 opacity-0 pointer-events-none'
+              )}
+              onClick={() => setMegaOpen(false)}
+            >
               <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
                 <div>
                   <p className="mb-3 text-xs font-bold text-muted-foreground">دسته‌های پربازدید</p>
@@ -184,20 +209,20 @@ export function Navbar() {
           type="button"
           aria-label="جستجو (Ctrl+K)"
           onClick={() => setSearchOpen(true)}
-          className="ms-auto hidden h-10 max-w-xs flex-1 items-center gap-2 rounded-xl border border-border/80 bg-muted/50 px-3 text-xs text-muted-foreground transition-colors hover:border-secondary/60 hover:bg-muted xl:flex"
+          className="ms-auto hidden h-10 max-w-xs flex-1 items-center gap-2 rounded-xl border border-border/80 bg-muted/50 px-3 text-xs text-muted-foreground transition-colors hover:border-secondary/60 hover:bg-muted lg:flex"
         >
           <Search className="size-4 shrink-0" aria-hidden="true" />
           <span className="truncate">جستجوی شارژر، کابل، ایرپاد...</span>
-          <kbd className="ms-auto rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground" dir="ltr">
+          <kbd className="ms-auto hidden rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground xl:inline" dir="ltr">
             Ctrl+K
           </kbd>
         </button>
 
-        <div className="ms-auto flex items-center gap-[4px] xl:ms-0">
+        <div className="ms-auto flex items-center gap-[4px] lg:ms-0">
           <Button
             size="icon"
             variant="ghost"
-            className="xl:hidden"
+            className="lg:hidden"
             aria-label="جستجو (Ctrl+K)"
             onClick={() => setSearchOpen(true)}
           >
@@ -224,6 +249,7 @@ export function Navbar() {
             size="icon"
             variant="ghost"
             className="relative"
+            data-cart-target="desktop"
             aria-label={`سبد خرید، ${toPersianDigits(totalItems)} کالا`}
             onClick={openCart}
           >

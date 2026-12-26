@@ -13,6 +13,7 @@ import {
   Minus,
   Plus,
   ShoppingBag,
+  Sparkles,
   Tag,
   Trash2,
   Truck,
@@ -111,11 +112,11 @@ function CartLine({
     >
       <Link
         href={href}
-        className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-muted"
+        className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-border/50 bg-white"
         aria-label={product.name}
       >
         {product.images[0] && (
-          <Image src={product.images[0]} alt="" fill sizes="96px" onError={handleImageError} className="object-cover" />
+          <Image src={product.images[0]} alt="" fill sizes="96px" onError={handleImageError} className="object-contain p-1.5" />
         )}
         {percent > 0 && (
           <span className="absolute inset-s-1 top-1 rounded-md bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-destructive-foreground">
@@ -272,15 +273,18 @@ function TotalsCard({ totals }: { totals: ReturnType<typeof useCart>['totals'] }
     <div className="glass-effect-strong rounded-2xl p-5">
       <div className="mb-4">
         <div className="mb-2 flex items-center justify-between gap-2 text-xs">
-          <span className="flex items-center gap-1 font-medium">
+          <span className={cn('flex items-center gap-1 font-medium', remaining === 0 && 'text-success')}>
             <Truck className="h-4 w-4 text-secondary" aria-hidden="true" />
-            {remaining > 0 ? `${formatToman(remaining)} تا ارسال رایگان` : 'ارسال رایگان فعال شد'}
+            {remaining > 0 ? `${formatToman(remaining)} تا ارسال رایگان` : 'ارسال رایگان فعال شد!'}
           </span>
           <span className="text-muted-foreground">{toPersianDigits(String(progress))}٪</span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="پیشرفت تا ارسال رایگان">
           <motion.div
-            className="h-full rounded-full bg-linear-to-l from-secondary to-secondary/70"
+            className={cn(
+              'h-full rounded-full',
+              remaining === 0 ? 'bg-success' : 'bg-linear-to-l from-secondary to-secondary/70'
+            )}
             initial={false}
             animate={{ width: `${progress}%` }}
             transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 120, damping: 20 }}
@@ -401,11 +405,20 @@ export function CartPageClient() {
   const hydrated = useHydrated(useCartStore);
   const { items, totals, updateQuantity, removeItem, addItem } = useCart();
   const ensureAuth = useRequireAuth();
-  const liveRecommendations = useProducts({ inStock: true, limit: 4, sortBy: 'popular' });
+  const liveRecommendations = useProducts({ inStock: true, limit: 8, sortBy: 'popular' });
   const featured = useMemo(
-    () => (liveRecommendations.products.length > 0 ? liveRecommendations.products : getFeaturedProducts(4)),
+    () => (liveRecommendations.products.length > 0 ? liveRecommendations.products.slice(0, 4) : getFeaturedProducts(4)),
     [liveRecommendations.products]
   );
+  const remainingForFreeShipping = Math.max(0, SHIPPING.freeThreshold - totals.subtotal);
+  const gapFillers = useMemo(() => {
+    if (remainingForFreeShipping <= 0) return [];
+    const inCart = new Set(items.map((i) => i.product.id));
+    return liveRecommendations.products
+      .filter((p) => p.stock > 0 && effectivePrice(p) > 0 && !inCart.has(p.id))
+      .sort((a, b) => Math.abs(effectivePrice(a) - remainingForFreeShipping) - Math.abs(effectivePrice(b) - remainingForFreeShipping))
+      .slice(0, 3);
+  }, [items, liveRecommendations.products, remainingForFreeShipping]);
 
   const handleRemove = (item: CartItem) => {
     removeItem(item.product.id, item.selection);
@@ -459,6 +472,60 @@ export function CartPageClient() {
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Link>
           </Button>
+
+          {gapFillers.length > 0 && (
+            <section
+              aria-labelledby="cart-gap-filler-title"
+              className="mt-6 rounded-2xl border border-secondary/30 bg-secondary/[0.05] p-4 sm:p-5"
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 id="cart-gap-filler-title" className="flex items-center gap-2 text-sm font-black text-foreground">
+                  <Sparkles className="size-4 text-secondary" aria-hidden="true" />
+                  فقط {formatToman(remainingForFreeShipping)} تا ارسال رایگان!
+                </h2>
+                <span className="text-xs text-muted-foreground">افزودن سریع کالاهای پرکاربرد</span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {gapFillers.map((product) => (
+                  <div
+                    key={product.id}
+                    className="flex items-center gap-3 rounded-xl border border-border/70 bg-card p-2.5 sm:flex-col sm:items-stretch"
+                  >
+                    <div className="relative size-14 shrink-0 overflow-hidden rounded-lg border border-border/50 bg-white sm:h-28 sm:w-full">
+                      {product.images[0] && (
+                        <Image
+                          src={product.images[0]}
+                          alt={product.name}
+                          fill
+                          sizes="160px"
+                          onError={handleImageError}
+                          className="object-contain p-1.5"
+                        />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 text-xs font-bold leading-5 text-foreground">{product.name}</p>
+                      <p className="mt-1 text-xs font-black text-secondary tabular-nums">
+                        {formatToman(effectivePrice(product))}
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="shrink-0 gap-1 sm:w-full"
+                      onClick={() => {
+                        addItem(product, 1);
+                        toast.success('به سبد خرید اضافه شد', { description: product.name });
+                      }}
+                    >
+                      <Plus className="size-3.5" aria-hidden="true" />
+                      افزودن
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </section>
 
         <aside className="mt-6 space-y-4 lg:sticky lg:top-24 lg:mt-0">

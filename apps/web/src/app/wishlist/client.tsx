@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Heart, ShoppingBag, ShoppingCart, Trash2 } from 'lucide-react';
+import { Check, Heart, RefreshCw, ShoppingBag, ShoppingCart, Trash2 } from 'lucide-react';
 import { findProduct, toPersianDigits, type Product } from '@technokhan/shared';
 import { useProduct } from '@/lib/hooks/use-products';
 import { useCart } from '@/lib/store/cart-store';
@@ -14,20 +14,37 @@ import { showToast } from '@/components/ui/toaster';
 import { ProductCard } from '@/components/storefront/product-card';
 import { ProductCardSkeleton, ProductGridSkeleton } from '@/components/molecules/loading-skeletons';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 /** Card for an id that is not part of the bundled catalogue (fetched from the API). */
 function RemoteWishlistCard({ id, onResolved }: { id: string; onResolved: (product: Product) => void }) {
-  const { data, isError } = useProduct(id);
+  const { data, isError, refetch } = useProduct(id);
   const wishlist = useWishlist();
 
   React.useEffect(() => {
     if (data) onResolved(data);
   }, [data, onResolved]);
 
-  React.useEffect(() => {
-    // Product no longer exists: drop it from the list quietly.
-    if (isError) wishlist.remove(id);
-  }, [isError, id, wishlist]);
+  // Never auto-delete saved items on transient API/network errors — offer retry or manual remove.
+  if (isError) {
+    return (
+      <div className="flex h-full min-h-72 flex-col items-center justify-center rounded-3xl border border-dashed border-border bg-card p-5 text-center">
+        <p className="text-sm font-bold text-foreground">بارگذاری کالا ناموفق بود</p>
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          ممکن است اینترنت ناپایدار باشد یا این کالا دیگر در فروشگاه موجود نباشد.
+        </p>
+        <div className="mt-4 flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => void refetch()}>
+            <RefreshCw className="size-3.5" aria-hidden="true" />
+            تلاش مجدد
+          </Button>
+          <Button size="sm" variant="ghost" className="text-destructive" onClick={() => wishlist.remove(id)}>
+            حذف
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (!data) return <ProductCardSkeleton />;
   return <ProductCard product={data} className="h-full" />;
@@ -38,12 +55,16 @@ export function WishlistPageClient() {
   const wishlist = useWishlist();
   const { addItem } = useCart();
   const [remote, setRemote] = React.useState<Record<string, Product>>({});
+  const [inStockOnly, setInStockOnly] = React.useState(false);
 
   const onResolved = React.useCallback((product: Product) => {
     setRemote((current) => (current[product.id] ? current : { ...current, [product.id]: product }));
   }, []);
 
   const entries = wishlist.ids.map((id) => ({ id, product: findProduct(id) ?? remote[id] }));
+  const visibleEntries = inStockOnly
+    ? entries.filter((entry) => !entry.product || entry.product.stock > 0)
+    : entries;
   const resolved = entries.map((e) => e.product).filter((p): p is Product => Boolean(p));
   const purchasable = resolved.filter((p) => p.stock > 0);
 
@@ -84,7 +105,21 @@ export function WishlistPageClient() {
           </h1>
         </div>
         {wishlist.count > 0 && (
-          <div className="flex w-full gap-2 sm:w-auto">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <button
+              type="button"
+              aria-pressed={inStockOnly}
+              onClick={() => setInStockOnly((v) => !v)}
+              className={cn(
+                'inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors',
+                inStockOnly
+                  ? 'border-secondary bg-secondary/15 text-foreground'
+                  : 'border-border bg-card text-muted-foreground hover:border-secondary/60'
+              )}
+            >
+              <Check className={cn('size-3.5', inStockOnly ? 'text-secondary opacity-100' : 'opacity-40')} aria-hidden="true" />
+              فقط موجود ({toPersianDigits(purchasable.length)})
+            </button>
             <Button type="button" variant="primary" onClick={addAll} disabled={purchasable.length === 0} className="min-h-11 flex-1 gap-2 sm:flex-none">
               <ShoppingCart className="h-4 w-4" aria-hidden="true" />
               افزودن همه به سبد
@@ -119,9 +154,16 @@ export function WishlistPageClient() {
             </Link>
           </Button>
         </motion.div>
+      ) : visibleEntries.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-border p-10 text-center">
+          <p className="font-bold">کالای موجودی در فهرست علاقه‌مندی‌ها نیست</p>
+          <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => setInStockOnly(false)}>
+            نمایش همه ذخیره‌شده‌ها
+          </Button>
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
-          {entries.map(({ id, product }) =>
+          {visibleEntries.map(({ id, product }) =>
             product ? (
               <ProductCard key={id} product={product} className="h-full" />
             ) : (

@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, type Variants } from 'framer-motion';
-import { ArrowLeft, ArrowRight, LogIn, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, LogIn, ShoppingBag } from 'lucide-react';
 import type { Address, PaymentMethod } from '@technokhan/shared';
-import { ROUTES, createOrderSchema, effectivePrice } from '@technokhan/shared';
+import { ROUTES, createOrderSchema, effectivePrice, formatToman, toPersianDigits } from '@technokhan/shared';
 import { RollingNumber } from '@/components/creative';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
@@ -126,6 +126,7 @@ export function CheckoutFlow() {
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
   const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const trackedBeginCheckout = useRef(false);
@@ -306,8 +307,37 @@ export function CheckoutFlow() {
         maxReached={maxReached}
         onSelect={handleStepSelect}
         layoutId="checkout-stepper-ring"
-        className="mx-auto mb-8 max-w-md lg:mx-0"
+        className="mx-auto mb-6 max-w-md lg:mx-0 lg:mb-8"
       />
+
+      {/* Mobile collapsible order summary visible during Address & Payment steps */}
+      {step < 2 && (
+        <div className="mb-6 lg:hidden">
+          <button
+            type="button"
+            aria-expanded={mobileSummaryOpen}
+            onClick={() => setMobileSummaryOpen((v) => !v)}
+            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 text-sm"
+          >
+            <span className="flex items-center gap-2 font-bold">
+              <ShoppingBag className="size-4 text-secondary" aria-hidden="true" />
+              خلاصه سفارش ({toPersianDigits(String(totals.count))} کالا)
+            </span>
+            <span className="flex items-center gap-1.5 font-black text-secondary tabular-nums">
+              {formatToman(totals.total)}
+              <ChevronDown
+                className={`size-4 text-muted-foreground transition-transform ${mobileSummaryOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </span>
+          </button>
+          {mobileSummaryOpen && (
+            <div className="mt-2">
+              <CheckoutSummary items={items} totals={totals} />
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-8">
         <section className="min-w-0">

@@ -168,6 +168,7 @@ export function MobileTabBar() {
                 active={active === 'cart'}
                 badge={totalItems}
                 accentPulse={totalItems > 0}
+                cartTarget="mobile"
                 spring={spring}
                 reduced={reduced}
               />
@@ -196,6 +197,7 @@ interface TabLinkProps {
   badge?: number;
   accentPulse?: boolean;
   dot?: boolean;
+  cartTarget?: 'mobile';
   reduced: boolean;
   spring: { duration: number } | { type: 'spring'; stiffness: number; damping: number; mass: number };
 }
@@ -208,12 +210,14 @@ function TabLink({
   badge = 0,
   accentPulse = false,
   dot = false,
+  cartTarget,
   reduced,
   spring,
 }: TabLinkProps) {
   return (
     <Link
       href={href}
+      data-cart-target={cartTarget}
       aria-current={active ? 'page' : undefined}
       className={cn(
         'relative flex h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-[20px] px-1 transition-colors duration-150 active:scale-[0.93]',
