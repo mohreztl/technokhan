@@ -319,16 +319,19 @@ function stripAriyaFrame(data, w, h, bg) {
   const innerX0 = clearLeft + 2;
   const innerX1 = clearRight - 2;
 
-  // Scan down from top to locate the deepest row inside y < 22% that still has gold/badge pixels,
+  // Scan down from top to locate the deepest row inside y < 22% that still has gold/badge/pill pixels,
   // then advance to the first clean separator row right below it.
   let hasTopBadgeRow = -1;
   for (let y = 0; y <= Math.round(h * 0.21); y++) {
     let goldOrBadge = 0;
     for (let x = innerX0; x < innerX1; x++) {
       const i = (y * w + x) * 3;
-      if (isGoldFrame(data[i], data[i + 1], data[i + 2])) goldOrBadge++;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const inTopPillBand = y < Math.round(h * 0.085) && x >= Math.round(w * 0.25) && x <= Math.round(w * 0.75);
+      const isPillEdge = inTopPillBand && r < 145 && g < 145 && b < 145;
+      if (isGoldFrame(r, g, b) || isPillEdge) goldOrBadge++;
     }
-    if (goldOrBadge > 8) hasTopBadgeRow = y;
+    if (goldOrBadge > 2) hasTopBadgeRow = y;
     // Stop tracking top badge once we hit a clean separator band of >= 4 consecutive rows past y > 9%
     if (y > Math.round(h * 0.09) && hasTopBadgeRow >= 0 && y > hasTopBadgeRow + 4) {
       let allClean = true;
@@ -339,14 +342,17 @@ function stripAriyaFrame(data, w, h, bg) {
     }
   }
 
-  let clearTop = Math.round(h * 0.075);
+  let clearTop = Math.round(h * 0.082);
   if (hasTopBadgeRow >= 0) {
     // Find first clean row at or after hasTopBadgeRow (within y <= 23%)
     let sep = -1;
     for (let y = hasTopBadgeRow; y <= Math.round(h * 0.23); y++) {
       if (isCleanRow(y, innerX0, innerX1)) { sep = y; break; }
     }
-    clearTop = sep > 0 ? sep : Math.min(Math.round(h * 0.19), hasTopBadgeRow + 3);
+    clearTop = Math.max(
+      Math.round(h * 0.082),
+      sep > 0 ? sep + 2 : Math.min(Math.round(h * 0.19), hasTopBadgeRow + 6)
+    );
   }
 
   // 3. Find clean horizontal separator row above bottom Ariya badge/text (search y = 78%..100%)
