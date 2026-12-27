@@ -30,6 +30,10 @@ import { settingsRoutes } from './routes/settings';
 import { seoRoutes } from './routes/seo';
 import { startSeoScheduler, stopSeoScheduler } from './services/seo/scheduler';
 import { startOrderExpiryScheduler, stopOrderExpiryScheduler } from './services/order-expiry';
+import {
+  startSepidarScheduler,
+  stopSepidarScheduler,
+} from './services/accounting/sepidar-scheduler';
 import { flushRedirectHitCounts, stopRedirectHitFlusher } from './services/seo/redirect-guard';
 
 if (!config.jwtSecret) {
@@ -310,6 +314,7 @@ async function start() {
     );
     startSeoScheduler();
     startOrderExpiryScheduler();
+    startSepidarScheduler();
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);
@@ -321,6 +326,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     fastify.log.info(`Received ${signal}, shutting down`);
     stopSeoScheduler();
     stopOrderExpiryScheduler();
+    stopSepidarScheduler();
     stopRedirectHitFlusher();
     await flushRedirectHitCounts().catch(() => undefined);
     await fastify.close();

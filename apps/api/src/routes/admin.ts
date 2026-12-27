@@ -36,6 +36,8 @@ import { invalidateAuthUserCache } from '../plugins/auth';
 import { IMAGE_MIME_TYPES, saveImage } from '../lib/uploads';
 import { sendStatusUpdate } from '../services/sms.service';
 import { notifyRestockedProducts } from '../services/stock-alerts';
+import { getSepidarScheduleInfo } from '../services/accounting/sepidar-scheduler';
+import { runSepidarSync } from '../services/accounting/sepidar-sync';
 import { config, hasPaymentCredentials, hasSepidarCredentials, hasSmsCredentials } from '../config';
 import { recordSlugChangeRedirect } from '../services/seo/redirect-guard';
 import { revalidateStorefront, submitUrlsToIndexNow } from '../services/seo/indexing';
@@ -812,6 +814,53 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.put('/settings', async (request, reply) => {
     const input = parse(siteSettingsSchema, request.body);
     return apiResponse.success(reply, await saveSettings(input));
+  });
+
+  // ------------------------------------------------------------------
+  // Sepidar Accounting Sync (daily cron status & manual trigger)
+  // ------------------------------------------------------------------
+  fastify.get('/accounting/status', async (_request, reply) => {
+    const [runs, draftsNeedingImages] = await Promise.all([
+      prisma.seoAutomationRun.findMany({
+        where: { jobType: 'sepidar_sync' },
+        orderBy: { startedAt: 'desc' },
+        take: 15,
+      }),
+      prisma.product.count({
+        where: {
+          isActive: false,
+          stock: { gt: 0 },
+          images: { equals: [] },
+        },
+      }),
+    ]);
+    return apiResponse.success(reply, {
+      schedule: getSepidarScheduleInfo(),
+      draftsNeedingImages,
+      lastSuccessAt: runs.find((r) => r.status === 'completed')?.completedAt ?? null,
+      runs,
+    });
+  });
+
+  fastify.post('/accounting/sync', async (request, reply) => {
+    const body = parse(
+      z
+        .object({
+          dryRun: z.boolean().optional(),
+          force: z.boolean().optional(),
+        })
+        .default({}),
+      request.body ?? {}
+    );
+    const summary = await runSepidarSync({
+      trigger: 'manual',
+      dryRun: body.dryRun,
+      force: body.force,
+    });
+    if (summary === null) {
+      throw conflict('همگام‌سازی سپیدار در حال حاضر در حال اجرا است');
+    }
+    return apiResponse.success(reply, summary);
   });
 
   // ------------------------------------------------------------------

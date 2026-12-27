@@ -88,6 +88,15 @@ export const config = {
     /** Prices below this Toman threshold (e.g. 0 or 0.1 Toman / 1 Rial placeholders) are treated as unpriced */
     minValidPrice: float(env.SEPIDAR_MIN_VALID_PRICE, 1_000),
     timeoutMs: int(env.SEPIDAR_TIMEOUT_MS, 15_000),
+    sync: {
+      enabled: env.SEPIDAR_SYNC_ENABLED !== 'false',
+      hour: Math.min(23, Math.max(0, int(env.SEPIDAR_SYNC_HOUR, 3))),
+      minute: Math.min(59, Math.max(0, int(env.SEPIDAR_SYNC_MINUTE, 15))),
+      timezone: env.SEPIDAR_SYNC_TIMEZONE || env.BOOKING_TIMEZONE || 'Asia/Tehran',
+      autoCreateNew: env.SEPIDAR_AUTO_CREATE_NEW !== 'false',
+      autoActivateNew: env.SEPIDAR_AUTO_ACTIVATE_NEW === 'true',
+      staleHours: Math.max(1, int(env.SEPIDAR_SYNC_STALE_HOURS, 24)),
+    },
   },
   /** Basalam marketplace seller account */
   basalam: {
