@@ -1,0 +1,388 @@
+{
+  "auditedAt": "2026-12-28T06:30:32.104Z",
+  "tehranDate": "2026-12-28",
+  "siteUrl": "https://technokhan.com",
+  "score": 96,
+  "previousRunDate": "2026-12-24",
+  "deltas": {
+    "score": -4,
+    "sitemapUrls": 4,
+    "torobProducts": 1,
+    "sitemapTtfbMs": -109
+  },
+  "redirects": [
+    {
+      "name": "www -> apex 301",
+      "status": 301,
+      "location": "https://technokhan.com/shop",
+      "ok": true
+    },
+    {
+      "name": "Legacy WordPress root post -> /blog/<slug>",
+      "status": 308,
+      "location": "/blog/which-is-the-best-power-bank",
+      "ok": true
+    },
+    {
+      "name": "Legacy WooCommerce /product-category/* -> /category/*",
+      "status": 308,
+      "location": "/category/chargers",
+      "ok": true
+    },
+    {
+      "name": "Raw Sepidar Arabic category -> canonical Latin slug",
+      "status": 200,
+      "location": null,
+      "ok": false
+    }
+  ],
+  "robots": {
+    "status": 200,
+    "blocksQueryStrings": false,
+    "hasSitemapDirective": true
+  },
+  "indexNow": {
+    "status": 200,
+    "validKey": true
+  },
+  "geo": {
+    "llmsTxtStatus": 200,
+    "llmsTxtLive": true
+  },
+  "sitemaps": {
+    "sitemapXml": {
+      "status": 200,
+      "urls": 630,
+      "staticPages": 11,
+      "categories": 20,
+      "brands": 39,
+      "products": 527,
+      "posts": 33,
+      "percentEncodedCategories": 0,
+      "ttfbMs": 605
+    },
+    "sitemapIndex": {
+      "status": 200,
+      "sitemaps": 1,
+      "ttfbMs": 621
+    }
+  },
+  "feeds": {
+    "torob": {
+      "status": 200,
+      "totalProducts": 527,
+      "inStock": 39,
+      "outOfStock": 488,
+      "discounted": 0,
+      "uniqueBrands": 39,
+      "minPriceToman": 28750,
+      "medianPriceToman": 862500,
+      "maxPriceToman": 29800000,
+      "topBrands": [
+        {
+          "brand": "Samsung",
+          "count": 59
+        },
+        {
+          "brand": "LDNIO",
+          "count": 59
+        },
+        {
+          "brand": "Hiska",
+          "count": 49
+        },
+        {
+          "brand": "UltraSur",
+          "count": 35
+        },
+        {
+          "brand": "Celebrat",
+          "count": 33
+        },
+        {
+          "brand": "Earldom",
+          "count": 22
+        },
+        {
+          "brand": "Xiaomi",
+          "count": 17
+        },
+        {
+          "brand": "Grand",
+          "count": 16
+        },
+        {
+          "brand": "ProOne",
+          "count": 15
+        },
+        {
+          "brand": "Mcdodo",
+          "count": 15
+        },
+        {
+          "brand": "Buku",
+          "count": 9
+        },
+        {
+          "brand": "Philips",
+          "count": 9
+        }
+      ],
+      "ttfbMs": 736
+    },
+    "emalls": {
+      "status": 200,
+      "totalProducts": 527,
+      "ttfbMs": 687
+    },
+    "googleMerchant": {
+      "status": 200,
+      "itemsCount": 527,
+      "ttfbMs": 684
+    },
+    "blogRss": {
+      "status": 200,
+      "itemsCount": 33,
+      "hasWebSubHub": true,
+      "ttfbMs": 705
+    }
+  },
+  "pages": [
+    {
+      "label": "Homepage",
+      "url": "https://technokhan.com/",
+      "status": 200,
+      "ttfbMs": 547,
+      "hasH1": true,
+      "titleLength": 49,
+      "metaDescriptionLength": 115,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 0,
+      "internalLinks": {
+        "totalAnchors": 194,
+        "uniquePaths": 70,
+        "categoryLinks": 20,
+        "brandLinks": 16,
+        "productLinks": 15,
+        "blogLinks": 4
+      },
+      "jsonLdTypes": [
+        "Store",
+        "ImageObject",
+        "PostalAddress",
+        "GeoCoordinates",
+        "OpeningHoursSpecification",
+        "OnlineStore",
+        "Country",
+        "MerchantReturnPolicy",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction",
+        "EntryPoint"
+      ],
+      "hasShippingDetails": false,
+      "hasShippingRate": false,
+      "hasDeliveryTime": false,
+      "hasReturnPolicy": true,
+      "hasAdditionalProperty": false
+    },
+    {
+      "label": "Sample Category",
+      "url": "https://technokhan.com/category/phone-cables",
+      "status": 200,
+      "ttfbMs": 937,
+      "hasH1": true,
+      "titleLength": 50,
+      "metaDescriptionLength": 119,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com/category/phone-cables",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 3,
+      "internalLinks": {
+        "totalAnchors": 158,
+        "uniquePaths": 68,
+        "categoryLinks": 20,
+        "brandLinks": 15,
+        "productLinks": 12,
+        "blogLinks": 6
+      },
+      "jsonLdTypes": [
+        "OnlineStore",
+        "ImageObject",
+        "PostalAddress",
+        "Country",
+        "MerchantReturnPolicy",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction",
+        "EntryPoint",
+        "CollectionPage",
+        "ItemList",
+        "ListItem",
+        "BreadcrumbList",
+        "FAQPage",
+        "Question",
+        "Answer"
+      ],
+      "hasShippingDetails": false,
+      "hasShippingRate": false,
+      "hasDeliveryTime": false,
+      "hasReturnPolicy": true,
+      "hasAdditionalProperty": false
+    },
+    {
+      "label": "Sample Brand",
+      "url": "https://technokhan.com/brand/samsung",
+      "status": 200,
+      "ttfbMs": 923,
+      "hasH1": true,
+      "titleLength": 41,
+      "metaDescriptionLength": 83,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com/brand/samsung",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 2,
+      "internalLinks": {
+        "totalAnchors": 155,
+        "uniquePaths": 65,
+        "categoryLinks": 20,
+        "brandLinks": 14,
+        "productLinks": 12,
+        "blogLinks": 4
+      },
+      "jsonLdTypes": [
+        "OnlineStore",
+        "ImageObject",
+        "PostalAddress",
+        "Country",
+        "MerchantReturnPolicy",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction",
+        "EntryPoint",
+        "CollectionPage",
+        "Brand",
+        "ItemList",
+        "ListItem",
+        "BreadcrumbList",
+        "FAQPage",
+        "Question",
+        "Answer"
+      ],
+      "hasShippingDetails": false,
+      "hasShippingRate": false,
+      "hasDeliveryTime": false,
+      "hasReturnPolicy": true,
+      "hasAdditionalProperty": false
+    },
+    {
+      "label": "Sample Product",
+      "url": "https://technokhan.com/product/20180012",
+      "status": 200,
+      "ttfbMs": 949,
+      "hasH1": true,
+      "titleLength": 56,
+      "metaDescriptionLength": 119,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com/product/20180012",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 0,
+      "internalLinks": {
+        "totalAnchors": 99,
+        "uniquePaths": 56,
+        "categoryLinks": 20,
+        "brandLinks": 14,
+        "productLinks": 4,
+        "blogLinks": 4
+      },
+      "jsonLdTypes": [
+        "OnlineStore",
+        "ImageObject",
+        "PostalAddress",
+        "Country",
+        "MerchantReturnPolicy",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction",
+        "EntryPoint",
+        "Product",
+        "Brand",
+        "PropertyValue",
+        "Offer",
+        "OfferShippingDetails",
+        "MonetaryAmount",
+        "DefinedRegion",
+        "ShippingDeliveryTime",
+        "QuantitativeValue",
+        "BreadcrumbList",
+        "ListItem"
+      ],
+      "hasShippingDetails": true,
+      "hasShippingRate": true,
+      "hasDeliveryTime": true,
+      "hasReturnPolicy": true,
+      "hasAdditionalProperty": true
+    },
+    {
+      "label": "Sample Blog Post",
+      "url": "https://technokhan.com/blog/buying-guide-gaming",
+      "status": 200,
+      "ttfbMs": 1231,
+      "hasH1": true,
+      "titleLength": 50,
+      "metaDescriptionLength": 120,
+      "hasCanonical": true,
+      "canonical": "https://technokhan.com/blog/buying-guide-gaming",
+      "hasOgImage": true,
+      "hasGa4": true,
+      "hasVazirmatn": true,
+      "visibleFaqCount": 4,
+      "internalLinks": {
+        "totalAnchors": 107,
+        "uniquePaths": 56,
+        "categoryLinks": 20,
+        "brandLinks": 14,
+        "productLinks": 3,
+        "blogLinks": 4
+      },
+      "jsonLdTypes": [
+        "OnlineStore",
+        "ImageObject",
+        "PostalAddress",
+        "Country",
+        "MerchantReturnPolicy",
+        "ContactPoint",
+        "WebSite",
+        "SearchAction",
+        "EntryPoint",
+        "BlogPosting",
+        "Organization",
+        "WebPage",
+        "BreadcrumbList",
+        "ListItem",
+        "FAQPage",
+        "Question",
+        "Answer"
+      ],
+      "hasShippingDetails": false,
+      "hasShippingRate": false,
+      "hasDeliveryTime": false,
+      "hasReturnPolicy": true,
+      "hasAdditionalProperty": false
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    "Redirect check failed: Raw Sepidar Arabic category -> canonical Latin slug (HTTP 200)"
+  ]
+}

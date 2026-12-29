@@ -1,13 +1,13 @@
 {
-  "executedAt": "2026-12-24T06:30:26.656Z",
+  "executedAt": "2026-12-28T06:30:32.725Z",
   "dryRun": false,
   "siteUrl": "https://technokhan.com",
   "keyValid": true,
   "urlBreakdown": {
-    "total": 626,
-    "categories": 19,
-    "brands": 38,
-    "products": 525,
+    "total": 630,
+    "categories": 20,
+    "brands": 39,
+    "products": 527,
     "blogPosts": 33,
     "staticPages": 11
   },
@@ -17,14 +17,14 @@
       "endpoint": "https://api.indexnow.org/indexnow",
       "status": 200,
       "accepted": true,
-      "urlsSubmitted": 626
+      "urlsSubmitted": 630
     },
     {
       "name": "Yandex IndexNow Endpoint",
       "endpoint": "https://yandex.com/indexnow",
       "status": 202,
       "accepted": true,
-      "urlsSubmitted": 626
+      "urlsSubmitted": 630
     }
   ],
   "webSubPings": [
