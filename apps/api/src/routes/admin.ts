@@ -38,6 +38,9 @@ import { sendStatusUpdate } from '../services/sms.service';
 import { notifyRestockedProducts } from '../services/stock-alerts';
 import { getSepidarScheduleInfo } from '../services/accounting/sepidar-scheduler';
 import { runSepidarSync } from '../services/accounting/sepidar-sync';
+import { getBasalamScheduleInfo } from '../services/basalam-scheduler';
+import { runBasalamSync } from '../services/basalam-sync';
+import { BasalamClient } from '../services/basalam.service';
 import { config, hasPaymentCredentials, hasSepidarCredentials, hasSmsCredentials } from '../config';
 import { recordSlugChangeRedirect } from '../services/seo/redirect-guard';
 import { revalidateStorefront, submitUrlsToIndexNow } from '../services/seo/indexing';
@@ -859,6 +862,60 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
     });
     if (summary === null) {
       throw conflict('همگام‌سازی سپیدار در حال حاضر در حال اجرا است');
+    }
+    return apiResponse.success(reply, summary);
+  });
+
+  // ------------------------------------------------------------------
+  // Basalam Marketplace Sync (Sepidar Type 1 pricing + Beauty/Speaker/High-price)
+  // ------------------------------------------------------------------
+  fastify.get('/basalam/status', async (_request, reply) => {
+    const schedule = getBasalamScheduleInfo();
+    const [runs, vendor] = await Promise.all([
+      prisma.seoAutomationRun.findMany({
+        where: { jobType: 'basalam_sync' },
+        orderBy: { startedAt: 'desc' },
+        take: 15,
+      }),
+      schedule.configured
+        ? new BasalamClient().getVendorProfile().catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    return apiResponse.success(reply, {
+      schedule,
+      vendor,
+      lastSuccessAt: runs.find((r) => r.status === 'completed')?.completedAt ?? null,
+      runs,
+    });
+  });
+
+  fastify.post('/basalam/sync', async (request, reply) => {
+    const body = parse(
+      z
+        .object({
+          dryRun: z.boolean().optional(),
+          priceListId: z.number().int().min(1).max(100).optional(),
+          markupPercent: z.number().min(-50).max(200).optional(),
+          source: z.enum(['sepidar_type1', 'auto', 'db']).optional(),
+          createMissing: z.boolean().optional(),
+          scope: z.enum(['beauty_speaker_high', 'all_instock', 'all_priced']).optional(),
+          maxCreate: z.number().int().min(1).max(100).optional(),
+        })
+        .default({}),
+      request.body ?? {}
+    );
+    const summary = await runBasalamSync({
+      trigger: 'manual',
+      dryRun: body.dryRun,
+      priceListId: body.priceListId,
+      markupPercent: body.markupPercent,
+      source: body.source,
+      createMissing: body.createMissing,
+      scope: body.scope,
+      maxCreate: body.maxCreate,
+    });
+    if (summary === null) {
+      throw conflict('همگام‌سازی باسلام در حال حاضر در حال اجرا است');
     }
     return apiResponse.success(reply, summary);
   });

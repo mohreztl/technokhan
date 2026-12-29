@@ -1,13 +1,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { type Coupon } from '../types';
-import { SHIPPING } from '../constants';
+import { SHIPPING, isTehranAddress } from '../constants';
 import {
   applyCoupon,
   computeOrderTotals,
   computeShipping,
   discountPercent,
   effectivePrice,
+  isPostpaidShipping,
 } from './pricing';
 
 const COUPONS: Coupon[] = [
@@ -76,9 +77,16 @@ describe('computeShipping', () => {
     assert.equal(computeShipping(SHIPPING.freeThreshold * 3), 0);
   });
 
-  it('matches the documented constants', () => {
-    assert.equal(computeShipping(2_999_999), 120_000);
-    assert.equal(computeShipping(3_000_000), 0);
+  it('matches the documented constants across all shipping methods', () => {
+    assert.equal(computeShipping(4_999_999, 'pishtaz'), 150_000);
+    assert.equal(computeShipping(5_000_000, 'pishtaz'), 0);
+    assert.equal(computeShipping(4_999_999, 'tehran_express'), 300_000);
+    assert.equal(computeShipping(5_000_000, 'tehran_express'), 0);
+    assert.equal(computeShipping(1_000_000, 'tehran_courier_cod'), 0);
+    assert.equal(isPostpaidShipping('tehran_courier_cod'), true);
+    assert.equal(isPostpaidShipping('pishtaz'), false);
+    assert.equal(isTehranAddress({ province: 'تهران', city: 'تهران' }), true);
+    assert.equal(isTehranAddress({ province: 'اصفهان', city: 'اصفهان' }), false);
   });
 });
 
@@ -213,22 +221,40 @@ describe('computeOrderTotals', () => {
   });
 
   it('decides free shipping on the post-coupon amount', () => {
-    const big = [{ product: { price: 3_100_000 }, quantity: 1 }];
+    const big = [{ product: { price: 5_100_000 }, quantity: 1 }];
     const free = computeOrderTotals(big);
     assert.equal(free.shipping, 0);
-    assert.equal(free.total, 3_100_000);
+    assert.equal(free.total, 5_100_000);
 
     const withCoupon = computeOrderTotals(big, 'FIXEDBIG', COUPONS);
     assert.equal(withCoupon.couponDiscount, 100_000);
-    assert.equal(withCoupon.shipping, 0); // 3,000,000 is still at the threshold
+    assert.equal(withCoupon.shipping, 0); // 5,000,000 is still at the threshold
 
     const dropped = computeOrderTotals(
-      [{ product: { price: 3_050_000 }, quantity: 1 }],
+      [{ product: { price: 5_050_000 }, quantity: 1 }],
       'FIXEDBIG',
       COUPONS
     );
-    assert.equal(dropped.shipping, SHIPPING.cost); // 2,950,000 < threshold
-    assert.equal(dropped.total, 2_950_000 + SHIPPING.cost);
+    assert.equal(dropped.shipping, SHIPPING.cost); // 4,950,000 < threshold
+    assert.equal(dropped.total, 4_950_000 + SHIPPING.cost);
+
+    const tehranExpress = computeOrderTotals(
+      [{ product: { price: 2_000_000 }, quantity: 1 }],
+      undefined,
+      [],
+      'tehran_express'
+    );
+    assert.equal(tehranExpress.shipping, 300_000);
+    assert.equal(tehranExpress.total, 2_300_000);
+
+    const tehranCod = computeOrderTotals(
+      [{ product: { price: 2_000_000 }, quantity: 1 }],
+      undefined,
+      [],
+      'tehran_courier_cod'
+    );
+    assert.equal(tehranCod.shipping, 0);
+    assert.equal(tehranCod.total, 2_000_000);
   });
 
   it('reports invalid coupons without changing the totals', () => {

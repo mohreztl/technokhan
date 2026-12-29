@@ -80,6 +80,8 @@ export const registerSchema = z.object({
 // Addresses / orders
 // ---------------------------------------------------------------------------
 
+export const shippingMethodSchema = z.enum(['pishtaz', 'tehran_express', 'tehran_courier_cod']);
+
 export const shippingAddressSchema = z.object({
   fullName: z.string().trim().min(3, 'نام و نام خانوادگی را کامل وارد کنید').max(80),
   phoneNumber: phoneSchema,
@@ -88,6 +90,7 @@ export const shippingAddressSchema = z.object({
   address: z.string().trim().min(10, 'آدرس باید حداقل ۱۰ حرف باشد').max(300),
   postalCode: postalCodeSchema,
   isDefault: z.boolean().optional(),
+  shippingMethod: shippingMethodSchema.optional(),
 });
 
 export const paymentMethodSchema = z.enum(['zarinpal', 'cod']);
@@ -115,6 +118,7 @@ export const createOrderSchema = z.object({
     .min(1, 'سبد خرید خالی است')
     .max(50, 'حداکثر ۵۰ ردیف کالا در هر سفارش مجاز است'),
   shippingAddress: shippingAddressSchema,
+  shippingMethod: shippingMethodSchema.default('pishtaz'),
   paymentMethod: paymentMethodSchema.default('zarinpal'),
   couponCode: couponCodeSchema.optional(),
   notes: z.string().trim().max(500).optional(),

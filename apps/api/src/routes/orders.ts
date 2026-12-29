@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { FastifyPluginAsync } from 'fastify';
 import { Prisma, OrderStatus } from '@prisma/client';
-import { applyCoupon, computeOrderTotals, effectivePrice } from '@technokhan/shared';
+import { applyCoupon, computeOrderTotals, effectivePrice, isTehranAddress } from '@technokhan/shared';
 import { prisma } from '../lib/prisma';
 import { config as appConfig } from '../config';
 import { findActiveCouponByCode } from '../lib/coupons';
@@ -153,8 +153,16 @@ export const orderRoutes: FastifyPluginAsync = async (fastify) => {
         },
         quantity: item.quantity,
       }));
+      const shippingMethod = input.shippingMethod ?? 'pishtaz';
+      if (
+        (shippingMethod === 'tehran_express' || shippingMethod === 'tehran_courier_cod') &&
+        !isTehranAddress(input.shippingAddress)
+      ) {
+        throw badRequest('این روش ارسال فقط برای شهر و استان تهران فعال است');
+      }
+
       const matchedCoupons = input.couponCode ? await findActiveCouponByCode(input.couponCode) : [];
-      const totals = computeOrderTotals(lines, input.couponCode, matchedCoupons);
+      const totals = computeOrderTotals(lines, input.couponCode, matchedCoupons, shippingMethod);
       if (input.couponCode && !totals.coupon.valid) {
         throw badRequest(totals.coupon.message || 'کد تخفیف نامعتبر است');
       }
@@ -169,7 +177,8 @@ export const orderRoutes: FastifyPluginAsync = async (fastify) => {
         selection: resolved.selection,
       }));
 
-      const { isDefault: _ignored, ...shippingAddress } = input.shippingAddress;
+      const { isDefault: _ignored, ...rawShippingAddress } = input.shippingAddress;
+      const shippingAddress = { ...rawShippingAddress, shippingMethod };
 
       // Retry the ENTIRE transaction cleanly on trackingCode P2002 collision (never catch P2002 inside tx)
       let order: Prisma.OrderGetPayload<{ include: typeof orderInclude }> | null = null;

@@ -34,6 +34,10 @@ import {
   startSepidarScheduler,
   stopSepidarScheduler,
 } from './services/accounting/sepidar-scheduler';
+import {
+  startBasalamScheduler,
+  stopBasalamScheduler,
+} from './services/basalam-scheduler';
 import { flushRedirectHitCounts, stopRedirectHitFlusher } from './services/seo/redirect-guard';
 
 if (!config.jwtSecret) {
@@ -315,6 +319,7 @@ async function start() {
     startSeoScheduler();
     startOrderExpiryScheduler();
     startSepidarScheduler();
+    startBasalamScheduler();
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);
@@ -327,6 +332,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     stopSeoScheduler();
     stopOrderExpiryScheduler();
     stopSepidarScheduler();
+    stopBasalamScheduler();
     stopRedirectHitFlusher();
     await flushRedirectHitCounts().catch(() => undefined);
     await fastify.close();

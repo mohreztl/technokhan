@@ -98,11 +98,23 @@ export const config = {
       staleHours: Math.max(1, int(env.SEPIDAR_SYNC_STALE_HOURS, 24)),
     },
   },
-  /** Basalam marketplace seller account */
+  /** Basalam marketplace seller account & Sepidar SaleType 1 sync */
   basalam: {
     token: env.BASALAM_TOKEN || '',
     vendorId: env.BASALAM_VENDOR_ID || '',
-    timeoutMs: int(env.BASALAM_TIMEOUT_MS, 15_000),
+    apiUrl: (env.BASALAM_API_URL || 'https://openapi.basalam.com').replace(/\/$/, ''),
+    orderApiUrl: (env.BASALAM_ORDER_API_URL || 'https://order-processing.basalam.com').replace(/\/$/, ''),
+    timeoutMs: int(env.BASALAM_TIMEOUT_MS, 20_000),
+    /** Default Sepidar SaleTypeCode for Basalam pricing (1 = قیمت تایپ ۱) */
+    sepidarPriceListId: Math.max(1, int(env.BASALAM_SEPIDAR_PRICE_LIST_ID, 1)),
+    priceMarkupPercent: float(env.BASALAM_PRICE_MARKUP_PERCENT, 0),
+    syncEnabled: env.BASALAM_SYNC_ENABLED !== 'false',
+    syncHour: Math.min(23, Math.max(0, int(env.BASALAM_SYNC_HOUR, 3))),
+    syncMinute: Math.min(59, Math.max(0, int(env.BASALAM_SYNC_MINUTE, 40))),
+    syncTimezone: env.BASALAM_SYNC_TIMEZONE || env.BOOKING_TIMEZONE || 'Asia/Tehran',
+    autoCreateNew: env.BASALAM_AUTO_CREATE_NEW === 'true',
+    minHighPriceToman: Math.max(0, int(env.BASALAM_MIN_HIGH_PRICE_TOMAN, 5_000_000)),
+    fallbackToSitePrice: env.BASALAM_FALLBACK_TO_SITE_PRICE !== 'false',
   },
   /** SEO automation, on-demand ISR revalidation and IndexNow configuration */
   seo: {
@@ -157,4 +169,5 @@ export const hasSmsCredentials = (): boolean =>
 export const hasSepidarCredentials = (): boolean =>
   Boolean(config.sepidar.baseUrl && config.sepidar.username && config.sepidar.password);
 
-export const hasBasalamCredentials = (): boolean => Boolean(config.basalam.token);
+export const hasBasalamCredentials = (): boolean =>
+  Boolean(config.basalam.token && config.basalam.vendorId);

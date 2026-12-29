@@ -1,5 +1,5 @@
 // Shared constants
-import type { SiteSettings } from '../types';
+import type { ShippingMethod, SiteSettings } from '../types';
 
 export const APP_NAME = 'تکنو خان';
 export const APP_NAME_EN = 'TechnoKhan';
@@ -64,13 +64,68 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 };
 
 export const SHIPPING = {
-  /** orders above this subtotal ship free (Toman) */
-  freeThreshold: 3_000_000,
-  /** flat shipping cost below the threshold (Toman) */
-  cost: 120_000,
-  /** shown in the checkout summary */
+  /** orders above this subtotal ship free for Pishtaz & Tehran express fixed courier (Toman) */
+  freeThreshold: 5_000_000,
+  /** nationwide Pishtaz post cost below the threshold (Toman) */
+  cost: 150_000,
+  /** Tehran same-day fixed express courier cost below the threshold (Toman) */
+  tehranExpressCost: 300_000,
+  /** shown in the checkout summary for nationwide Pishtaz */
   estimate: '۲ تا ۴ روز کاری',
+  /** shown for Tehran same-day courier options */
+  tehranEstimate: 'ارسال سریع همان‌روز (تهران)',
 };
+
+export const SHIPPING_METHOD_LABELS: Record<ShippingMethod, string> = {
+  pishtaz: 'پست پیشتاز سراسری',
+  tehran_express: 'ارسال سریع تهران (همان‌روز)',
+  tehran_courier_cod: 'پیک مخصوص تهران (پس‌کرایه)',
+};
+
+export interface ShippingMethodOption {
+  id: ShippingMethod;
+  label: string;
+  description: string;
+  estimate: string;
+  tehranOnly: boolean;
+  postpaid: boolean;
+}
+
+export const SHIPPING_METHODS: readonly ShippingMethodOption[] = [
+  {
+    id: 'pishtaz',
+    label: SHIPPING_METHOD_LABELS.pishtaz,
+    description: 'ارسال به سراسر ایران با کد رهگیری پستی — رایگان برای خرید بالای ۵ میلیون تومان',
+    estimate: SHIPPING.estimate,
+    tehranOnly: false,
+    postpaid: false,
+  },
+  {
+    id: 'tehran_express',
+    label: SHIPPING_METHOD_LABELS.tehran_express,
+    description: 'تحویل فوری همان‌روز با پیک اختصاصی تهران — رایگان برای خرید بالای ۵ میلیون تومان',
+    estimate: SHIPPING.tehranEstimate,
+    tehranOnly: true,
+    postpaid: false,
+  },
+  {
+    id: 'tehran_courier_cod',
+    label: SHIPPING_METHOD_LABELS.tehran_courier_cod,
+    description: 'ارسال با پیک آنلاین تهران — پرداخت کرایه پیک به صورت پس‌کرایه هنگام تحویل',
+    estimate: SHIPPING.tehranEstimate,
+    tehranOnly: true,
+    postpaid: true,
+  },
+] as const;
+
+/** True when a shipping address is in Tehran province or city. */
+export function isTehranAddress(
+  address?: { province?: string | null; city?: string | null } | null
+): boolean {
+  if (!address) return false;
+  const hay = `${address.province ?? ''} ${address.city ?? ''}`.replace(/ي/g, 'ی').trim();
+  return hay.includes('تهران') || /tehran/i.test(hay);
+}
 
 export const CURRENCY_LABEL = 'تومان';
 

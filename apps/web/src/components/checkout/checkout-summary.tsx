@@ -2,8 +2,14 @@
 
 import Image from 'next/image';
 import { RotateCcw, ShieldCheck, Truck } from 'lucide-react';
-import type { OrderTotals } from '@technokhan/shared';
-import { SHIPPING, formatToman, toPersianDigits } from '@technokhan/shared';
+import type { OrderTotals, ShippingMethod } from '@technokhan/shared';
+import {
+  SHIPPING,
+  SHIPPING_METHOD_LABELS,
+  formatToman,
+  isPostpaidShipping,
+  toPersianDigits,
+} from '@technokhan/shared';
 import { RollingNumber } from '@/components/creative';
 import type { CartItem } from '@/lib/store/cart-store';
 import { cn } from '@/lib/utils';
@@ -11,13 +17,16 @@ import { cn } from '@/lib/utils';
 export interface CheckoutSummaryProps {
   items: CartItem[];
   totals: OrderTotals;
+  shippingMethod?: ShippingMethod;
   className?: string;
 }
 
 /** Sticky desktop order summary for the checkout flow. */
-export function CheckoutSummary({ items, totals, className }: CheckoutSummaryProps) {
+export function CheckoutSummary({ items, totals, shippingMethod = 'pishtaz', className }: CheckoutSummaryProps) {
   const visible = items.slice(0, 4);
   const extra = items.length - visible.length;
+  const postpaid = isPostpaidShipping(shippingMethod);
+  const estimate = shippingMethod === 'pishtaz' ? SHIPPING.estimate : SHIPPING.tehranEstimate;
 
   return (
     <div className={cn('glass-effect-strong space-y-4 rounded-2xl p-5', className)}>
@@ -51,9 +60,19 @@ export function CheckoutSummary({ items, totals, className }: CheckoutSummaryPro
           </div>
         )}
         <div className="flex justify-between gap-3">
+          <dt className="text-muted-foreground">روش ارسال</dt>
+          <dd className="text-end text-xs font-medium">{SHIPPING_METHOD_LABELS[shippingMethod]}</dd>
+        </div>
+        <div className="flex justify-between gap-3">
           <dt className="text-muted-foreground">هزینهٔ ارسال</dt>
           <dd className="tabular-nums">
-            {totals.shipping === 0 ? <span className="text-success">رایگان</span> : formatToman(totals.shipping)}
+            {postpaid ? (
+              <span className="font-semibold text-secondary">پس‌کرایه (هنگام تحویل)</span>
+            ) : totals.shipping === 0 ? (
+              <span className="text-success">رایگان</span>
+            ) : (
+              formatToman(totals.shipping)
+            )}
           </dd>
         </div>
         <div className="flex items-baseline justify-between gap-3 border-t border-border/50 pt-3">
@@ -68,7 +87,7 @@ export function CheckoutSummary({ items, totals, className }: CheckoutSummaryPro
       <ul className="space-y-2 rounded-xl border border-border/60 bg-background/60 p-3 text-xs text-muted-foreground">
         <li className="flex items-center gap-2">
           <Truck className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
-          ارسال امن و سریع ({SHIPPING.estimate}) با کد رهگیری
+          ارسال امن و سریع ({estimate})
         </li>
         <li className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />

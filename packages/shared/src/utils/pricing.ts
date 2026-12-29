@@ -1,5 +1,5 @@
 // Pure pricing helpers used by the web UI (configurator, cart, checkout) and the API (validation)
-import type { Coupon, CouponResult, Product } from '../types';
+import type { Coupon, CouponResult, Product, ShippingMethod } from '../types';
 import { SHIPPING } from '../constants';
 
 export function effectivePrice(product: Pick<Product, 'price' | 'discountPrice'>): number {
@@ -13,9 +13,16 @@ export function discountPercent(product: Pick<Product, 'price' | 'discountPrice'
   return Math.round(((product.price - product.discountPrice) / product.price) * 100);
 }
 
-export function computeShipping(subtotal: number): number {
+export function isPostpaidShipping(method?: ShippingMethod | null): boolean {
+  return method === 'tehran_courier_cod';
+}
+
+export function computeShipping(subtotal: number, method: ShippingMethod = 'pishtaz'): number {
   if (subtotal <= 0) return 0;
-  return subtotal >= SHIPPING.freeThreshold ? 0 : SHIPPING.cost;
+  if (method === 'tehran_courier_cod') return 0;
+  if (subtotal >= SHIPPING.freeThreshold) return 0;
+  if (method === 'tehran_express') return SHIPPING.tehranExpressCost;
+  return SHIPPING.cost;
 }
 
 export function applyCoupon(
@@ -89,14 +96,15 @@ export interface OrderTotals {
 export function computeOrderTotals(
   lines: CartLine[],
   couponCode?: string | null,
-  coupons: Coupon[] = []
+  coupons: Coupon[] = [],
+  shippingMethod: ShippingMethod = 'pishtaz'
 ): OrderTotals & { coupon: CouponResult } {
   const count = lines.reduce((s, l) => s + l.quantity, 0);
   const listTotal = lines.reduce((s, l) => s + l.product.price * l.quantity, 0);
   const subtotal = lines.reduce((s, l) => s + effectivePrice(l.product) * l.quantity, 0);
   const coupon = applyCoupon(couponCode, subtotal, coupons);
   const afterCoupon = Math.max(0, subtotal - coupon.discount);
-  const shipping = computeShipping(afterCoupon);
+  const shipping = computeShipping(afterCoupon, shippingMethod);
   return {
     count,
     listTotal,

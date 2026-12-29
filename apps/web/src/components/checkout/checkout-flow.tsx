@@ -5,8 +5,16 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, type Variants } from 'framer-motion';
 import { ArrowLeft, ArrowRight, ChevronDown, LogIn, ShoppingBag } from 'lucide-react';
-import type { Address, PaymentMethod } from '@technokhan/shared';
-import { ROUTES, createOrderSchema, effectivePrice, formatToman, toPersianDigits } from '@technokhan/shared';
+import type { Address, PaymentMethod, ShippingMethod } from '@technokhan/shared';
+import {
+  ROUTES,
+  computeOrderTotals,
+  createOrderSchema,
+  effectivePrice,
+  formatToman,
+  isTehranAddress,
+  toPersianDigits,
+} from '@technokhan/shared';
 import { RollingNumber } from '@/components/creative';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
@@ -111,7 +119,7 @@ export function CheckoutFlow() {
   const { status } = useAuth();
   const ensureAuth = useRequireAuth();
   const cartHydrated = useHydrated(useCartStore);
-  const { items, totals, couponCode, clearCart } = useCart();
+  const { items, couponCode, coupon, clearCart } = useCart();
   const addresses = useAddresses();
   const createOrder = useCreateOrder();
   const requestPayment = useRequestPayment();
@@ -120,8 +128,15 @@ export function CheckoutFlow() {
   const [direction, setDirection] = useState<1 | -1>(1);
   const [maxReached, setMaxReached] = useState<StepIndex>(0);
   const [selectedAddress, setSelectedAddress] = useState<Address | null>(null);
+  const [shippingMethod, setShippingMethod] = useState<ShippingMethod>('pishtaz');
   const [localAddresses, setLocalAddresses] = useState<Address[]>([]);
   const [method, setMethod] = useState<PaymentMethod>('zarinpal');
+
+  const totals = useMemo(
+    () => computeOrderTotals(items, couponCode, coupon ? [coupon] : [], shippingMethod),
+    [items, couponCode, coupon, shippingMethod]
+  );
+  const netSubtotal = Math.max(0, totals.subtotal - totals.couponDiscount);
   const [notes, setNotes] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -164,6 +179,16 @@ export function CheckoutFlow() {
     setSelectedAddress(savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0] ?? null);
   }, [savedAddresses, selectedAddress]);
 
+  /* Fall back to nationwide Pishtaz if user switches away from a Tehran address */
+  useEffect(() => {
+    if (
+      (shippingMethod === 'tehran_express' || shippingMethod === 'tehran_courier_cod') &&
+      !isTehranAddress(selectedAddress)
+    ) {
+      setShippingMethod('pishtaz');
+    }
+  }, [selectedAddress, shippingMethod]);
+
   /* COD is capped */
   useEffect(() => {
     if (method === 'cod' && totals.subtotal > COD_MAX_SUBTOTAL) setMethod('zarinpal');
@@ -199,6 +224,7 @@ export function CheckoutFlow() {
     const parsed = createOrderSchema.safeParse({
       items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity, unitPrice: effectivePrice(i.product), selection: i.selection })),
       shippingAddress: selectedAddress,
+      shippingMethod,
       paymentMethod: method,
       couponCode: couponCode ?? undefined,
       notes: notes.trim() || undefined,
@@ -333,7 +359,7 @@ export function CheckoutFlow() {
           </button>
           {mobileSummaryOpen && (
             <div className="mt-2">
-              <CheckoutSummary items={items} totals={totals} />
+              <CheckoutSummary items={items} totals={totals} shippingMethod={shippingMethod} />
             </div>
           )}
         </div>
@@ -368,6 +394,12 @@ export function CheckoutFlow() {
                   setSelectedAddress(a);
                   setError(null);
                 }}
+                shippingMethod={shippingMethod}
+                onShippingMethodChange={(m) => {
+                  setShippingMethod(m);
+                  setError(null);
+                }}
+                netSubtotal={netSubtotal}
                 error={error}
               />
             )}
@@ -388,6 +420,7 @@ export function CheckoutFlow() {
               <StepReview
                 items={items}
                 address={selectedAddress}
+                shippingMethod={shippingMethod}
                 method={method}
                 totals={totals}
                 accepted={accepted}
@@ -424,7 +457,7 @@ export function CheckoutFlow() {
         </section>
 
         <aside className="hidden lg:sticky lg:top-24 lg:block">
-          <CheckoutSummary items={items} totals={totals} />
+          <CheckoutSummary items={items} totals={totals} shippingMethod={shippingMethod} />
         </aside>
       </div>
 

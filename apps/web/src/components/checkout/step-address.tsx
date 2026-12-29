@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { MapPin, Plus, RefreshCw } from 'lucide-react';
-import type { Address, ShippingAddressInput } from '@technokhan/shared';
+import { Bike, MapPin, Plus, RefreshCw, Truck, Zap } from 'lucide-react';
+import type { Address, ShippingAddressInput, ShippingMethod } from '@technokhan/shared';
+import { SHIPPING_METHODS, computeShipping, formatToman, isTehranAddress } from '@technokhan/shared';
 import { Button } from '@/components/ui/button';
+import { Radio } from '@/components/ui/radio';
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { showToast } from '@/components/ui/toaster';
@@ -20,10 +22,13 @@ export interface StepAddressProps {
   onSelect: (address: Address) => void;
   /** a freshly created address (saved or one-off) — the flow selects it */
   onCreated: (address: Address) => void;
+  shippingMethod: ShippingMethod;
+  onShippingMethodChange: (method: ShippingMethod) => void;
+  netSubtotal: number;
   error?: string | null;
 }
 
-/** Checkout step ۱ — pick a saved address or add a new one. */
+/** Checkout step ۱ — pick a saved address or add a new one, plus delivery method. */
 export function StepAddress({
   addresses,
   loading,
@@ -32,6 +37,9 @@ export function StepAddress({
   selected,
   onSelect,
   onCreated,
+  shippingMethod,
+  onShippingMethodChange,
+  netSubtotal,
   error,
 }: StepAddressProps) {
   const [open, setOpen] = useState(false);
@@ -108,6 +116,41 @@ export function StepAddress({
           </Button>
         </div>
       )}
+
+      <fieldset className="space-y-3 pt-2">
+        <legend className="mb-2 text-sm font-bold text-foreground">روش ارسال</legend>
+        {SHIPPING_METHODS.map((opt) => {
+          const tehranOk = !opt.tehranOnly || isTehranAddress(selected);
+          const cost = computeShipping(netSubtotal, opt.id);
+          const Icon = opt.id === 'tehran_express' ? Zap : opt.id === 'tehran_courier_cod' ? Bike : Truck;
+          const trailing = opt.postpaid ? (
+            <span className="whitespace-nowrap text-xs font-bold text-secondary">پس‌کرایه</span>
+          ) : cost === 0 ? (
+            <span className="whitespace-nowrap text-xs font-bold text-success">رایگان</span>
+          ) : (
+            <span className="whitespace-nowrap text-xs font-bold tabular-nums">{formatToman(cost)}</span>
+          );
+          return (
+            <Radio
+              key={opt.id}
+              variant="card"
+              name="shipping-method"
+              value={opt.id}
+              checked={shippingMethod === opt.id}
+              disabled={!tehranOk}
+              onChange={() => onShippingMethodChange(opt.id)}
+              icon={<Icon className="h-5 w-5" aria-hidden="true" />}
+              label={opt.label}
+              description={
+                tehranOk
+                  ? opt.description
+                  : 'این روش فقط برای آدرس‌های استان و شهر تهران فعال است'
+              }
+              trailing={trailing}
+            />
+          );
+        })}
+      </fieldset>
 
       {error && (
         <p role="alert" className="text-xs font-semibold text-destructive">

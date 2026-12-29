@@ -4,8 +4,17 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
 import { CreditCard, MapPin, Package, Pencil } from 'lucide-react';
-import type { Address, OrderTotals, PaymentMethod } from '@technokhan/shared';
-import { PAYMENT_METHOD_LABELS, ROUTES, SHIPPING, effectivePrice, formatToman, toPersianDigits } from '@technokhan/shared';
+import type { Address, OrderTotals, PaymentMethod, ShippingMethod } from '@technokhan/shared';
+import {
+  PAYMENT_METHOD_LABELS,
+  ROUTES,
+  SHIPPING,
+  SHIPPING_METHOD_LABELS,
+  effectivePrice,
+  formatToman,
+  isPostpaidShipping,
+  toPersianDigits,
+} from '@technokhan/shared';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cartItemKey, type CartItem } from '@/lib/store/cart-store';
@@ -44,6 +53,7 @@ function Section({
 export interface StepReviewProps {
   items: CartItem[];
   address: Address | null;
+  shippingMethod: ShippingMethod;
   method: PaymentMethod;
   totals: OrderTotals;
   accepted: boolean;
@@ -53,7 +63,9 @@ export interface StepReviewProps {
 }
 
 /** Checkout step ۳ — everything in one place plus the terms checkbox. */
-export function StepReview({ items, address, method, totals, accepted, onAcceptedChange, error, onEdit }: StepReviewProps) {
+export function StepReview({ items, address, shippingMethod, method, totals, accepted, onAcceptedChange, error, onEdit }: StepReviewProps) {
+  const postpaid = isPostpaidShipping(shippingMethod);
+  const estimate = shippingMethod === 'pishtaz' ? SHIPPING.estimate : SHIPPING.tehranEstimate;
   return (
     <div className="space-y-4">
       <Section icon={Package} title={`اقلام سفارش (${toPersianDigits(String(totals.count))})`}>
@@ -84,13 +96,16 @@ export function StepReview({ items, address, method, totals, accepted, onAccepte
         </ul>
       </Section>
 
-      <Section icon={MapPin} title="آدرس ارسال" onEdit={() => onEdit(0)}>
+      <Section icon={MapPin} title="آدرس و روش ارسال" onEdit={() => onEdit(0)}>
         {address ? (
           <AddressCard address={address} compact className="border-0 bg-transparent p-0" />
         ) : (
           <p className="text-sm text-destructive">آدرسی انتخاب نشده است.</p>
         )}
-        <p className="mt-2 text-xs text-muted-foreground">زمان تحویل تقریبی: {SHIPPING.estimate}</p>
+        <p className="mt-2 text-xs font-medium text-foreground">
+          روش ارسال: <span className="text-secondary">{SHIPPING_METHOD_LABELS[shippingMethod]}</span>
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">زمان تحویل تقریبی: {estimate}</p>
       </Section>
 
       <Section icon={CreditCard} title="روش پرداخت" onEdit={() => onEdit(1)}>
@@ -119,7 +134,13 @@ export function StepReview({ items, address, method, totals, accepted, onAccepte
           <div className="flex justify-between gap-3">
             <dt className="text-muted-foreground">هزینهٔ ارسال</dt>
             <dd className="tabular-nums">
-              {totals.shipping === 0 ? <span className="text-success">رایگان</span> : formatToman(totals.shipping)}
+              {postpaid ? (
+                <span className="font-semibold text-secondary">پس‌کرایه (هنگام تحویل)</span>
+              ) : totals.shipping === 0 ? (
+                <span className="text-success">رایگان</span>
+              ) : (
+                formatToman(totals.shipping)
+              )}
             </dd>
           </div>
           <div className="flex items-baseline justify-between gap-3 border-t border-border/50 pt-3">

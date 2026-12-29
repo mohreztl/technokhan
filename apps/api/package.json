@@ -14,6 +14,7 @@
     "db:seed": "prisma db seed",
     "prisma:deploy": "prisma migrate deploy",
     "sync:accounting": "tsx src/jobs/accounting-sync.ts",
+    "sync:basalam": "tsx src/jobs/basalam-sync.ts",
     "seo:run": "tsx src/jobs/seo-pipeline.ts",
     "migrate:export-wp": "tsx tools/export-wp.ts",
     "migrate:users": "tsx tools/import-users.ts",

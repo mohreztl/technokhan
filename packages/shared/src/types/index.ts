@@ -160,6 +160,8 @@ export enum PaymentStatus {
 
 export type PaymentMethod = 'zarinpal' | 'cod';
 
+export type ShippingMethod = 'pishtaz' | 'tehran_express' | 'tehran_courier_cod';
+
 export interface Address {
   id?: string;
   fullName: string;
@@ -169,6 +171,8 @@ export interface Address {
   address: string;
   postalCode: string;
   isDefault?: boolean;
+  /** Chosen delivery method persisted alongside the order's shipping snapshot */
+  shippingMethod?: ShippingMethod;
 }
 
 export interface OrderItemSelection {
@@ -213,6 +217,7 @@ export interface Order {
 export interface CreateOrderInput {
   items: { productId: string; quantity: number; unitPrice?: number; selection?: OrderItemSelection }[];
   shippingAddress: Address;
+  shippingMethod?: ShippingMethod;
   paymentMethod: PaymentMethod;
   couponCode?: string;
   notes?: string;

@@ -21,7 +21,14 @@ import {
   RotateCcw,
   Truck,
 } from 'lucide-react';
-import { PAYMENT_METHOD_LABELS, ROUTES, formatToman, toPersianDigits } from '@technokhan/shared';
+import {
+  PAYMENT_METHOD_LABELS,
+  ROUTES,
+  SHIPPING_METHOD_LABELS,
+  formatToman,
+  isPostpaidShipping,
+  toPersianDigits,
+} from '@technokhan/shared';
 import { ConfettiBurst } from '@/components/creative';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
@@ -300,7 +307,15 @@ export function OrderDetail({ id }: OrderDetailProps) {
           )}
           <div className="flex justify-between gap-3">
             <dt className="text-muted-foreground">هزینهٔ ارسال</dt>
-            <dd className="tabular-nums">{data.shippingCost === 0 ? <span className="text-success">رایگان</span> : formatToman(data.shippingCost)}</dd>
+            <dd className="tabular-nums">
+              {isPostpaidShipping(data.shippingAddress?.shippingMethod) ? (
+                <span className="font-semibold text-secondary">پس‌کرایه (هنگام تحویل)</span>
+              ) : data.shippingCost === 0 ? (
+                <span className="text-success">رایگان</span>
+              ) : (
+                formatToman(data.shippingCost)
+              )}
+            </dd>
           </div>
           <div className="flex items-baseline justify-between gap-3 border-t border-border/50 pt-3">
             <dt className="font-bold">مبلغ کل</dt>
@@ -309,8 +324,16 @@ export function OrderDetail({ id }: OrderDetailProps) {
         </dl>
       </Section>
 
-      <Section icon={MapPin} title="آدرس ارسال">
+      <Section icon={MapPin} title="آدرس و روش ارسال">
         <AddressCard address={data.shippingAddress} className="border-0 bg-transparent p-0" />
+        {data.shippingAddress?.shippingMethod && (
+          <p className="mt-2 text-xs font-medium text-muted-foreground">
+            روش ارسال:{' '}
+            <span className="text-foreground">
+              {SHIPPING_METHOD_LABELS[data.shippingAddress.shippingMethod] ?? data.shippingAddress.shippingMethod}
+            </span>
+          </p>
+        )}
       </Section>
 
       <Section icon={CreditCard} title="پرداخت">
