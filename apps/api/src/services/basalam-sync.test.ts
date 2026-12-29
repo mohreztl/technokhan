@@ -26,6 +26,13 @@ describe('Basalam OpenAPI helpers & category mapping', () => {
     assert.equal(resolveBasalamCategoryId('پاوربانک فست‌شارژ سامسونگ ۲۰۰۰۰'), BASALAM_CATEGORY_IDS.POWERBANK);
     assert.equal(resolveBasalamCategoryId('چندراهی برق هوشمند هیسکا CH-5517EU'), BASALAM_CATEGORY_IDS.POWER_STRIP);
     assert.equal(resolveBasalamCategoryId('ایرپاد و هندزفری بلوتوثی ترانیو M22'), BASALAM_CATEGORY_IDS.WIRELESS_EARBUDS);
+    assert.equal(resolveBasalamCategoryId('هدفون و هدست بلوتوثی سلبریت مدل A23'), BASALAM_CATEGORY_IDS.WIRELESS_EARBUDS);
+    assert.equal(resolveBasalamCategoryId('کیبورد گیمینگ حرفه‌ای هیسکا مدل HX KEG 440', 'دسته بازی و تجهیزات گیمینگ'), BASALAM_CATEGORY_IDS.KEYBOARD);
+    assert.equal(resolveBasalamCategoryId('دسته بازی و گیم‌پد هیسکا مدل HR 73', 'دسته بازی و تجهیزات گیمینگ'), BASALAM_CATEGORY_IDS.GAMEPAD);
+    assert.equal(resolveBasalamCategoryId('گلس محافظ صفحه نمایش اوجی'), BASALAM_CATEGORY_IDS.SCREEN_PROTECTOR);
+    assert.equal(resolveBasalamCategoryId('دانگل HDMI هیسکا مدل HR30'), BASALAM_CATEGORY_IDS.HDMI_DONGLE);
+    assert.equal(resolveBasalamCategoryId('وکیوم سیلر هیسکا مدل HR 82'), BASALAM_CATEGORY_IDS.OTHER_HOME_APPLIANCE);
+    assert.equal(resolveBasalamCategoryId('جاکارتی مگنتی موبایل مخصوص آیفون طرح مینیمال مگ‌سیف'), BASALAM_CATEGORY_IDS.OTHER_MOBILE_ACCESSORY);
   });
 
   it('identifies Beauty, Speaker, and High-Price cohorts for Basalam priority listing', () => {

@@ -16,6 +16,11 @@ export const BASALAM_PRODUCT_STATUS = {
   PENDING_APPROVAL: 3568,
 } as const;
 
+export const BASALAM_VENDOR_STATUS = {
+  ACTIVE: 2987,
+  DISABLED: 2988,
+} as const;
+
 export const BASALAM_CATEGORY_IDS = {
   // Beauty & personal care (آرایشی و بهداشتی > لوازم شخصی برقی / آرایش مو)
   HAIR_DRYER: 497,
@@ -23,6 +28,8 @@ export const BASALAM_CATEGORY_IDS = {
   TRIMMER_SHAVER: 500,
   BODY_GROOMING: 499,
   MASSAGER: 430,
+  // Home appliances (خانه و آشپزخانه > لوازم برقی)
+  OTHER_HOME_APPLIANCE: 1122,
   // Speakers & audio (کالای دیجیتال)
   SPEAKER: 885,
   WIRELESS_EARBUDS: 1137,
@@ -31,10 +38,14 @@ export const BASALAM_CATEGORY_IDS = {
   CHARGER: 866,
   MOBILE_CABLE: 869,
   AUX_HDMI_CABLE: 898,
+  HDMI_DONGLE: 891,
   ADAPTER_OTG_HUB: 899,
   POWER_STRIP: 900,
   POWERBANK: 1010,
   PHONE_CASE_COVER: 867,
+  SCREEN_PROTECTOR: 868,
+  PHONE_HOLDER: 872,
+  OTHER_MOBILE_ACCESSORY: 879,
   BATTERY: 923,
   // Computer, gaming, wearables & storage
   KEYBOARD: 881,
@@ -70,6 +81,7 @@ export function resolveBasalamCategoryId(name: string, category?: string | null)
   if (/ماشین\s*اصلاح|ریش\s*تراش|خط\s*زن|موزن/.test(text)) return BASALAM_CATEGORY_IDS.TRIMMER_SHAVER;
   if (/اپیلاتور|اصلاح\s*بدن|بند\s*انداز/.test(text)) return BASALAM_CATEGORY_IDS.BODY_GROOMING;
   if (/ماساژور|بخور\s*صورت/.test(text)) return BASALAM_CATEGORY_IDS.MASSAGER;
+  if (/وکیوم\s*سیلر|پلمپ|رطوبت\s*ساز/.test(text)) return BASALAM_CATEGORY_IDS.OTHER_HOME_APPLIANCE;
 
   // Speakers
   if (/اسپیکر|ساندبار|پارتی\s*باکس|بلندگو|speaker|sound\s*bar/.test(text)) {
@@ -82,24 +94,35 @@ export function resolveBasalamCategoryId(name: string, category?: string | null)
   if (/باتری|باطری|آلکالاین|\baaa\b|\baa\b/.test(text)) return BASALAM_CATEGORY_IDS.BATTERY;
   if (/شارژر|آداپتور|کلگی|فندکی/.test(text)) return BASALAM_CATEGORY_IDS.CHARGER;
 
-  // Cables, OTG, Hubs
+  // Cables, OTG, Hubs & HDMI dongles
+  if (/دانگل\s*hdmi|hdmi\s*dongle/.test(text)) return BASALAM_CATEGORY_IDS.HDMI_DONGLE;
   if (/hdmi|aux|کابل\s*صدا|کابل\s*تصویر/.test(text)) return BASALAM_CATEGORY_IDS.AUX_HDMI_CABLE;
   if (/مبدل|تبدیل|otg|هاب\s*usb|هاب\s*تایپ|دانگل/.test(text)) return BASALAM_CATEGORY_IDS.ADAPTER_OTG_HUB;
   if (/کابل|سیم\s*شارژ/.test(text)) return BASALAM_CATEGORY_IDS.MOBILE_CABLE;
 
-  // Audio
-  if (/ایرپاد|هندزفری\s*بلوتوث|هدفون\s*بلوتوث|هدفون\s*بی.?سیم|دورگردنی|tws|anc|pods/.test(text)) {
+  // Audio (check wireless/Bluetooth keywords broadly before wired fallback)
+  if (
+    /ایرپاد|دورگردنی|tws|anc|pods/.test(text) ||
+    (/(هدفون|هدست|هندزفری)/.test(text) && /بلوتوث|بی.?سیم|wireless/.test(text))
+  ) {
     return BASALAM_CATEGORY_IDS.WIRELESS_EARBUDS;
   }
   if (/هندزفری|هدفون|هدست/.test(text)) return BASALAM_CATEGORY_IDS.WIRED_EARPHONES;
 
-  // Gaming, PC, wearables & storage
-  if (/دسته\s*بازی|گیم\s*پد|gamepad/.test(text)) return BASALAM_CATEGORY_IDS.GAMEPAD;
+  // Gaming, PC, wearables & storage (check Keyboard & Mouse BEFORE Gamepad so gaming keyboards map to Keyboard)
   if (/کیبورد|صفحه\s*کلید|keyboard/.test(text)) return BASALAM_CATEGORY_IDS.KEYBOARD;
   if (/ماوس|موس\s|mouse/.test(text)) return BASALAM_CATEGORY_IDS.MOUSE;
+  if (/دسته\s*بازی|گیم\s*پد|gamepad/.test(text)) return BASALAM_CATEGORY_IDS.GAMEPAD;
   if (/ساعت\s*هوشمند|مچ\s*بند\s*هوشمند|smart\s*watch|واچ/.test(text)) return BASALAM_CATEGORY_IDS.SMARTWATCH;
   if (/فلش\s*مموری|flash/.test(text)) return BASALAM_CATEGORY_IDS.FLASH_MEMORY;
   if (/کارت\s*حافظه|مموری|microsd/.test(text)) return BASALAM_CATEGORY_IDS.MEMORY_CARD;
+
+  // Mobile accessories (screen protectors, holders, lanyards/wallets, cases)
+  if (/گلس|محافظ\s*(صفحه|لنز|دوربین)/.test(text)) return BASALAM_CATEGORY_IDS.SCREEN_PROTECTOR;
+  if (/هولدر|پایه\s*نگهدارنده/.test(text)) return BASALAM_CATEGORY_IDS.PHONE_HOLDER;
+  if (/جاکارتی|جا\s*کارتی|بند\s*آویز|آویز\s*موبایل/.test(text)) {
+    return BASALAM_CATEGORY_IDS.OTHER_MOBILE_ACCESSORY;
+  }
 
   // Default mobile accessory category
   return BASALAM_CATEGORY_IDS.PHONE_CASE_COVER;
@@ -189,10 +212,24 @@ export interface BasalamOrder {
   createdAt: string;
 }
 
+export interface BasalamUpdateVendorPayload {
+  summary?: string;
+  logo_id?: number;
+  notice?: string;
+  telegram_channel?: string;
+  instagram?: string;
+  email?: string;
+  /** Threshold in Rials for free shipping nationwide (e.g. 50_000_000 for 5M Toman) */
+  free_shipping_to_iran?: number | null;
+  /** Threshold in Rials for free shipping within vendor's city */
+  free_shipping_to_same_city?: number | null;
+}
+
 export class BasalamClient {
   private http: AxiosInstance;
   private coreHttp: AxiosInstance;
   private orderHttp: AxiosInstance;
+  private token: string;
   private baseUrl: string;
   private vendorId: string;
 
@@ -202,6 +239,7 @@ export class BasalamClient {
     if (!token) throw new Error('Basalam is not configured (BASALAM_TOKEN)');
     if (!vendorId) throw new Error('Basalam vendor ID is not configured (BASALAM_VENDOR_ID)');
 
+    this.token = token;
     this.vendorId = String(vendorId);
     this.baseUrl = (options?.apiUrl ?? config.basalam.apiUrl).replace(/\/$/, '');
     const orderBaseUrl = (options?.orderApiUrl ?? config.basalam.orderApiUrl).replace(/\/$/, '');
@@ -244,6 +282,18 @@ export class BasalamClient {
       hasLogo: Boolean(v.logo),
       summary: typeof v.summary === 'string' ? v.summary : null,
     };
+  }
+
+  async updateVendorProfile(payload: BasalamUpdateVendorPayload): Promise<BasalamVendorProfile> {
+    await this.http.patch(`/v1/vendors/${this.vendorId}`, payload);
+    return this.getVendorProfile();
+  }
+
+  async updateVendorStatus(
+    status: (typeof BASALAM_VENDOR_STATUS)[keyof typeof BASALAM_VENDOR_STATUS]
+  ): Promise<BasalamVendorProfile> {
+    await this.http.patch(`/v1/vendors/${this.vendorId}/status`, { status });
+    return this.getVendorProfile();
   }
 
   async listAllProducts(): Promise<BasalamProduct[]> {
@@ -309,7 +359,7 @@ export class BasalamClient {
     const response = await fetch(`${this.baseUrl}/v1/files`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${config.basalam.token}`,
+        Authorization: `Bearer ${this.token}`,
         Accept: 'application/json',
       },
       body: form,

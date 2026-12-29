@@ -898,8 +898,8 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
           markupPercent: z.number().min(-50).max(200).optional(),
           source: z.enum(['sepidar_type1', 'auto', 'db']).optional(),
           createMissing: z.boolean().optional(),
-          scope: z.enum(['beauty_speaker_high', 'all_instock', 'all_priced']).optional(),
-          maxCreate: z.number().int().min(1).max(100).optional(),
+          scope: z.enum(['beauty_speaker_high', 'all_instock', 'instock_and_priority', 'all_priced']).optional(),
+          maxCreate: z.number().int().min(1).max(150).optional(),
         })
         .default({}),
       request.body ?? {}

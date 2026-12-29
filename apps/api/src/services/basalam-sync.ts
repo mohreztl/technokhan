@@ -23,7 +23,7 @@ const BASALAM_SYNC_LOCK_ID = 491827362;
 
 export type BasalamSyncTrigger = 'cron' | 'manual' | 'cli';
 export type BasalamPriceSource = 'sepidar_type1' | 'auto' | 'db';
-export type BasalamCreateScope = 'beauty_speaker_high' | 'all_instock' | 'all_priced';
+export type BasalamCreateScope = 'beauty_speaker_high' | 'all_instock' | 'instock_and_priority' | 'all_priced';
 
 export interface BasalamSyncOptions {
   trigger: BasalamSyncTrigger;
@@ -168,7 +168,7 @@ export async function runBasalamSync(options: BasalamSyncOptions): Promise<Basal
   const requestedSource: BasalamPriceSource = options.source ?? 'sepidar_type1';
   const createMissing = options.createMissing ?? config.basalam.autoCreateNew;
   const scope: BasalamCreateScope = options.scope ?? 'beauty_speaker_high';
-  const maxCreate = Math.max(1, Math.min(100, options.maxCreate ?? 25));
+  const maxCreate = Math.max(1, Math.min(150, options.maxCreate ?? 25));
 
   let runRecordId: string | null = null;
   let advisoryLocked = false;
@@ -336,12 +336,6 @@ export async function runBasalamSync(options: BasalamSyncOptions): Promise<Basal
       }
       existingSkusOnBasalam.add(match.sku);
 
-      // In `db` fallback mode, avoid zeroing Basalam items whose website stock is 0 purely due to missing SaleType 8
-      if (!match.fromSepidar && match.stock === 0) {
-        unchanged++;
-        continue;
-      }
-
       if (match.priceToman <= 0) {
         unchanged++;
         continue;
@@ -349,6 +343,33 @@ export async function runBasalamSync(options: BasalamSyncOptions): Promise<Basal
 
       const targetRial = tomanToRial(match.priceToman);
       const currentRial = bp.primaryPrice ?? bp.price;
+
+      // In `db` fallback mode when site stock is 0 (often because SKU lacks SaleType 8),
+      // keep Basalam's existing inventory untouched so we don't wipe active listings,
+      // BUT ALWAYS sync `primary_price` so no stale underpriced item stays live!
+      if (!match.fromSepidar && match.stock === 0) {
+        if (currentRial === targetRial) {
+          unchanged++;
+          continue;
+        }
+        updates.push({
+          id: bp.id,
+          primary_price: targetRial,
+        });
+        if (updatedSample.length < 25) {
+          updatedSample.push({
+            basalamId: bp.id,
+            sku: match.sku,
+            title: bp.title,
+            oldPriceToman: rialToToman(currentRial),
+            newPriceToman: match.priceToman,
+            oldStock: bp.inventory,
+            newStock: bp.inventory,
+          });
+        }
+        continue;
+      }
+
       const targetStock = Math.max(0, match.stock);
 
       if (currentRial === targetRial && bp.inventory === targetStock) {
@@ -390,6 +411,9 @@ export async function runBasalamSync(options: BasalamSyncOptions): Promise<Basal
       if (scope === 'beauty_speaker_high') {
         if (!cohort) continue;
         // When live Sepidar Type 1 is available, require stock > 0; in DB-only preview, list with real price & images
+        if (row.fromSepidar && row.stock <= 0) continue;
+      } else if (scope === 'instock_and_priority') {
+        if (row.stock <= 0 && !cohort) continue;
         if (row.fromSepidar && row.stock <= 0) continue;
       }
 
