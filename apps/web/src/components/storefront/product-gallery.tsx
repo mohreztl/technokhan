@@ -129,7 +129,7 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
                       }
                     : undefined
                 }
-                className="object-contain p-3 transition-transform duration-150 ease-out"
+                className="object-contain p-1 transition-transform duration-150 ease-out"
               />
             </motion.div>
           </AnimatePresence>
@@ -185,7 +185,7 @@ export function ProductGallery({ product, color }: ProductGalleryProps) {
                   : 'border-border/60 opacity-70 hover:scale-[1.03] hover:opacity-100'
               )}
             >
-              <Image src={src} alt="" fill sizes="80px" onError={handleImageError} className="object-contain p-1" />
+              <Image src={src} alt="" fill sizes="80px" onError={handleImageError} className="object-contain p-0.5" />
             </button>
           ))}
         </div>

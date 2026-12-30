@@ -92,7 +92,7 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
         className="pointer-events-none absolute inset-x-8 top-0 z-20 h-[2px] rounded-full bg-gradient-to-l from-transparent via-secondary to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
       />
       <div ref={imgBoxRef} className="relative aspect-square overflow-hidden bg-white">
-        <Link href={href} aria-label={`مشاهده ${product.name}`} className="relative block h-full w-full p-2">
+        <Link href={href} aria-label={`مشاهده ${product.name}`} className="relative block h-full w-full">
           <Image
             src={image}
             alt={media?.alt ?? product.name}
@@ -102,8 +102,8 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
             sizes={layout === 'list' ? '(max-width: 639px) calc(100vw - 2rem), 240px' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1024px) 33vw, 25vw'}
             onError={handleImageError}
             className={cn(
-              'object-contain p-1.5 transition-[transform,opacity] duration-500 ease-out',
-              secondaryImage ? 'group-hover:scale-95 group-hover:opacity-0' : 'group-hover:scale-[1.05]'
+              'object-contain p-0.5 transition-[transform,opacity] duration-500 ease-out',
+              secondaryImage ? 'group-hover:scale-95 group-hover:opacity-0' : 'group-hover:scale-[1.06]'
             )}
           />
           {secondaryImage && hoverMounted && (
@@ -115,11 +115,11 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
               loading="lazy"
               sizes={layout === 'list' ? '(max-width: 639px) 128px, 240px' : '(max-width: 639px) calc(100vw - 2rem), (max-width: 1024px) 33vw, 25vw'}
               onError={handleImageError}
-              className="object-contain p-1.5 opacity-0 scale-105 transition-[transform,opacity] duration-500 ease-out group-hover:scale-[1.02] group-hover:opacity-100"
+              className="object-contain p-0.5 opacity-0 scale-105 transition-[transform,opacity] duration-500 ease-out group-hover:scale-[1.02] group-hover:opacity-100"
             />
           )}
         </Link>
-        <div className="absolute inset-s-3 top-3 flex flex-col items-start gap-2">
+        <div className="absolute inset-s-2.5 top-2.5 flex flex-col items-start gap-1.5">
           {percent > 0 && <Badge variant="deal">{toPersianDigits(percent)}٪ تخفیف</Badge>}
           {product.stock === 0 ? (
             <Badge
@@ -145,7 +145,7 @@ export const ProductCard = React.memo(function ProductCard({ product, priority =
             </Badge>
           )}
         </div>
-        <div className="absolute inset-e-3 top-3 flex gap-1.5">
+        <div className="absolute inset-e-2.5 top-2.5 flex gap-1.5">
           <Button
             size="icon-sm"
             variant="ghost"

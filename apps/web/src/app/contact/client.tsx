@@ -56,8 +56,8 @@ export function ContactForm() {
   return (
     <div className="container-custom grid gap-10 py-8 sm:py-12 lg:grid-cols-[0.85fr_1.15fr]">
       <section>
-        <Badge variant="original">تماس با تکنو خان</Badge>
-        <h1 className="mt-5 text-4xl font-black leading-tight sm:text-5xl">قبل از خرید، سؤال بپرسید.</h1>
+        <Badge variant="original">فرم ثبت پیام و مشاوره</Badge>
+        <h2 className="mt-5 text-2xl font-black leading-tight sm:text-3xl">قبل از خرید، سؤال بپرسید.</h2>
         <p className="mt-4 text-sm leading-8 text-muted-foreground">
           درباره سازگاری دستگاه، اصالت، گارانتی یا وضعیت سفارش بنویسید. تیکت شما ثبت می‌شود و کارشناسان برای پاسخ با شما تماس می‌گیرند.
         </p>

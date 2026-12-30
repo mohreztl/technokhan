@@ -33,10 +33,12 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const product = result.data;
   const canonicalPath = `/product/${product.slug ?? product.id}`;
   const metaTitle = clampMetaTitle(product.seoTitle || `خرید ${product.name}`, 46);
-  const metaDescription = clampMetaDescription(
-    product.seoDescription ?? product.shortDescription ?? product.description,
-    122
-  );
+  const rawDesc = (product.seoDescription || product.shortDescription || product.description || '').trim();
+  const enrichedDesc =
+    rawDesc.length >= 95
+      ? rawDesc
+      : `${rawDesc ? `${rawDesc} — ` : ''}خرید ${product.name} با قیمت روز، تضمین اصالت کالا و ارسال سریع از فروشگاه تکنو خان.`;
+  const metaDescription = clampMetaDescription(enrichedDesc, 122);
 
   return {
     title: metaTitle,

@@ -99,7 +99,7 @@
   --animate-pulse-slow: pulse 3s ease-in-out infinite;
   --animate-spin-slow: spin 3s linear infinite;
 
-  @keyframes shine { 0%, 100% { background-position: 200% center; } 50% { background-position: 0% center; } }
+  @keyframes shine { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
   @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
   @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
@@ -126,7 +126,7 @@
 @utility badge-primary { @apply inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary; }
 @utility badge-secondary { @apply inline-flex items-center rounded-full border border-secondary/30 bg-secondary/10 px-3 py-1 text-xs font-medium text-foreground; }
 @utility badge-success { @apply inline-flex items-center rounded-full border border-success/25 bg-success/10 px-3 py-1 text-xs font-medium text-success; }
-@utility link-hover { @apply relative after:absolute after:bottom-0 after:inset-s-0 after:h-px after:w-0 after:bg-current after:transition-[width] after:duration-200 hover:after:w-full; }
+@utility link-hover { @apply relative after:absolute after:bottom-0 after:inset-s-0 after:h-px after:w-full after:origin-right after:scale-x-0 after:bg-current after:transition-transform after:duration-200 hover:after:scale-x-100; }
 @utility animation-delay-200 { animation-delay: 200ms; }
 @utility animation-delay-400 { animation-delay: 400ms; }
 @utility animation-delay-600 { animation-delay: 600ms; }
@@ -254,8 +254,8 @@
   .shine-effect::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, hsl(var(--foreground) / 0.06), transparent 65%); transform: translateX(-100%); transition: transform 500ms ease; }
   .shine-effect:hover::after { transform: translateX(100%); }
   .animated-underline { position: relative; display: inline-block; }
-  .animated-underline::after { content: ''; position: absolute; bottom: -2px; inset-inline-start: 0; width: 0; height: 1px; background: currentColor; transition: width 180ms ease; }
-  .animated-underline:hover::after { width: 100%; }
+  .animated-underline::after { content: ''; position: absolute; bottom: -2px; inset-inline-start: 0; width: 100%; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right center; transition: transform 180ms ease; }
+  .animated-underline:hover::after { transform: scaleX(1); }
   .backdrop-premium { backdrop-filter: blur(20px) saturate(140%); background: hsl(var(--background) / 0.82); }
   .image-reveal { clip-path: inset(100% 0 0 0); transition: clip-path 600ms ease; }
   .image-reveal.revealed { clip-path: inset(0); }

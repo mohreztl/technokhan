@@ -35,9 +35,9 @@ export default async function CategoriesPage() {
       <header className="grid gap-5 border-b border-border py-8 sm:py-10 lg:grid-cols-[1fr_0.7fr] lg:items-end">
         <div>
           <span className="inline-flex items-center gap-2 text-sm font-semibold text-secondary"><LayoutGrid className="size-4" aria-hidden="true" /> راهنمای فروشگاه</span>
-          <h1 className="mt-4 max-w-2xl text-balance text-4xl font-black leading-tight sm:text-5xl">هر گجت، جای مشخص خودش را دارد.</h1>
+          <h1 className="mt-4 max-w-2xl text-balance text-3xl font-black leading-tight sm:text-5xl">دسته‌بندی لوازم جانبی موبایل و گجت هوشمند</h1>
         </div>
-        <p className="max-w-xl text-sm leading-8 text-muted-foreground lg:justify-self-end">دسته موردنظر را انتخاب کنید تا محصولات همان گروه را با فیلتر برند، قیمت و ویژگی فنی مرور کنید.</p>
+        <p className="max-w-xl text-sm leading-8 text-muted-foreground lg:justify-self-end">دسته موردنظر را انتخاب کنید تا لوازم جانبی موبایل و گجت هوشمند همان گروه را با فیلتر برند، قیمت روز و ویژگی فنی مرور کنید.</p>
       </header>
 
       <section aria-labelledby="category-list-title" className="py-8 sm:py-10">

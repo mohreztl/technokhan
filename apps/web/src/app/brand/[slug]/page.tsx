@@ -22,6 +22,103 @@ import {
   getPeerBrands,
 } from '@/lib/seo-linking';
 
+/** GSC-driven high-intent editorial notes for brands actively drawing Google impressions/clicks. */
+const BRAND_SEO_SPOTLIGHTS: Record<string, { heading: string; summary: string; highlights: string[] }> = {
+  joyroom: {
+    heading: 'چرا هدفون، هدست و هندزفری جوی‌روم (Joyroom) انتخاب محبوب خریداران است؟',
+    summary:
+      'برند جوی‌روم (Joyroom) به دلیل کیفیت ساخت بالا، بیس متعادل و دوام عالی در دسته هدفون بلوتوثی، هدست و هندزفری و لوازم جانبی موبایل یکی از پرتقاضاترین برندها در بازار ایران است. در تکنو خان محصولات اورجینال جوی‌روم با مشخصات فنی شفاف و ضمانت سلامت فیزیکی عرضه می‌شوند.',
+    highlights: [
+      'هدفون و هدست جوی‌روم با بلوتوث پایدار، شارژدهی طولانی و طراحی ارگونومیک برای موسیقی و مکالمه.',
+      'هندزفری جوی‌روم (سیمی و بلوتوثی TWS) با میکروفون شفاف و حذف نویز محیطی.',
+      'تضمین اصالت کالا، قیمت روز و ارسال سریع به تهران و سراسر ایران از تکنو خان.',
+    ],
+  },
+  ldnio: {
+    heading: 'راهنمای خرید محصولات الدینیو (LDNIO / الدیانو)؛ شارژر، کابل و چندراهی هوشمند',
+    summary:
+      'الدینیو (LDNIO که کاربران گاهی با املای الدیانو نیز جستجو می‌کنند) یکی از معتبرترین برندهای تخصصی شارژر دیواری، کابل فست‌شارژ ۵۰ تا ۶۵ وات، چندراهی برق محافظ‌دار، مبدل OTG و ساعت هوشمند است. سیستم محافظت هوشمند Auto-ID در شارژرهای الدینیو از باتری گوشی در برابر نوسان جریان محافظت می‌کند.',
+    highlights: [
+      'کابل شارژ الدینیو (مدل‌های پرفروش LS211، LC140، LC631) با روکش کنفی مقاوم و شارژ سریع واقعی.',
+      'چندراهی برق و هاب هوشمند الدینیو با بدنه نسوز و پورت‌های USB-C PD.',
+      'ساعت هوشمند AMOLED (SW01، SW04، SW05) و پاوربانک‌های فست‌شارژ الدینیو با نمایشگر دیجیتال.',
+    ],
+  },
+  ultrasur: {
+    heading: 'خرید محصولات اولترا سور (UltraSur)؛ کابل فست‌شارژ، شارژر فندکی و اسپیکر',
+    summary:
+      'برند اولترا سور (UltraSur) با تمرکز بر قیمت اقتصادی و کیفیت ساخت مطمئن در دسته کابل‌های شارژ تایپ‌سی و آیفون (سری TPE و کنفی ۱۰۰ وات)، شارژر فندکی شفاف، اسپیکر بلوتوثی قابل‌حمل و ساعت هوشمند، یکی از پرفروش‌ترین انتخاب‌های مشتریان تکنو خان است.',
+    highlights: [
+      'کابل‌های فست‌شارژ اولترا سور (C13C، U_C2P) با رسانایی بالا و طول عمر مناسب.',
+      'اسپیکر بلوتوثی قابل‌حمل و شارژر فندکی خودرو با بدنه شفاف و تثبیت‌کننده جریان.',
+      'ارسال سریع و قیمت به‌روزرسانی‌شده روزانه در فروشگاه اینترنتی تکنو خان.',
+    ],
+  },
+  anker: {
+    heading: 'محصولات اورجینال انکر (Anker)؛ استاندارد جهانی شارژ ایمن و صدا',
+    summary:
+      'انکر (Anker) به عنوان یکی از پیشروترین برندهای جهانی در تولید پاوربانک فست‌شارژ، آداپتور GaN، کابل مقاوم و تجهیزات صوتی Soundcore، به دلیل طول عمر بالا و فناوری محافظتی PowerIQ / MultiProtect شناخته می‌شود.',
+    highlights: [
+      'شارژ ایمن گوشی‌های آیفون، سامسونگ و لپ‌تاپ بدون افت سلامت باتری.',
+      'طراحی فشرده، بدنه مقاوم در برابر حرارت و استانداردهای بین‌المللی ایمنی.',
+    ],
+  },
+  yoshita: {
+    heading: 'خرید شارژر، پاوربانک و کابل یوشیتا (YOSHITA) با قیمت روز',
+    summary:
+      'محصولات یوشیتا (YOSHITA) شامل شارژرهای فست‌شارژ، پاوربانک‌های پرظرفیت ۳۰٬۰۰۰ میلی‌آمپرساعت با توان ۳۵ وات و کابل‌های سیلیکونی مقاوم، انتخابی مطمئن برای کاربرانی است که تعادل عالی بین توان واقعی و قیمت مناسب می‌خواهند.',
+    highlights: [
+      'پاوربانک و شارژر یوشیتا با مدار کنترل دما و محافظ اضافه‌جریان.',
+      'کابل‌های سیلیکونی ضدگره‌خوردگی برای آیفون و تایپ‌سی.',
+    ],
+  },
+  ako: {
+    heading: 'هدست، هندزفری و ساعت هوشمند آکو (AKO) با طراحی مدرن',
+    summary:
+      'برند آکو (AKO) با ارائه هدست و هندزفری‌های باکیفیت و ساعت‌های هوشمند مکالمه‌دار (مانند سری SW-CREST و ULTRA) تجربه‌ای روان و کاربردی با قیمت رقابتی ارائه می‌دهد.',
+    highlights: [
+      'هدست و هندزفری آکو با تفکیک صدای شفاف و مکالمه پایدار.',
+      'ساعت هوشمند آکو با نمایشگر روشن و امکانات پایش سلامت روزانه.',
+    ],
+  },
+  grand: {
+    heading: 'ایرپاد گرند (مدل‌های Grand 33، 35 و 36) و پاوربانک فست‌شارژ گرند',
+    summary:
+      'محصولات برند گرند (Grand) به‌ویژه ایرپادهای مجهز به حذف نویز ANC+ENC (مدل‌های محبوب گرند ۳۵ و گرند ۳۶)، پاوربانک‌های ۲۰ هزار با کابل سرخود و کابل‌های فست‌شارژ ۶۵ وات، ترکیبی از امکانات مدرن و ارزش خرید بالا هستند.',
+    highlights: [
+      'ایرپاد گرند ۳۶ و ۳۵ با فناوری ANC+ENC و تا ۶ ساعت مکالمه و پخش موسیقی.',
+      'پاوربانک‌های فست‌شارژ ۲۲.۵ وات و مگ‌سیف گرند با نمایشگر دیجیتال.',
+    ],
+  },
+  icen: {
+    heading: 'خرید باتری قلمی و نیم‌قلمی آلکالاین آیسن (آی سن / iCEN) اصل',
+    summary:
+      'باتری‌های آلکالاین آیسن (iCEN / آی سن) در دو سایز پرمصرف قلمی (AA) و نیم‌قلمی (AAA) با فناوری ضدنشت (Anti-Leak) و ماندگاری تا ۷ سال در بسته‌بندی کارخانه، بهترین انتخاب برای کنترل، ماوس، کیبورد و تجهیزات دیجیتال خانگی هستند.',
+    highlights: [
+      'ولتاژ پایدار ۱.۵ ولت و طول عمر چندبرابری نسبت به باتری‌های معمولی.',
+      'موجود با تاریخ تولید تازه و ارسال سریع از انبار تکنو خان.',
+    ],
+  },
+  hiska: {
+    heading: 'خرید محصولات هیسکا (Hiska)؛ چندراهی برق، کیبورد گیمینگ، اسپیکر و لوازم شخصی',
+    summary:
+      'برند هیسکا (Hiska) تنوع کم‌نظیری از لوازم جانبی حرفه‌ای شامل چندراهی برق هوشمند (CH-5517 EU و CH-5518 EU)، کیبورد گیمینگ و اداری، دسته بازی HR 73، کابل HDMI 4K، اسپیکر بلوتوثی و لوازم مراقبت شخصی (سشوار و برس حرارتی) ارائه می‌کند.',
+    highlights: [
+      'کیفیت ساخت بالا، بسته‌بندی شکیل و طراحی مدرن متناسب با میز کار و خانه.',
+      'موجود در فروشگاه تکنو خان همراه با تضمین اصالت و سلامت فنی.',
+    ],
+  },
+  celebrat: {
+    heading: 'خرید هندزفری، هدست و کابل شارژ سلبریت (Celebrat / سلبرات)',
+    summary:
+      'سلبریت (Celebrat) از محبوب‌ترین برندهای اقتصادی بازار ایران در تولید کابل شارژ آیفون و تایپ‌سی (مانند CB32)، هدست‌های بلوتوثی (A23، A31، A32)، ایرپادهای ANC و هندزفری‌های سیمی و گردنی است.',
+    highlights: [
+      'ارزش خرید فوق‌العاده بالا و سازگاری کامل با گوشی‌های اندروید و آیفون.',
+      'موجودی به‌روز و قیمت شفاف در فروشگاه تکنو خان.',
+    ],
+  },
+};
+
 interface BrandPageProps {
   params: Promise<{ slug: string }>;
   searchParams: Promise<ShopSearchParams>;
@@ -44,7 +141,7 @@ export async function generateMetadata({ params, searchParams }: BrandPageProps)
   const robots = {
     index,
     follow: true,
-    googleBot: { index, follow: true, 'max-video-preview': -1 as const, 'max-image-preview': 'large' as const, 'max-snippet': -1 as const },
+    ...(index ? { 'max-video-preview': -1, 'max-image-preview': 'large' as const, 'max-snippet': -1 } : {}),
   };
 
   if (!brand) {
@@ -146,6 +243,34 @@ export default async function BrandPage({ params, searchParams }: BrandPageProps
           description: brandDescription,
         }}
       />
+
+      {/* GSC-Targeted Brand SEO Guide & Buying Context */}
+      {isCanonicalUnfiltered && (
+        <section aria-labelledby="brand-seo-guide" className="container-custom pb-8">
+          <article className="rounded-3xl border border-border bg-card p-6 sm:p-8">
+            <h2 id="brand-seo-guide" className="text-lg font-black text-foreground sm:text-xl">
+              {BRAND_SEO_SPOTLIGHTS[canonicalBrandId]?.heading ??
+                `راهنمای خرید محصولات ${displayName} (${brandName}) با قیمت روز در تکنو خان`}
+            </h2>
+            <p className="mt-3 text-sm leading-8 text-muted-foreground">
+              {BRAND_SEO_SPOTLIGHTS[canonicalBrandId]?.summary ??
+                `در این صفحه می‌توانید لیست کامل محصولات اورجینال برند ${displayName} (${brandName}) را با قیمت روز، مشخصات فنی دقیق و بررسی وضعیت موجودی مشاهده و مقایسه کنید. تمامی کالاهای ${displayName} پیش از ارسال توسط تیم فنی تکنو خان بررسی شده و با تضمین اصالت و ۷ روز مهلت بازگشت به سراسر ایران ارسال می‌شوند.`}
+            </p>
+            {BRAND_SEO_SPOTLIGHTS[canonicalBrandId]?.highlights && (
+              <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {BRAND_SEO_SPOTLIGHTS[canonicalBrandId]!.highlights.map((item) => (
+                  <li
+                    key={item}
+                    className="rounded-2xl border border-border/70 bg-background p-3.5 text-xs leading-6 text-foreground/85"
+                  >
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+        </section>
+      )}
 
       {/* Multi-Hub Internal Linking: Brand's Active Categories + Peer Brands */}
       <section aria-labelledby="brand-seo-hubs" className="container-custom pb-8">

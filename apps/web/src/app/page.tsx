@@ -8,7 +8,7 @@ import {
   toCardProduct,
 } from '@/lib/data/repository';
 import { JsonLd, localBusinessJsonLd } from '@/lib/seo';
-import { absoluteUrl } from '@/lib/site';
+import { siteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: {
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   },
   description:
     'خرید اینترنتی لوازم جانبی موبایل، شارژر فست‌شارژ، کابل تایپ‌سی، ایرپاد و پاوربانک اورجینال با قیمت روز از تکنو خان.',
-  alternates: { canonical: absoluteUrl('/') },
+  alternates: { canonical: `${siteUrl()}/` },
   openGraph: {
     title: 'تکنو خان | خرید لوازم جانبی موبایل و گجت اورجینال',
     description:

@@ -45,7 +45,7 @@ export async function generateMetadata({ params, searchParams }: CategoryPagePro
   const robots = {
     index,
     follow: true,
-    googleBot: { index, follow: true, 'max-video-preview': -1 as const, 'max-image-preview': 'large' as const, 'max-snippet': -1 as const },
+    ...(index ? { 'max-video-preview': -1, 'max-image-preview': 'large' as const, 'max-snippet': -1 } : {}),
   };
 
   if (!category) {

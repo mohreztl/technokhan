@@ -56,7 +56,7 @@ export function CompareTray() {
 
       <div className="flex shrink-0 items-center gap-1.5">
         <Button asChild size="sm" className="h-9 gap-1.5 px-3 text-xs font-black">
-          <Link href="/compare" rel="nofollow">
+          <Link href="/compare">
             مقایسه
             <ArrowLeft className="size-3.5" aria-hidden="true" />
           </Link>

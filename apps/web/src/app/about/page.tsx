@@ -38,8 +38,8 @@ export default function AboutPage() {
       <header className="grid items-center gap-8 lg:grid-cols-2">
         <div>
           <Badge variant="original">درباره تکنو خان</Badge>
-          <h1 className="mt-5 text-balance text-4xl font-black leading-tight sm:text-6xl">تکنولوژی باید انتخابش آسان باشد.</h1>
-          <p className="mt-5 max-w-xl text-base leading-8 text-muted-foreground">تکنو خان برای کسانی ساخته شده که می‌خواهند گجت خوب بخرند، نه بیشترین گجت را. ما مشخصات پیچیده را به انتخاب روشن تبدیل می‌کنیم و پشت هر محصول، اصالت و تجربه استفاده واقعی را بررسی می‌کنیم.</p>
+          <h1 className="mt-5 text-balance text-4xl font-black leading-tight sm:text-6xl">تکنو خان؛ تخصص و تضمین اصالت در انتخاب گجت.</h1>
+          <p className="mt-5 max-w-xl text-base leading-8 text-muted-foreground">تکنو خان برای کسانی ساخته شده که می‌خواهند لوازم جانبی موبایل و گجت هوشمند با تخصص و تضمین اصالت بخرند، نه بیشترین گجت را. ما مشخصات پیچیده را به انتخاب روشن تبدیل می‌کنیم و پشت هر محصول، اصالت و تجربه استفاده واقعی را بررسی می‌کنیم.</p>
           <div className="mt-7 flex flex-wrap gap-3"><Button asChild size="lg"><Link href="/shop">مشاهده فروشگاه</Link></Button><Button asChild size="lg" variant="outline"><Link href="/blog">خواندن مجله تکنو</Link></Button></div>
         </div>
         <div className="relative aspect-[16/10] overflow-hidden rounded-3xl border border-border"><Image src={HERO_MEDIA[1].src} alt={HERO_MEDIA[1].alt} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" /></div>

@@ -474,7 +474,6 @@ export function ProductDetailsClient({
             </div>
             <Link
               href={`/category/${categorySlug}?inStock=true`}
-              rel="nofollow"
               className="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:underline"
             >
               مشاهده همه موجودهای {categoryName}
@@ -541,8 +540,14 @@ export function ProductDetailsClient({
         )}
 
         <div id="product-description" className="scroll-mt-32 rounded-2xl border border-border bg-card p-6 sm:p-7">
-          <h2 className="text-xl font-black text-foreground">بررسی تخصصی و توضیحات {product.name}</h2>
-          <p className="mt-4 whitespace-pre-line text-sm leading-8 text-muted-foreground">
+          <h2 className="text-xl font-black text-foreground">
+            خرید و بررسی تخصصی {product.name}
+          </h2>
+          <p className="mt-3 text-xs font-medium leading-7 text-foreground/80 sm:text-sm">
+            {product.seoTitle ? `${product.seoTitle} — ` : ''}
+            خرید {product.name} با قیمت روز، تضمین اصالت کالا و ارسال سریع در تکنو خان.
+          </p>
+          <p className="mt-3 whitespace-pre-line text-sm leading-8 text-muted-foreground">
             {product.description || product.shortDescription}
           </p>
           {product.features && product.features.length > 0 && (

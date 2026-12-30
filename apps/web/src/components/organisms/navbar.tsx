@@ -240,7 +240,6 @@ export function Navbar() {
           </Link>
           <Link
             href="/compare"
-            rel="nofollow"
             aria-current={pathname.startsWith('/compare') ? 'page' : undefined}
             className={navLinkClass(pathname.startsWith('/compare'))}
           >
@@ -288,12 +287,12 @@ export function Navbar() {
           <InstallAppButton />
           <NotificationBell className="hidden sm:inline-flex" />
           <Button asChild size="icon" variant="ghost" className="hidden sm:inline-flex">
-            <Link href="/profile" rel="nofollow" aria-label="پنل کاربری">
+            <Link href="/profile" aria-label="پنل کاربری">
               <UserRound className="size-5" aria-hidden="true" />
             </Link>
           </Button>
           <Button asChild size="icon" variant="ghost" className="relative hidden sm:inline-flex">
-            <Link href="/wishlist" rel="nofollow" aria-label={`علاقه‌مندی‌ها، ${toPersianDigits(wishlistCount)} مورد`}>
+            <Link href="/wishlist" aria-label={`علاقه‌مندی‌ها، ${toPersianDigits(wishlistCount)} مورد`}>
               <Heart className="size-5" aria-hidden="true" />
               {wishlistCount > 0 && (
                 <span className="absolute -top-1 -end-1 flex size-5 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground tabular-nums">
